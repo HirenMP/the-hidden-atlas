@@ -1,0 +1,673 @@
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Physics } from '@react-three/rapier'
+import * as THREE from 'three'
+import { FOREST_REGIONS, type ForestRegion } from '../forestData'
+import { CAMP_SITE, DISCOVERY_SITES_PHASE1 } from '../engine/forestMap'
+import { initializeLoaders } from '../engine/AssetManager.ts'
+import { getTerrainHeight3D, to2DCoords } from '../engine/WorldCoords.ts'
+import {
+  getAudioMuted,
+  playAnomalyChime,
+  playForestWindGust,
+  playMonsoonThunder,
+  playWaterSurgeChime,
+  toggleAudioMute,
+} from '../audioSynth'
+import { getActiveQuest, getDistanceToQuest } from '../quests/questManager'
+import type { Quest } from '../quests/questTypes'
+import type { ForestSite, PlayerExplorerState } from '../../types/game'
+import {
+  detectRecommendedQuality,
+  GRAPHICS_PRESETS,
+  loadGraphicsPreferences,
+  saveGraphicsPreferences,
+  type UserGraphicsPreferences,
+} from '../settings/GraphicsSettings.ts'
+import {
+  PerformanceMonitor,
+  type PerformanceMetrics,
+} from '../settings/PerformanceSettings.ts'
+import { PlayerController, type CameraControlState, type PlayerRuntimeState } from '../player/PlayerController.tsx'
+import { ThirdPersonCamera } from '../player/ThirdPersonCamera.tsx'
+import ForestTerrain from './ForestTerrain.tsx'
+import ForestVegetation from './ForestVegetation.tsx'
+import ForestWater from './ForestWater.tsx'
+import AncientRuins from './AncientRuins.tsx'
+import ForestAtmosphere from './ForestAtmosphere.tsx'
+import WorldHUD from '../../components/world/WorldHUD'
+import MiniMap from '../../components/world/MiniMap'
+import SettingsModal from '../../components/world/SettingsModal'
+import MissionDossierDrawer from '../../components/world/MissionDossierDrawer'
+import QuestJournal from '../../components/quest/QuestJournal'
+import '../../components/world/ForestWorld.css'
+
+export interface ForestWorld3DProps {
+  playerState: PlayerExplorerState
+  quests: Quest[]
+  activeQuestId: string | null
+  isActive?: boolean
+  onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
+  onLaunchMission: (site: ForestSite) => void
+  onDiscoverQuest: (siteId: string) => void
+  onSelectActiveQuest: (questId: string) => void
+  onExitToMenu: () => void
+  onOpenMap: () => void
+  onSwitchTo2D?: () => void
+}
+
+interface SceneTelemetryBridgeProps {
+  isActive: boolean
+  runtimeRef: React.RefObject<PlayerRuntimeState>
+  playerPosVecRef: React.MutableRefObject<THREE.Vector3>
+  cameraPosVecRef: React.MutableRefObject<THREE.Vector3>
+  perfMonitor: PerformanceMonitor
+  emitMetrics: boolean
+  onMetricsUpdate: (metrics: PerformanceMetrics) => void
+}
+
+function SceneTelemetryBridge({
+  isActive,
+  runtimeRef,
+  playerPosVecRef,
+  cameraPosVecRef,
+  perfMonitor,
+  emitMetrics,
+  onMetricsUpdate,
+}: SceneTelemetryBridgeProps) {
+  const { camera, gl, scene } = useThree()
+  const precompiledRef = useRef(false)
+
+  useEffect(() => {
+    if (!isActive || precompiledRef.current) return
+    const timer = setTimeout(() => {
+      try {
+        gl.compile(scene, camera)
+        precompiledRef.current = true
+      } catch {
+        // Non-fatal if scene is mid-suspend
+      }
+    }, 650)
+    return () => clearTimeout(timer)
+  }, [isActive, gl, scene, camera])
+
+  useFrame((_, delta) => {
+    if (!isActive) return
+    playerPosVecRef.current.copy(runtimeRef.current.position3D)
+    cameraPosVecRef.current.copy(camera.position)
+
+    // Ignore pause resume deltas so returning from PuzzleBoard stays accurate
+    if (delta <= 0.25) {
+      perfMonitor.recordFrame(delta * 1000)
+    }
+    if (emitMetrics && perfMonitor.shouldEmitUpdate(performance.now(), 500)) {
+      onMetricsUpdate(
+        perfMonitor.getMetrics(gl.info.render.calls, gl.info.render.triangles)
+      )
+    }
+  })
+
+  return null
+}
+
+export default function ForestWorld3D({
+  playerState,
+  quests,
+  activeQuestId,
+  isActive = true,
+  onUpdatePlayerState,
+  onLaunchMission,
+  onDiscoverQuest,
+  onSelectActiveQuest,
+  onExitToMenu,
+  onOpenMap,
+  onSwitchTo2D,
+}: ForestWorld3DProps) {
+  const recommendedQuality = useMemo(() => detectRecommendedQuality(), [])
+  const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
+    loadGraphicsPreferences()
+  )
+  const preset = GRAPHICS_PRESETS[graphicsPrefs.quality]
+
+  const [rendererReady, setRendererReady] = useState(false)
+  const [isRaining, setIsRaining] = useState(false)
+  const [isAudioMuted, setIsAudioMuted] = useState(() => getAudioMuted())
+  const [showTouchControls, setShowTouchControls] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isJournalOpen, setIsJournalOpen] = useState(false)
+  const [activeDossierSite, setActiveDossierSite] = useState<ForestSite | null>(null)
+  const [discoveryToast, setDiscoveryToast] = useState<{ name: string; title: string } | null>(
+    null
+  )
+
+  // Throttled HUD states (never updated inside raw 60 FPS loop except <= 10Hz)
+  const [stamina, setStamina] = useState(playerState.stamina ?? 100)
+  const [nearbySite, setNearbySite] = useState<ForestSite | null>(null)
+  const [canInteract, setCanInteract] = useState(false)
+  const [coordinates, setCoordinates] = useState(
+    `Grid [${Math.round(playerState.x ?? CAMP_SITE.x)}, ${Math.round(
+      playerState.y ?? CAMP_SITE.y
+    )}] · 3D Valley`
+  )
+  const [currentRegion, setCurrentRegion] = useState<ForestRegion | null>(FOREST_REGIONS[0])
+  const [nearestSiteInfo, setNearestSiteInfo] = useState<{
+    name: string
+    distMeters: number
+    directionDeg: number
+  } | null>(null)
+  const [questDistance, setQuestDistance] = useState<number | null>(null)
+  const [miniMapState, setMiniMapState] = useState<{
+    pos2D: { x: number; y: number }
+    facingYaw: number
+  }>({
+    pos2D: {
+      x: playerState.x ?? CAMP_SITE.x,
+      y: playerState.y ?? CAMP_SITE.y,
+    },
+    facingYaw: -1.15,
+  })
+  const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null)
+
+  const perfMonitor = useMemo(() => new PerformanceMonitor(), [])
+  const sites = useMemo<ForestSite[]>(
+    () =>
+      DISCOVERY_SITES_PHASE1.map((site) => ({
+        ...site,
+        status:
+          playerState.completedSiteIds.includes(site.id) ||
+          playerState.relics.includes(site.rewards.relicName)
+            ? 'restored'
+            : 'hidden',
+      })),
+    [playerState.completedSiteIds, playerState.relics]
+  )
+  const restoredSiteIds = useMemo(
+    () => sites.filter((s) => s.status === 'restored').map((s) => s.id),
+    [sites]
+  )
+  const activeQuest = useMemo(
+    () => getActiveQuest(quests, activeQuestId),
+    [quests, activeQuestId]
+  )
+
+  const runtimeRef = useRef<PlayerRuntimeState>({
+    position3D: new THREE.Vector3(),
+    facingYaw: -1.15,
+    horizontalSpeed: 0,
+    verticalVelocity: 0,
+    grounded: true,
+    stamina: playerState.stamina ?? 100,
+    isSprinting: false,
+    isInspecting: false,
+    inWater: false,
+    bodyHandle: null,
+  })
+  const cameraControlRef = useRef<CameraControlState>({
+    yaw: -1.15,
+    pitch: 0.19,
+    distance: 6.8,
+    highAngleView: false,
+  })
+  const playerPosVecRef = useRef(new THREE.Vector3())
+  const cameraPosVecRef = useRef(new THREE.Vector3(0, 12, 12))
+  const virtualKeysRef = useRef<Record<string, boolean>>({})
+  const joystickVectorRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+
+  const latestPos2DRef = useRef<{ x: number; y: number; stamina: number }>({
+    x: playerState.x ?? CAMP_SITE.x,
+    y: playerState.y ?? CAMP_SITE.y,
+    stamina: playerState.stamina ?? 100,
+  })
+  const discoveredIdsRef = useRef<Set<string>>(
+    new Set(
+      quests.filter((q) => q.state !== 'locked').map((q) => q.siteId)
+    )
+  )
+  const nearbySiteRef = useRef<ForestSite | null>(null)
+  const canInteractRef = useRef(false)
+  const sitesRef = useRef(sites)
+  const activeQuestRef = useRef(activeQuest)
+  const onUpdatePlayerStateRef = useRef(onUpdatePlayerState)
+  const onDiscoverQuestRef = useRef(onDiscoverQuest)
+
+  useEffect(() => {
+    sitesRef.current = sites
+    activeQuestRef.current = activeQuest
+    onUpdatePlayerStateRef.current = onUpdatePlayerState
+    onDiscoverQuestRef.current = onDiscoverQuest
+  }, [sites, activeQuest, onUpdatePlayerState, onDiscoverQuest])
+
+  const handleUpdatePrefs = useCallback((next: UserGraphicsPreferences) => {
+    setGraphicsPrefs(next)
+    saveGraphicsPreferences(next)
+  }, [])
+
+  const syncPositionToAppState = useCallback(() => {
+    const latest = latestPos2DRef.current
+    onUpdatePlayerStateRef.current((prev) => ({
+      ...prev,
+      x: Math.round(latest.x),
+      y: Math.round(latest.y),
+      stamina: Math.round(latest.stamina),
+    }))
+  }, [])
+
+  // Persist explorer position cleanly on exit/navigation
+  useEffect(() => {
+    return () => {
+      syncPositionToAppState()
+    }
+  }, [syncPositionToAppState])
+
+  // Auto-dismiss discovery toast
+  useEffect(() => {
+    if (!discoveryToast) return
+    const timer = setTimeout(() => setDiscoveryToast(null), 4800)
+    return () => clearTimeout(timer)
+  }, [discoveryToast])
+
+  // Ambient wind chimes
+  useEffect(() => {
+    const windTimer = setInterval(() => {
+      if (!isRaining && Math.random() < 0.4) {
+        playForestWindGust()
+      }
+    }, 18000)
+    return () => clearInterval(windTimer)
+  }, [isRaining])
+
+  // Global world hotkeys (UI modals & toggles — only active when world screen is shown)
+  useEffect(() => {
+    if (!isActive) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return
+      }
+      if (e.code === 'KeyG' && !e.repeat) {
+        setIsSettingsOpen((prev) => !prev)
+      } else if (e.code === 'F3' && !e.repeat) {
+        e.preventDefault()
+        setGraphicsPrefs((prev) => {
+          const next = {
+            ...prev,
+            showPerformanceMetrics: !prev.showPerformanceMetrics,
+          }
+          saveGraphicsPreferences(next)
+          return next
+        })
+      } else if (e.code === 'KeyR' && !e.repeat && !isSettingsOpen && !isJournalOpen && !activeDossierSite) {
+        setIsRaining((prev) => {
+          const next = !prev
+          if (next) playMonsoonThunder()
+          return next
+        })
+      } else if (e.code === 'KeyJ' && !e.repeat && !isSettingsOpen && !activeDossierSite) {
+        setIsJournalOpen((prev) => !prev)
+      } else if (e.code === 'KeyM' && !e.repeat && !isSettingsOpen && !isJournalOpen && !activeDossierSite) {
+        syncPositionToAppState()
+        onOpenMap()
+      } else if (e.key === 'Escape') {
+        if (activeDossierSite) setActiveDossierSite(null)
+        else if (isSettingsOpen) setIsSettingsOpen(false)
+        else if (isJournalOpen) setIsJournalOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isActive, isSettingsOpen, isJournalOpen, activeDossierSite, onOpenMap, syncPositionToAppState])
+
+  const handleInspect = useCallback(() => {
+    if (nearbySiteRef.current && canInteractRef.current) {
+      setActiveDossierSite(nearbySiteRef.current)
+    }
+  }, [])
+
+  const handleVirtualKeyDown = useCallback((code: string) => {
+    virtualKeysRef.current[code] = true
+    if (code === 'KeyE' && nearbySiteRef.current && canInteractRef.current) {
+      setActiveDossierSite(nearbySiteRef.current)
+    }
+  }, [])
+
+  const handleVirtualKeyUp = useCallback((code: string) => {
+    virtualKeysRef.current[code] = false
+  }, [])
+
+  const handleTelemetryTick = useCallback(
+    (tick: {
+      x3d: number
+      y3d: number
+      z3d: number
+      facingYaw: number
+      stamina: number
+      speed: number
+      grounded: boolean
+    }) => {
+      const pos2D = to2DCoords(tick.x3d, tick.z3d)
+      latestPos2DRef.current = { x: pos2D.x, y: pos2D.y, stamina: tick.stamina }
+
+      setStamina(Math.round(tick.stamina))
+      setCoordinates(`Grid [${Math.round(pos2D.x)}, ${Math.round(pos2D.y)}] · 3D Valley`)
+      setMiniMapState({ pos2D, facingYaw: tick.facingYaw })
+
+      // Region banner update
+      const region =
+        FOREST_REGIONS.find(
+          (r) =>
+            pos2D.x >= r.rect.x &&
+            pos2D.x <= r.rect.x + r.rect.w &&
+            pos2D.y >= r.rect.y &&
+            pos2D.y <= r.rect.y + r.rect.h
+        ) ?? FOREST_REGIONS[0]
+      setCurrentRegion((prev) => (prev?.id === region.id ? prev : region))
+
+      // Discovery & Ruin interaction checks
+      let foundNearby: ForestSite | null = null
+      let canAct = false
+      for (const site of sitesRef.current) {
+        const d2d = Math.hypot(
+          pos2D.x - site.worldPosition.x,
+          pos2D.y - site.worldPosition.y
+        )
+        if (d2d <= site.discoveryRadius) {
+          foundNearby = site
+          if (!discoveredIdsRef.current.has(site.id)) {
+            discoveredIdsRef.current.add(site.id)
+            playAnomalyChime()
+            setDiscoveryToast({ name: site.name, title: site.title })
+            onDiscoverQuestRef.current(site.id)
+          }
+          if (d2d <= site.interactionRadius) {
+            canAct = true
+          }
+          break
+        }
+      }
+
+      if (
+        (foundNearby?.id ?? null) !== (nearbySiteRef.current?.id ?? null) ||
+        canAct !== canInteractRef.current
+      ) {
+        nearbySiteRef.current = foundNearby
+        canInteractRef.current = canAct
+        setNearbySite(foundNearby)
+        setCanInteract(canAct)
+      }
+
+      // Live screen-relative 3D compass toward closest unawakened site
+      const camYaw = cameraControlRef.current.yaw
+      const cfx = -Math.sin(camYaw)
+      const cfz = -Math.cos(camYaw)
+      const crx = Math.cos(camYaw)
+      const crz = -Math.sin(camYaw)
+
+      let closestSite: ForestSite | null = null
+      let closestDist2D = Infinity
+      for (const s of sitesRef.current) {
+        if (s.status === 'restored') continue
+        const d = Math.hypot(s.worldPosition.x - pos2D.x, s.worldPosition.y - pos2D.y)
+        if (d < closestDist2D) {
+          closestDist2D = d
+          closestSite = s
+        }
+      }
+
+      if (closestSite) {
+        const sx3d = (closestSite.worldPosition.x - 1200) * 0.14
+        const sz3d = (closestSite.worldPosition.y - 1200) * 0.14
+        const dx3 = sx3d - tick.x3d
+        const dz3 = sz3d - tick.z3d
+        const distMeters = Math.round(Math.hypot(dx3, dz3))
+        const fwdComp = dx3 * cfx + dz3 * cfz
+        const rgtComp = dx3 * crx + dz3 * crz
+        const directionDeg = Math.round((Math.atan2(rgtComp, fwdComp) * 180) / Math.PI)
+        setNearestSiteInfo({
+          name: closestSite.name,
+          distMeters,
+          directionDeg,
+        })
+      } else {
+        setNearestSiteInfo(null)
+      }
+
+      // Active quest distance tracker
+      const aq = activeQuestRef.current
+      if (aq) {
+        setQuestDistance(getDistanceToQuest(pos2D.x, pos2D.y, aq, sitesRef.current))
+      } else {
+        setQuestDistance(null)
+      }
+    },
+    []
+  )
+
+  const handleRecoverPosition = useCallback(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
+  }, [])
+
+  const modalLocked = !isActive || isSettingsOpen || isJournalOpen || Boolean(activeDossierSite)
+
+  return (
+    <div className="forest-world-container forest-3d-container">
+      {/* FULL-SCREEN PERSISTENT HARDWARE-ACCELERATED 3D SCENE */}
+      <Canvas
+        className="forest-canvas forest-3d-canvas"
+        frameloop={isActive ? 'always' : 'demand'}
+        shadows={preset.shadowsEnabled}
+        dpr={preset.dpr}
+        camera={{ fov: 50, near: 0.2, far: 340, position: [-95, 16, -92] }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+        }}
+        onCreated={({ gl }) => {
+          initializeLoaders(gl)
+          setRendererReady(true)
+        }}
+      >
+        {rendererReady && (
+          <Suspense fallback={null}>
+            <SceneTelemetryBridge
+              isActive={isActive}
+              runtimeRef={runtimeRef}
+              playerPosVecRef={playerPosVecRef}
+              cameraPosVecRef={cameraPosVecRef}
+              perfMonitor={perfMonitor}
+              emitMetrics={Boolean(graphicsPrefs.showPerformanceMetrics || isSettingsOpen)}
+              onMetricsUpdate={setMetrics}
+            />
+
+            <ForestAtmosphere
+              preset={preset}
+              brightness={graphicsPrefs.brightness}
+              isRaining={isRaining}
+              playerPosRef={playerPosVecRef}
+            />
+
+            <Physics timeStep={1 / 60} gravity={[0, -20, 0]} paused={!isActive}>
+              <ForestTerrain />
+              <ForestVegetation
+                preset={preset}
+                playerPosRef={playerPosVecRef}
+                cameraPosRef={cameraPosVecRef}
+              />
+              <ForestWater
+                preset={preset}
+                restoredSiteIds={restoredSiteIds}
+              />
+              <AncientRuins
+                restoredSiteIds={restoredSiteIds}
+                isAudioMuted={isAudioMuted}
+              />
+
+              <PlayerController
+                initialPos2D={{
+                  x: playerState.x ?? CAMP_SITE.x,
+                  y: playerState.y ?? CAMP_SITE.y,
+                }}
+                cameraControlRef={cameraControlRef}
+                runtimeRef={runtimeRef}
+                virtualKeysRef={virtualKeysRef}
+                joystickVectorRef={joystickVectorRef}
+                controlsLocked={modalLocked}
+                isInspecting={canInteract}
+                lanternIntensity={Math.max(0.9, 1.5 * graphicsPrefs.brightness)}
+                onInteract={handleInspect}
+                onTelemetryTick={handleTelemetryTick}
+              />
+
+              <ThirdPersonCamera
+                runtimeRef={runtimeRef}
+                cameraControlRef={cameraControlRef}
+                controlsLocked={modalLocked}
+              />
+            </Physics>
+          </Suspense>
+        )}
+      </Canvas>
+
+      {/* BRIEF INITIAL STREAMING STATUS BAR */}
+      {!rendererReady && (
+        <div className="world-loading-badge" role="status">
+          Initializing 3D Valley...
+        </div>
+      )}
+
+      {/* LIVE PERFORMANCE TELEMETRY PILL [F3] */}
+      {graphicsPrefs.showPerformanceMetrics && metrics && (
+        <div className="perf-telemetry-pill" aria-label="Performance Metrics">
+          <span>{metrics.fps} FPS</span>
+          <span>{metrics.frameTimeMs}ms</span>
+          <span>{preset.label}</span>
+          <span>{metrics.drawCalls} dc</span>
+        </div>
+      )}
+
+      {/* DISCOVERY NOTIFICATION BANNER */}
+      {discoveryToast && (
+        <aside className="forest-discovery-toast" role="status" aria-live="polite">
+          <div className="toast-icon">✦</div>
+          <div className="toast-content">
+            <span className="toast-label">NEW DISCOVERY</span>
+            <strong className="toast-name">{discoveryToast.name}</strong>
+            <p className="toast-desc">{discoveryToast.title}</p>
+          </div>
+        </aside>
+      )}
+
+      {/* MINIMALIST EDGE WILDERNESS HUD */}
+      <WorldHUD
+        currentRegion={currentRegion}
+        coordinates={coordinates}
+        xp={playerState.xp}
+        level={playerState.level}
+        relicsCount={playerState.relics.length}
+        totalRelics={DISCOVERY_SITES_PHASE1.length}
+        nearbySite={nearbySite}
+        canInteract={canInteract}
+        isRaining={isRaining}
+        stamina={stamina}
+        health={100}
+        nearestSiteInfo={nearestSiteInfo}
+        activeQuest={activeQuest}
+        questDistance={questDistance}
+        isAudioMuted={isAudioMuted}
+        minimal3D={true}
+        onToggleAudio={() => setIsAudioMuted(toggleAudioMute())}
+        onToggleWeather={() => {
+          setIsRaining((prev) => {
+            const next = !prev
+            if (next) playMonsoonThunder()
+            return next
+          })
+        }}
+        onInspectSite={handleInspect}
+        onExitToMenu={() => {
+          syncPositionToAppState()
+          onExitToMenu()
+        }}
+        onOpenMap={() => {
+          syncPositionToAppState()
+          onOpenMap()
+        }}
+        onOpenJournal={() => setIsJournalOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        qualityLabel={preset.label}
+        showTouchControls={showTouchControls}
+        onToggleTouchControls={() => setShowTouchControls((prev) => !prev)}
+        onVirtualKeyDown={handleVirtualKeyDown}
+        onVirtualKeyUp={handleVirtualKeyUp}
+        onJoystickMove={(x, y) => {
+          joystickVectorRef.current = { x, y }
+        }}
+      />
+
+      {/* COMPACT LIVE VALLEY MINI-MAP */}
+      <MiniMap
+        playerPos2D={miniMapState.pos2D}
+        facingYaw={miniMapState.facingYaw}
+        sites={sites}
+        activeQuestSiteId={activeQuest?.siteId ?? null}
+        onOpenFullMap={() => {
+          syncPositionToAppState()
+          onOpenMap()
+        }}
+      />
+
+      {/* GRAPHICS QUALITY & BRIGHTNESS SETTINGS MODAL [G] */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        preferences={graphicsPrefs}
+        recommendedQuality={recommendedQuality}
+        rendererMode="3d"
+        metrics={metrics}
+        onChangePreferences={handleUpdatePrefs}
+        onSwitchRenderer={(mode) => {
+          if (mode === '2d' && onSwitchTo2D) {
+            setIsSettingsOpen(false)
+            syncPositionToAppState()
+            onSwitchTo2D()
+          }
+        }}
+        onRecoverPosition={() => {
+          const gy = getTerrainHeight3D(
+            playerPosVecRef.current.x,
+            playerPosVecRef.current.z
+          )
+          void gy
+          handleRecoverPosition()
+        }}
+        onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* CONTEXTUAL ANCIENT EXPEDITION MISSION DOSSIER */}
+      <MissionDossierDrawer
+        site={activeDossierSite}
+        isOpen={Boolean(activeDossierSite)}
+        onClose={() => setActiveDossierSite(null)}
+        onAcceptMission={(site) => {
+          setActiveDossierSite(null)
+          syncPositionToAppState()
+          playWaterSurgeChime()
+          onLaunchMission(site)
+        }}
+      />
+
+      {/* EXPLORER'S ANCIENT QUEST JOURNAL MODAL */}
+      <QuestJournal
+        isOpen={isJournalOpen}
+        quests={quests}
+        activeQuestId={activeQuestId}
+        onClose={() => setIsJournalOpen(false)}
+        onSelectActiveQuest={(id) => {
+          onSelectActiveQuest(id)
+          setIsJournalOpen(false)
+        }}
+      />
+    </div>
+  )
+}

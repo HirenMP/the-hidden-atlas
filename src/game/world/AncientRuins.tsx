@@ -1,0 +1,625 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
+import {
+  createSoftCircleTexture,
+  loadGLTFWithDecoders,
+  loadPBRTextureBundle,
+} from '../engine/AssetManager.ts'
+import {
+  AQUEDUCT_POS_3D,
+  CAMP_POS_3D,
+  getStreamWaterHeight3D,
+  getTerrainHeight3D,
+  getTerrainSlopeTilt3D,
+  HIDDEN_CAVE_POS_3D,
+  RESERVOIR_POS_3D,
+  SUNKEN_GATE_POS_3D,
+} from '../engine/WorldCoords.ts'
+
+interface RuinModels {
+  montaigle1: THREE.Object3D | null
+  montaigle2: THREE.Object3D | null
+  montaigle3: THREE.Object3D | null
+  arch: THREE.Group
+  column: THREE.Group
+  columnBroken: THREE.Group
+  stairs: THREE.Group
+  wall: THREE.Group
+  bridge: THREE.Group
+  bridgeCenter: THREE.Group
+  basin: THREE.Group
+  caveEntrance: THREE.Group
+  relic: THREE.Group
+  tent: THREE.Group
+  firePit: THREE.Group
+  bonfireLogs: THREE.Group
+  lantern: THREE.Group
+  crate: THREE.Group
+  log: THREE.Group
+}
+
+interface AncientRuinsProps {
+  restoredSiteIds: string[]
+  isAudioMuted?: boolean
+}
+
+function applyStoneMat(obj: THREE.Object3D, mat: THREE.Material) {
+  obj.traverse((c) => {
+    if ((c as THREE.Mesh).isMesh) {
+      const m = c as THREE.Mesh
+      m.material = mat
+      m.castShadow = true
+      m.receiveShadow = true
+    }
+  })
+}
+
+const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuinsProps) {
+  const [models, setModels] = useState<RuinModels | null>(null)
+
+  const gateRestored = restoredSiteIds.includes('site_sunken_gate')
+  const aqueductRestored = restoredSiteIds.includes('site_whispering_aqueduct')
+  const reservoirRestored = restoredSiteIds.includes('site_silent_reservoir')
+
+  const mossyStoneMat = useMemo(() => {
+    const tex = loadPBRTextureBundle('brick_moss_001', 2)
+    return new THREE.MeshStandardMaterial({
+      map: tex.diffuse,
+      normalMap: tex.normal,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: tex.roughness,
+      aoMap: tex.ao,
+      aoMapIntensity: 0.85,
+      color: '#9db5a3',
+      roughness: 0.88,
+      metalness: 0.05,
+    })
+  }, [])
+
+  const weatheredWallMat = useMemo(() => {
+    const tex = loadPBRTextureBundle('rustic_stone_wall', 2)
+    return new THREE.MeshStandardMaterial({
+      map: tex.diffuse,
+      normalMap: tex.normal,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      roughnessMap: tex.roughness,
+      aoMap: tex.ao,
+      aoMapIntensity: 0.9,
+      color: '#a3ab9f',
+      roughness: 0.92,
+      metalness: 0.04,
+    })
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      const [
+        montaigleGrp,
+        arch,
+        column,
+        columnBroken,
+        stairs,
+        wall,
+        bridge,
+        bridgeCenter,
+        basin,
+        caveEntrance,
+        relic,
+        tent,
+        firePit,
+        bonfireLogs,
+        lantern,
+        log,
+      ] = await Promise.all([
+        loadGLTFWithDecoders('/assets/models/forest/ruins_montaigle.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/arch.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/column.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/column_broken.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/stairs.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/stone_wall.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/bridge.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/bridge_center.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/stone_basin.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/cave_entrance.glb'),
+        loadGLTFWithDecoders('/assets/models/ruins/crystal_relic.glb'),
+        loadGLTFWithDecoders('/assets/models/camp/tent.glb'),
+        loadGLTFWithDecoders('/assets/models/props/stone_fire_pit/stone_fire_pit_1k.gltf'),
+        loadGLTFWithDecoders('/assets/models/camp/bonfire.glb'),
+        loadGLTFWithDecoders('/assets/models/props/wooden_lantern_01/wooden_lantern_01_1k.gltf'),
+        loadGLTFWithDecoders('/assets/models/camp/wood_log.glb'),
+      ])
+      if (cancelled) return
+
+      montaigleGrp.updateMatrixWorld(true)
+      const prepMontaigle = (name: string) => {
+        const node = montaigleGrp.getObjectByName(name)
+        if (!node) return null
+        const c = node.clone(true)
+        c.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            child.castShadow = true
+            child.receiveShadow = true
+          }
+        })
+        return c
+      }
+
+      const cloneWithStone = (grp: THREE.Group, mat: THREE.Material) => {
+        const c = grp.clone(true)
+        applyStoneMat(c, mat)
+        return c
+      }
+
+      const prepShadows = (grp: THREE.Group) => {
+        const c = grp.clone(true)
+        c.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            child.castShadow = true
+            child.receiveShadow = true
+          }
+        })
+        return c
+      }
+
+      setModels({
+        montaigle1: prepMontaigle('prototype_0234'),
+        montaigle2: prepMontaigle('prototype_0235'),
+        montaigle3: prepMontaigle('prototype_0236'),
+        arch: cloneWithStone(arch, mossyStoneMat),
+        column: cloneWithStone(column, mossyStoneMat),
+        columnBroken: cloneWithStone(columnBroken, weatheredWallMat),
+        stairs: cloneWithStone(stairs, mossyStoneMat),
+        wall: cloneWithStone(wall, weatheredWallMat),
+        bridge: cloneWithStone(bridge, weatheredWallMat),
+        bridgeCenter: cloneWithStone(bridgeCenter, weatheredWallMat),
+        basin: cloneWithStone(basin, mossyStoneMat),
+        caveEntrance: cloneWithStone(caveEntrance, weatheredWallMat),
+        relic: prepShadows(relic),
+        tent: prepShadows(tent),
+        firePit: prepShadows(firePit),
+        bonfireLogs: prepShadows(bonfireLogs),
+        lantern: prepShadows(lantern),
+        crate: prepShadows(bonfireLogs),
+        log: prepShadows(log),
+      })
+    }
+    load().catch((err) => console.error('[AncientRuins] Asset load error:', err))
+    return () => {
+      cancelled = true
+    }
+  }, [mossyStoneMat, weatheredWallMat])
+
+  // Subtle floating relic crystal animations, campfire flicker & rising campfire smoke
+  const gateRelicRef = useRef<THREE.Group | null>(null)
+  const aqRelicRef = useRef<THREE.Group | null>(null)
+  const resRelicRef = useRef<THREE.Group | null>(null)
+  const fireLightRef = useRef<THREE.PointLight | null>(null)
+  const flameMeshRef = useRef<THREE.Mesh | null>(null)
+  const smokePointsRef = useRef<THREE.Points | null>(null)
+
+  const smokeData = useMemo(() => {
+    const count = 22
+    const pos = new Float32Array(count * 3)
+    const phases = new Float32Array(count)
+    for (let i = 0; i < count; i++) {
+      const h = (i / count) * 3.4
+      pos[i * 3] = Math.sin(i * 2.1) * 0.16
+      pos[i * 3 + 1] = 0.55 + h
+      pos[i * 3 + 2] = Math.cos(i * 1.7) * 0.16
+      phases[i] = i * 0.65
+    }
+    return { count, pos, phases }
+  }, [])
+
+  const archVineGeo = useMemo(() => {
+    const pts = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.18, -0.7, 0.12),
+      new THREE.Vector3(-0.08, -1.5, 0.22),
+      new THREE.Vector3(0.12, -2.35, 0.08),
+    ]
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.045, 5, false)
+  }, [])
+
+  const archVineMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#2b4a26',
+        roughness: 0.9,
+        metalness: 0.02,
+      }),
+    []
+  )
+
+  useEffect(() => {
+    return () => {
+      archVineGeo.dispose()
+      archVineMat.dispose()
+    }
+  }, [archVineGeo, archVineMat])
+
+  useFrame(({ clock }, rawDelta) => {
+    const t = clock.getElapsedTime()
+    const dt = Math.min(rawDelta, 0.05)
+    if (gateRelicRef.current) {
+      gateRelicRef.current.rotation.y = t * 0.9
+      gateRelicRef.current.position.y = 2.6 + Math.sin(t * 2.1) * 0.18
+    }
+    if (aqRelicRef.current) {
+      aqRelicRef.current.rotation.y = t * 0.9 + 1.1
+      aqRelicRef.current.position.y = 2.9 + Math.sin(t * 2.1 + 1.0) * 0.18
+    }
+    if (resRelicRef.current) {
+      resRelicRef.current.rotation.y = t * 0.9 + 2.2
+      resRelicRef.current.position.y = 2.7 + Math.sin(t * 2.1 + 2.0) * 0.18
+    }
+    if (fireLightRef.current) {
+      fireLightRef.current.intensity = 5.5 + Math.sin(t * 11) * 0.8 + Math.cos(t * 17) * 0.5
+    }
+    if (flameMeshRef.current) {
+      const s = 0.95 + Math.sin(t * 14) * 0.12
+      flameMeshRef.current.scale.set(1, s, 1)
+    }
+    if (smokePointsRef.current) {
+      const attr = smokePointsRef.current.geometry.attributes.position as THREE.BufferAttribute
+      const arr = attr.array as Float32Array
+      for (let i = 0; i < smokeData.count; i++) {
+        const ph = smokeData.phases[i]
+        arr[i * 3 + 1] += dt * 0.85
+        arr[i * 3] = Math.sin(t * 1.1 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
+        arr[i * 3 + 2] = Math.cos(t * 0.9 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
+        if (arr[i * 3 + 1] > 4.0) {
+          arr[i * 3 + 1] = 0.52
+        }
+      }
+      attr.needsUpdate = true
+    }
+  })
+
+  const smokeSprite = useMemo(
+    () => createSoftCircleTexture('rgba(232,240,245,0.88)', 'rgba(180,196,210,0.34)', 64),
+    []
+  )
+
+  const cloned = useMemo(() => {
+    if (!models) return null
+    return {
+      tent: models.tent.clone(),
+      firePit: models.firePit.clone(),
+      bonfireLogs: models.bonfireLogs.clone(),
+      log1: models.log.clone(),
+      log2: models.log.clone(),
+      lantern: models.lantern.clone(),
+      bridgeCenter: models.bridgeCenter.clone(),
+      montaigle1: models.montaigle1 ? models.montaigle1.clone() : null,
+      montaigle2: models.montaigle2 ? models.montaigle2.clone() : null,
+      montaigle3: models.montaigle3 ? models.montaigle3.clone() : null,
+      gateArch: models.arch.clone(),
+      gateStairs: models.stairs.clone(),
+      gateCols: [0, 1, 2, 3].map((i) =>
+        (i % 2 === 0 ? models.column : models.columnBroken).clone()
+      ),
+      gateBasin: models.basin.clone(),
+      gateRelic: models.relic.clone(),
+      aqArches: [0, 1, 2].map(() => models.arch.clone()),
+      aqStairs: models.stairs.clone(),
+      resCols: [0, 1, 2, 3, 4, 5].map((i) =>
+        (i % 3 === 0 ? models.columnBroken : models.column).clone()
+      ),
+      resBasin: models.basin.clone(),
+      caveEntrance: models.caveEntrance.clone(),
+      caveRelic: models.relic.clone(),
+    }
+  }, [models])
+
+  if (!cloned) return null
+
+  const campY = getTerrainHeight3D(CAMP_POS_3D.x, CAMP_POS_3D.z)
+  const tentYOffset = getTerrainHeight3D(CAMP_POS_3D.x - 3.8, CAMP_POS_3D.z - 2.5) - campY
+  const fireYOffset = getTerrainHeight3D(CAMP_POS_3D.x + 2.2, CAMP_POS_3D.z + 1.8) - campY
+  const log1X = CAMP_POS_3D.x - 0.1
+  const log1Z = CAMP_POS_3D.z + 3.3
+  const log1YOffset = getTerrainHeight3D(log1X, log1Z) - campY - 0.2
+  const log1Tilt = getTerrainSlopeTilt3D(log1X, log1Z)
+  const log2X = CAMP_POS_3D.x + 4.3
+  const log2Z = CAMP_POS_3D.z + 2.8
+  const log2YOffset = getTerrainHeight3D(log2X, log2Z) - campY - 0.2
+  const log2Tilt = getTerrainSlopeTilt3D(log2X, log2Z)
+  const lanternYOffset = getTerrainHeight3D(CAMP_POS_3D.x - 1.4, CAMP_POS_3D.z - 1.0) - campY
+  const gateY = getTerrainHeight3D(SUNKEN_GATE_POS_3D.x, SUNKEN_GATE_POS_3D.z)
+  const aqY = getTerrainHeight3D(AQUEDUCT_POS_3D.x, AQUEDUCT_POS_3D.z)
+  const resY = getTerrainHeight3D(RESERVOIR_POS_3D.x, RESERVOIR_POS_3D.z)
+  const caveY = getTerrainHeight3D(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z)
+
+  // River stepping stone crossing coordinates (near camp 2D x=500, y=420 -> 3D (-98, -109.2))
+  const fordPos = { x: -98, z: -109.2 }
+  const fordY = getStreamWaterHeight3D(fordPos.x, fordPos.z) + 0.26
+
+  return (
+    <group name="ancient-ruins-and-camp">
+      {/* ================================================================= */}
+      {/* 1. ABANDONED / EXPLORER BASE CAMP                                 */}
+      {/* ================================================================= */}
+      <group position={[CAMP_POS_3D.x, campY, CAMP_POS_3D.z]} name="explorer-base-camp">
+        {/* Explorer Canvas Tent (scaled 0.24 from raw bounds => 3.5m wide x 2.5m tall x 6m long) */}
+        <RigidBody type="fixed" colliders={false} position={[-3.8, tentYOffset, -2.5]} rotation={[0, 0.55, 0]}>
+          <CuboidCollider args={[1.6, 1.3, 2.7]} position={[0, 1.3, 0]} />
+          <primitive object={cloned.tent} scale={0.24} />
+        </RigidBody>
+
+        {/* Stone Fire Pit (Poly Haven photogrammetry) + Wooden Bonfire Logs + Dynamic Flame */}
+        <group position={[2.2, fireYOffset + 0.04, 1.8]}>
+          <RigidBody type="fixed" colliders={false}>
+            <CylinderCollider args={[0.3, 0.75]} position={[0, 0.25, 0]} />
+            <primitive object={cloned.firePit} scale={1.1} />
+            <primitive object={cloned.bonfireLogs} scale={0.55} position={[0, 0.08, 0]} />
+          </RigidBody>
+
+          {/* Animated Glowing Campfire Core, Flame & Soft Radial Smoke */}
+          <mesh ref={flameMeshRef} position={[0, 0.35, 0]}>
+            <coneGeometry args={[0.26, 0.62, 7]} />
+            <meshBasicMaterial color="#fb923c" transparent opacity={0.85} />
+          </mesh>
+          <points ref={smokePointsRef}>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[smokeData.pos, 3]} />
+            </bufferGeometry>
+            <pointsMaterial
+              map={smokeSprite}
+              color="#dbe5ed"
+              size={0.56}
+              transparent
+              opacity={0.34}
+              alphaTest={0.01}
+              depthWrite={false}
+            />
+          </points>
+          <pointLight
+            ref={fireLightRef}
+            position={[0, 1.1, 0]}
+            color="#ff8c38"
+            intensity={5.5}
+            distance={18}
+            decay={1.8}
+          />
+        </group>
+
+        {/* Sitting Logs Around Campfire (well outside stone firepit ring & grounded to terrain) */}
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[-0.1, log1YOffset, 3.3]}
+          rotation={[log1Tilt.rotX * 0.6, 0.45, log1Tilt.rotZ * 0.6]}
+        >
+          <CuboidCollider args={[0.75, 0.22, 0.24]} position={[0, 0.21, 0]} />
+          <primitive object={cloned.log1} scale={0.38} />
+        </RigidBody>
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[4.3, log2YOffset, 2.8]}
+          rotation={[log2Tilt.rotX * 0.6, 1.55, log2Tilt.rotZ * 0.6]}
+        >
+          <CuboidCollider args={[0.75, 0.22, 0.24]} position={[0, 0.21, 0]} />
+          <primitive object={cloned.log2} scale={0.38} />
+        </RigidBody>
+
+        {/* Camp Lantern on Stake/Post */}
+        <group position={[-1.4, lanternYOffset, -1.0]}>
+          <mesh position={[0, 0.8, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.08, 1.6, 6]} />
+            <meshStandardMaterial color="#3b2616" roughness={0.9} />
+          </mesh>
+          <primitive object={cloned.lantern} position={[0, 1.5, 0]} scale={1.1} />
+          <pointLight position={[0, 1.75, 0]} color="#fde047" intensity={2.2} distance={10} decay={2} />
+        </group>
+
+        {/* River Crossing Wooden Footbridge / Stepping Stones near Camp */}
+        <group position={[fordPos.x - CAMP_POS_3D.x, fordY - campY, fordPos.z - CAMP_POS_3D.z]} rotation={[0, 0.72, 0]}>
+          <RigidBody type="fixed" colliders={false}>
+            <CuboidCollider args={[2.2, 0.25, 1.3]} position={[0, 0.15, 0]} />
+            <primitive object={cloned.bridgeCenter} scale={[1.35, 0.8, 1.9]} />
+          </RigidBody>
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 2. THE SUNKEN WATER GATE (Overgrown Megalithic Arch & Basin)      */}
+      {/* ================================================================= */}
+      <group position={[SUNKEN_GATE_POS_3D.x, gateY, SUNKEN_GATE_POS_3D.z]} name="ruin-sunken-gate">
+        {/* Stone Foundation Deck */}
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.45, 7.6]} position={[0, 0.22, 0]} />
+          <mesh position={[0, 0.22, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[7.4, 7.8, 0.5, 12]} />
+          </mesh>
+        </RigidBody>
+
+        {/* Overgrown Montaigle Stone Ruins Flanking Gate */}
+        {cloned.montaigle2 && (
+          <RigidBody type="fixed" colliders={false} position={[-6.8, -0.3, -4.2]} rotation={[0, 0.45, 0]}>
+            <CuboidCollider args={[3.5, 4.5, 2.2]} position={[0, 4.5, 0]} />
+            <primitive object={cloned.montaigle2} scale={0.75} />
+          </RigidBody>
+        )}
+
+        {/* Monumental Stone Gate Archway with Hanging Moss Vines */}
+        <RigidBody type="fixed" colliders={false} position={[0, 0.45, -4.6]}>
+          <CuboidCollider args={[1.1, 3.2, 0.9]} position={[-2.2, 3.2, 0]} />
+          <CuboidCollider args={[1.1, 3.2, 0.9]} position={[2.2, 3.2, 0]} />
+          <CuboidCollider args={[3.2, 1.0, 0.9]} position={[0, 5.8, 0]} />
+          <primitive object={cloned.gateArch} scale={1.65} />
+          <mesh geometry={archVineGeo} material={archVineMat} position={[-1.4, 5.1, 0.65]} rotation={[0, 0.2, 0]} />
+          <mesh geometry={archVineGeo} material={archVineMat} position={[1.2, 5.3, 0.6]} rotation={[0, -0.4, 0]} scale={[1, 0.85, 1]} />
+          <mesh geometry={archVineGeo} material={archVineMat} position={[0.2, 5.6, -0.55]} rotation={[0, 1.1, 0]} scale={[1, 1.1, 1]} />
+        </RigidBody>
+
+        {/* Submerged Stepped Stairs Descending to Sluice */}
+        <RigidBody type="fixed" colliders={false} position={[0, 0.05, 5.6]}>
+          <CuboidCollider args={[1.8, 0.55, 1.4]} position={[0, 0.5, 0]} />
+          <primitive object={cloned.gateStairs} scale={[2.6, 1.2, 1.4]} />
+        </RigidBody>
+
+        {/* 4 Carved Corner Stone Columns */}
+        {[
+          [-4.8, -4.2],
+          [4.8, -4.2],
+          [-4.8, 3.8],
+          [4.8, 3.8],
+        ].map(([cx, cz], i) => (
+          <RigidBody key={i} type="fixed" colliders={false} position={[cx, 0.45, cz]}>
+            <CylinderCollider args={[2.6, 0.85]} position={[0, 2.6, 0]} />
+            <primitive object={cloned.gateCols[i]} scale={1.1} />
+          </RigidBody>
+        ))}
+
+        {/* Sacred Hydraulic Altar & Subtle Glowing Crystal Relic */}
+        <primitive object={cloned.gateBasin} position={[0, 0.45, 0]} scale={1.5} />
+        <group ref={gateRelicRef} position={[0, 2.6, 0]}>
+          <primitive object={cloned.gateRelic} scale={1.5} />
+          <mesh>
+            <octahedronGeometry args={[0.55, 0]} />
+            <meshStandardMaterial
+              color={gateRestored ? '#34d399' : '#22d3ee'}
+              emissive={gateRestored ? '#10b981' : '#0891b2'}
+              emissiveIntensity={gateRestored ? 1.8 : 1.0}
+              roughness={0.2}
+              metalness={0.5}
+            />
+          </mesh>
+          <pointLight
+            color={gateRestored ? '#34d399' : '#22d3ee'}
+            intensity={gateRestored ? 5.0 : 2.2}
+            distance={14}
+            decay={2}
+          />
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 3. THE WHISPERING AQUEDUCT (Broken Skyway Arches & Stone Span)    */}
+      {/* ================================================================= */}
+      <group position={[AQUEDUCT_POS_3D.x, aqY, AQUEDUCT_POS_3D.z]} name="ruin-whispering-aqueduct">
+        {/* Massive Overgrown Montaigle Tower Ruin */}
+        {cloned.montaigle1 && (
+          <RigidBody type="fixed" colliders={false} position={[7.5, -0.5, -5.0]} rotation={[0, -0.5, 0]}>
+            <CuboidCollider args={[3.8, 5.5, 3.2]} position={[0, 5.5, 0]} />
+            <primitive object={cloned.montaigle1} scale={0.7} />
+          </RigidBody>
+        )}
+
+        {/* Sequential Ruined Stone Aqueduct Span */}
+        {[-6, 0, 6].map((offsetZ, idx) => (
+          <RigidBody key={idx} type="fixed" colliders={false} position={[0, 0, offsetZ]} rotation={[0, Math.PI / 2, 0]}>
+            <CuboidCollider args={[1.0, 2.6, 0.9]} position={[-2.2, 2.6, 0]} />
+            <CuboidCollider args={[1.0, 2.6, 0.9]} position={[2.2, 2.6, 0]} />
+            <primitive object={cloned.aqArches[idx]} scale={[1.45, 1.35, 1.4]} />
+          </RigidBody>
+        ))}
+
+        {/* Elevated Aqueduct Flume Trough Deck */}
+        <mesh position={[0, 3.7, 0]} castShadow receiveShadow material={weatheredWallMat}>
+          <boxGeometry args={[3.2, 0.55, 19.0]} />
+        </mesh>
+
+        {/* Walkable Stone Stairs Approaching Aqueduct Mechanism */}
+        <RigidBody type="fixed" colliders={false} position={[-3.2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <CuboidCollider args={[1.6, 0.65, 1.2]} position={[0, 0.6, 0]} />
+          <primitive object={cloned.aqStairs} scale={1.45} />
+        </RigidBody>
+
+        {/* Aqueduct Control Relic */}
+        <group ref={aqRelicRef} position={[0, 2.9, 1.2]}>
+          <mesh>
+            <octahedronGeometry args={[0.55, 0]} />
+            <meshStandardMaterial
+              color={aqueductRestored ? '#34d399' : '#38bdf8'}
+              emissive={aqueductRestored ? '#10b981' : '#0284c7'}
+              emissiveIntensity={aqueductRestored ? 1.9 : 1.0}
+            />
+          </mesh>
+          <pointLight
+            color={aqueductRestored ? '#34d399' : '#38bdf8'}
+            intensity={aqueductRestored ? 5.0 : 2.2}
+            distance={14}
+          />
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 4. THE SILENT RESERVOIR (Subterranean Vault & Colonade)           */}
+      {/* ================================================================= */}
+      <group position={[RESERVOIR_POS_3D.x, resY, RESERVOIR_POS_3D.z]} name="ruin-silent-reservoir">
+        {cloned.montaigle3 && (
+          <RigidBody type="fixed" colliders={false} position={[-7.5, -0.5, 5.5]} rotation={[0, 0.85, 0]}>
+            <CuboidCollider args={[3.6, 4.5, 2.5]} position={[0, 4.5, 0]} />
+            <primitive object={cloned.montaigle3} scale={0.72} />
+          </RigidBody>
+        )}
+
+        {/* Concentric Stone Retaining Cistern Ring */}
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.6, 9.2]} position={[0, 0.1, 0]} />
+          <mesh position={[0, 0.45, 0]} receiveShadow castShadow material={weatheredWallMat}>
+            <torusGeometry args={[8.8, 0.65, 10, 32]} />
+          </mesh>
+        </RigidBody>
+
+        {/* Ring of 6 Ancient Stone Pillars Surrounding the Vault */}
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const ang = (i / 6) * Math.PI * 2
+          const px = Math.cos(ang) * 7.8
+          const pz = Math.sin(ang) * 7.8
+          return (
+            <RigidBody key={i} type="fixed" colliders={false} position={[px, 0.35, pz]}>
+              <CylinderCollider args={[2.5, 0.75]} position={[0, 2.5, 0]} />
+              <primitive object={cloned.resCols[i]} scale={1.05} />
+            </RigidBody>
+          )
+        })}
+
+        {/* Central Reservoir Pressure Pedestal */}
+        <primitive object={cloned.resBasin} position={[0, 0.35, 0]} scale={1.65} />
+        <group ref={resRelicRef} position={[0, 2.7, 0]}>
+          <mesh>
+            <icosahedronGeometry args={[0.65, 0]} />
+            <meshStandardMaterial
+              color={reservoirRestored ? '#34d399' : '#00f2fe'}
+              emissive={reservoirRestored ? '#10b981' : '#0284c7'}
+              emissiveIntensity={reservoirRestored ? 2.0 : 1.1}
+            />
+          </mesh>
+          <pointLight
+            color={reservoirRestored ? '#34d399' : '#00f2fe'}
+            intensity={reservoirRestored ? 5.5 : 2.5}
+            distance={16}
+          />
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 5. HIDDEN CAVE & UNDERGROUND ENTRANCE (Atmospheric Cliffside)     */}
+      {/* ================================================================= */}
+      <group position={[HIDDEN_CAVE_POS_3D.x, caveY, HIDDEN_CAVE_POS_3D.z]} rotation={[0, 0.85, 0]} name="hidden-cave">
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.9, 2.2, 1.4]} position={[-1.8, 2.0, 0]} />
+          <CuboidCollider args={[0.9, 2.2, 1.4]} position={[1.8, 2.0, 0]} />
+          <primitive object={cloned.caveEntrance} scale={[1.8, 1.25, 1.6]} />
+        </RigidBody>
+        {/* Dark underground portal interior */}
+        <mesh position={[0, 1.8, -0.8]}>
+          <boxGeometry args={[2.8, 3.4, 1.6]} />
+          <meshStandardMaterial color="#030607" roughness={1} />
+        </mesh>
+        {/* Mystical cave entrance crystal glow */}
+        <primitive object={cloned.caveRelic} position={[1.4, 0.6, 1.2]} scale={1.1} />
+        <pointLight position={[0, 1.6, 0.5]} color="#38bdf8" intensity={1.8} distance={9} />
+      </group>
+    </group>
+  )
+})
+
+export default AncientRuins

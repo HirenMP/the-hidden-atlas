@@ -1,0 +1,96 @@
+# TIDELINE — 3D Asset Attributions & License Verification
+
+All external 3D models, HDRI environments, and PBR textures used in **TIDELINE — The Lost Civilization** have been locally bundled under `public/assets/` and `public/basis/` with verified licenses suitable for personal and commercial interactive applications.
+
+---
+
+## 1. Environment, Forest Flora, Rocks & Ancient Montaigle Ruins (CC0 1.0 Public Domain)
+
+**Source:** [Poly Haven — Pine Forest Collection](https://polyhaven.com/collections/pine_forest) (via BabylonJS/Assets modified & compressed glTF export)  
+**License:** **CC0 1.0 Universal (Public Domain Dedication)**  
+**URL:** https://creativecommons.org/publicdomain/zero/1.0/
+
+Assets extracted cleanly into bottom-centered prototype GLBs:
+- `public/assets/models/forest/trees_pine.glb` (`pine_tree` prototypes + bark/twig PBR textures)
+- `public/assets/models/forest/trees_fir.glb` (`fir_tree` prototypes + bark/twig PBR textures)
+- `public/assets/models/forest/saplings.glb` (`fir_sapling` & `pine_sapling` prototypes)
+- `public/assets/models/forest/undergrowth.glb` (`fern_02`, `grass_medium_01`, `moss_01`, `pine_cover`, `dead_tree`, `tree_trunk`, `tree_roots_01`, `tree_roots_02`, `dry_branches_medium_01`)
+- `public/assets/models/forest/rocks_moss.glb` (`rock_moss_set_01`, `rock_moss_set_02`)
+- `public/assets/models/forest/ruins_montaigle.glb` (`montaigle_ruins_01`, `montaigle_ruins_02`, `montaigle_ruins_03`)
+- `public/assets/models/forest/broadleaf_oak_hero.glb`, `broadleaf_oak_lod.glb` (`island_tree_02`, simplified Hero & Far LODs — Poly Haven CC0)
+- `public/assets/models/forest/broadleaf_canopy.glb` (`pachira_aquatica_01` broadleaved forest canopy trees — Poly Haven CC0)
+- `public/assets/models/forest/shrub_dense_01.glb`, `shrub_dense_02.glb`, `shrub_dense_03.glb` (`shrub_01`, `shrub_02`, lush woodland bushes — Poly Haven CC0)
+- `public/assets/models/forest/plant_broadleaf.glb`, `plant_nettle.glb` (`calathea_orbifolia_01`, `nettle_plant` — Poly Haven CC0)
+- `public/assets/models/forest/root_cluster_01.glb`, `tree_stump_01.glb` (`root_cluster_01`, `tree_stump_01` — Poly Haven CC0)
+
+---
+
+## 2. PBR Ground, Trail, Bark & Ancient Stone Textures (CC0 1.0 Public Domain)
+
+**Source:** [Poly Haven Textures](https://polyhaven.com/textures)  
+**License:** **CC0 1.0 Universal (Public Domain Dedication)**  
+
+Bundled 1K PBR Texture Sets (`Diffuse`, `nor_gl`, `Rough`, `AO`, `Displacement`):
+- `public/assets/textures/forest_ground_04/` — Forest floor moss, soil, and needles
+- `public/assets/textures/brown_mud_leaves_01/` — Damp earth & fallen woodland leaves
+- `public/assets/textures/rocky_trail/` — Earthen rocky trail and river shore gravel
+- `public/assets/textures/brick_moss_001/` — Moss-covered ancient carved stonework
+- `public/assets/textures/rustic_stone_wall/` — Weathered ancient ruins masonry
+- `public/assets/textures/bark_brown_01/` — Natural tree bark
+- `public/assets/textures/leafy_grass/` — Mossy emerald forest grass & leaf litter
+- `public/assets/textures/forest_leaves_04/` — Damp autumn/woodland fallen leaves floor
+- `public/assets/textures/dirt_floor/` — Dark muddy forest trail & riverbank soil
+
+**Individual Poly Haven Props (CC0 1.0):**
+- `public/assets/models/props/stone_fire_pit/` — `stone_fire_pit`
+- `public/assets/models/props/wooden_lantern_01/` — `wooden_lantern_01`
+
+---
+
+## 3. HDRI Environmental Lighting (CC0 1.0 Public Domain)
+
+- `public/assets/env/forest_slope_1k.hdr`  
+  **Source:** [Poly Haven HDRIs](https://polyhaven.com/a/forest_slope) (via `pmndrs/market-assets`)  
+  **License:** **CC0 1.0 Universal**
+
+---
+
+## 4. Camp, Ruins Architecture, Equipment & Forest Wildlife (CC0 1.0 Public Domain)
+
+**Source:** [Quaternius Free Game Assets](https://quaternius.com/) (via `trebeljahr/quaternius-showcase` GLB distribution)  
+**License:** **CC0 1.0 Universal (Public Domain Dedication)**
+
+- Explorer Equipment & Camp:
+  - `public/assets/models/camp/backpack.glb` (Survival Pack — Explorer Rucksack)
+  - `public/assets/models/camp/tent.glb` (Survival Pack — Canvas Tent)
+  - `public/assets/models/camp/bonfire.glb` (Survival Pack — Firewood Structure)
+  - `public/assets/models/camp/wood_log.glb` (Survival Pack — Campfire Seat / Log)
+- Ruins & Bridges:
+  - `public/assets/models/ruins/arch.glb` (Modular Dungeon Pack)
+  - `public/assets/models/ruins/column.glb`, `column_broken.glb` (Modular Dungeon Pack)
+  - `public/assets/models/ruins/stairs.glb`, `stone_wall.glb`, `cave_entrance.glb` (Modular Dungeon Pack)
+  - `public/assets/models/ruins/bridge.glb`, `bridge_center.glb` (Platformer Game Pack)
+  - `public/assets/models/ruins/stone_basin.glb` (Medieval Village Pack)
+  - `public/assets/models/ruins/crystal_relic.glb` (RPG Items Pack)
+- Forest Wildlife (Rigged & Animated):
+  - `public/assets/models/wildlife/deer.glb` (Animals Pack)
+  - `public/assets/models/wildlife/fox.glb` (Animals Pack)
+
+---
+
+## 5. Playable Human Explorer & Soaring Birds
+
+- `public/assets/models/explorer_base.glb`  
+  **Source:** `mrdoob/three.js` (`examples/models/gltf/Soldier.glb`)  
+  **Origin & License:** Mixamo character & skeletal rig (Idle, Walk, Run, TPose) distributed in Three.js under Three.js repository MIT / Adobe Mixamo Free Commercial Use Terms. May be bundled into compiled interactive games and apps free of royalties; raw file redistribution restricted under Mixamo terms. Augmented in-engine with CC0 explorer backpack, leather utility belt, brass/wooden lantern, Aquifer crystal amulet, and custom skeletal animation clips (Jump, Fall, Land, Sprint, Inspect, Interact).
+
+- `public/assets/models/wildlife/stork.glb`  
+  **Source:** `mrdoob/three.js` (`examples/models/gltf/Stork.glb`, Rome / Ro.me interactive bird morph-target mesh, Apache-2.0 / MIT).
+
+---
+
+## 6. Runtime Decoders & Open-Source Engines
+
+- `public/basis/basis_transcoder.js`, `basis_transcoder.wasm` — Three.js / Binomial Basis Universal (Apache-2.0)
+- `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing` (MIT)
+- `@react-three/rapier` / `@dimforge/rapier3d-compat` (Apache-2.0)

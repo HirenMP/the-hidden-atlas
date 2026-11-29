@@ -8,6 +8,7 @@ import MissionBriefing from './components/MissionBriefing'
 import GameHeader from './components/GameHeader'
 import PuzzleBoard from './components/puzzle/PuzzleBoard'
 import TopDownForestWorld from './components/world/TopDownForestWorld'
+import ForestWorld3D from './game/world/ForestWorld3D'
 
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
@@ -26,6 +27,22 @@ function App() {
 
   const [screen, setScreen] = useState<Screen>('world') // Default to Forest Adventure
   const [previousScreen, setPreviousScreen] = useState<Screen>('world')
+  const [rendererMode, setRendererMode] = useState<'3d' | '2d'>(() => {
+    try {
+      return window.localStorage.getItem('tideline_renderer_mode') === '2d' ? '2d' : '3d'
+    } catch {
+      return '3d'
+    }
+  })
+
+  const switchRendererMode = (mode: '3d' | '2d') => {
+    setRendererMode(mode)
+    try {
+      window.localStorage.setItem('tideline_renderer_mode', mode)
+    } catch {
+      // Ignore storage failures
+    }
+  }
   const [locationsList, setLocationsList] = useState<Location[]>(() => {
     if (initialSave?.unlockedLocationIds) {
       return initialLocations.map((loc) => ({
@@ -245,19 +262,49 @@ function App() {
         </aside>
       )}
 
-      {/* 1. TOP-DOWN FORGOTTEN FOREST WORLD */}
-      {screen === 'world' && (
-        <TopDownForestWorld
-          playerState={playerState}
-          quests={quests}
-          activeQuestId={activeQuestId}
-          onUpdatePlayerState={setPlayerState}
-          onLaunchMission={handleLaunchMissionFromWorld}
-          onDiscoverQuest={handleDiscoverQuest}
-          onSelectActiveQuest={handleSelectActiveQuest}
-          onExitToMenu={() => setScreen('home')}
-          onOpenMap={() => setScreen('map')}
-        />
+      {/* 1. FORGOTTEN FOREST WORLD (Persistent 3D WebGL + Rapier Primary to eliminate puzzle-return shader hitch, 2D Top-Down Fallback) */}
+      {rendererMode === '3d' && (
+        <div
+          className={screen === 'world' ? 'world-stage-visible' : 'world-stage-hidden'}
+          aria-hidden={screen !== 'world'}
+        >
+          <ForestWorld3D
+            playerState={playerState}
+            quests={quests}
+            activeQuestId={activeQuestId}
+            isActive={screen === 'world'}
+            onUpdatePlayerState={setPlayerState}
+            onLaunchMission={handleLaunchMissionFromWorld}
+            onDiscoverQuest={handleDiscoverQuest}
+            onSelectActiveQuest={handleSelectActiveQuest}
+            onExitToMenu={() => setScreen('home')}
+            onOpenMap={() => setScreen('map')}
+            onSwitchTo2D={() => switchRendererMode('2d')}
+          />
+        </div>
+      )}
+
+      {screen === 'world' && rendererMode === '2d' && (
+        <>
+          <TopDownForestWorld
+            playerState={playerState}
+            quests={quests}
+            activeQuestId={activeQuestId}
+            onUpdatePlayerState={setPlayerState}
+            onLaunchMission={handleLaunchMissionFromWorld}
+            onDiscoverQuest={handleDiscoverQuest}
+            onSelectActiveQuest={handleSelectActiveQuest}
+            onExitToMenu={() => setScreen('home')}
+            onOpenMap={() => setScreen('map')}
+          />
+          <button
+            type="button"
+            className="switch-3d-float-btn"
+            onClick={() => switchRendererMode('3d')}
+          >
+            🌲 Switch to 3D Forest
+          </button>
+        </>
       )}
 
       {/* 2. HOME SCREEN */}

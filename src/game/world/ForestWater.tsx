@@ -1,0 +1,354 @@
+import { memo, useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import {
+  AQUEDUCT_POS_3D,
+  getStreamWaterHeight3D,
+  getStreamWaypoints3D,
+  RESERVOIR_POS_3D,
+  SUNKEN_GATE_POS_3D,
+} from '../engine/WorldCoords.ts'
+import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
+
+interface ForestWaterProps {
+  preset: GraphicsPresetConfig
+  restoredSiteIds: string[]
+}
+
+function seededUnit(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
+const SHARED_WATER_TIME = { value: 0 }
+
+interface WaterUniformSet {
+  uFlowSpeed: { value: number }
+  uRestored: { value: number }
+  uReflect: { value: number }
+  uDeepColor: { value: THREE.Color }
+  uShallowColor: { value: THREE.Color }
+}
+
+function makeUniformSet(flowSpeed: number): WaterUniformSet {
+  return {
+    uFlowSpeed: { value: flowSpeed },
+    uRestored: { value: 0.0 },
+    uReflect: { value: 1.0 },
+    uDeepColor: { value: new THREE.Color('#082c32') },
+    uShallowColor: { value: new THREE.Color('#135256') },
+  }
+}
+
+const SHARED_WATER_UNIFORMS = {
+  river: makeUniformSet(0.85),
+  aqueduct: makeUniformSet(2.2),
+  reservoir: makeUniformSet(0.35),
+}
+
+function syncWaterUniformSet(
+  set: WaterUniformSet,
+  flowSpeed: number,
+  isRestored: boolean,
+  reflectStrength: number
+) {
+  set.uFlowSpeed.value = flowSpeed
+  set.uRestored.value = isRestored ? 1.0 : 0.0
+  set.uReflect.value = reflectStrength
+  set.uDeepColor.value.set(isRestored ? '#064e56' : '#082c32')
+  set.uShallowColor.value.set(isRestored ? '#1a8584' : '#135256')
+}
+
+/**
+ * Generates an animated GLSL water ShaderMaterial featuring:
+ * - Directional current flow along river UVs
+ * - Multi-octave procedural ripples & specular sun glints
+ * - Shallow-to-deep aquamarine/emerald depth color gradient
+ * - Animated white foam crests along riverbanks and waterfalls
+ * - Dynamic intensification when ancient hydraulic structures are restored
+ */
+function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: SHARED_WATER_TIME,
+      uFlowSpeed: sharedSet.uFlowSpeed,
+      uRestored: sharedSet.uRestored,
+      uReflect: sharedSet.uReflect,
+      uDeepColor: sharedSet.uDeepColor,
+      uShallowColor: sharedSet.uShallowColor,
+      uFoamColor: { value: new THREE.Color('#c8f4f9') },
+      uSunDir: { value: new THREE.Vector3(0.55, 0.75, 0.35).normalize() },
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uFlowSpeed;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+
+      void main() {
+        vUv = uv;
+        vec3 pos = position;
+        float wave = sin(pos.x * 1.4 + uTime * 2.2 * uFlowSpeed) * cos(pos.z * 1.2 - uTime * 1.9 * uFlowSpeed);
+        pos.y += wave * 0.04;
+        vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
+        vWorldPos = worldPosition.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uFlowSpeed;
+      uniform float uRestored;
+      uniform float uReflect;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uFoamColor;
+      uniform vec3 uSunDir;
+
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      void main() {
+        // Bank distance: vUv.x = 0.5 at river center, 0/1 at shores
+        float edgeDist = abs(vUv.x - 0.5) * 2.0;
+        float depthFactor = 1.0 - smoothstep(0.0, 0.92, edgeDist);
+
+        // Two-layer scrolling surface ripple normal perturbation
+        vec2 uv1 = vec2(vUv.x * 4.0, vUv.y * 28.0 - uTime * 0.65 * uFlowSpeed);
+        vec2 uv2 = vec2(vUv.x * 6.5 + 0.5, vUv.y * 42.0 - uTime * 0.95 * uFlowSpeed);
+        float n1 = noise(uv1);
+        float n2 = noise(uv2);
+        float ripple = (n1 * 0.6 + n2 * 0.4);
+
+        // Perturbed normal for crisp skylight reflection & sun glints
+        vec3 rippleNormal = normalize(vec3((n1 - 0.5) * 0.42, 1.0, (n2 - 0.5) * 0.42));
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - max(dot(viewDir, rippleNormal), 0.0), 3.0);
+
+        vec3 halfVec = normalize(uSunDir + viewDir);
+        float spec = pow(max(dot(rippleNormal, halfVec), 0.0), 72.0) * (0.45 + uReflect * 0.65);
+
+        vec3 baseCol = mix(uShallowColor, uDeepColor, depthFactor);
+        vec3 skyTint = vec3(0.45, 0.68, 0.72) * fresnel * (0.28 + uReflect * 0.35);
+
+        // Shoreline & rapid water foam
+        float shoreFoam = smoothstep(0.68, 0.96, edgeDist + (ripple - 0.5) * 0.25);
+        float rapidStreaks = smoothstep(0.74, 0.92, ripple) * (0.25 + uRestored * 0.4);
+        float foam = clamp(shoreFoam * 0.65 + rapidStreaks, 0.0, 1.0);
+
+        // Subtle cyan bioluminescence accent on restored magic hydraulic flow
+        vec3 magicAccent = vec3(0.0, 0.85, 0.95) * (ripple * 0.14 * uRestored);
+
+        vec3 col = baseCol + skyTint + vec3(spec) + magicAccent;
+        col = mix(col, uFoamColor, foam * 0.75);
+
+        float alpha = mix(0.42, 0.86, depthFactor) + foam * 0.2;
+        gl_FragColor = vec4(col, clamp(alpha * (1.0 - smoothstep(0.92, 1.0, edgeDist)), 0.0, 0.92));
+      }
+    `,
+  })
+}
+
+const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: ForestWaterProps) {
+  const gateRestored = restoredSiteIds.includes('site_sunken_gate')
+  const aqueductRestored = restoredSiteIds.includes('site_whispering_aqueduct')
+  const reservoirRestored = restoredSiteIds.includes('site_silent_reservoir')
+
+  // River speed increases dramatically once the Sunken Water Gate unlocks forest flow!
+  const riverFlowSpeed = gateRestored ? 1.8 : 0.85
+  const reflectPower = preset.waterReflections ? 1.0 : 0.25
+
+  const riverMaterial = useMemo(
+    () => createAnimatedWaterMaterial(SHARED_WATER_UNIFORMS.river),
+    []
+  )
+  const aqueductWaterMat = useMemo(
+    () => createAnimatedWaterMaterial(SHARED_WATER_UNIFORMS.aqueduct),
+    []
+  )
+  const reservoirWaterMat = useMemo(
+    () => createAnimatedWaterMaterial(SHARED_WATER_UNIFORMS.reservoir),
+    []
+  )
+
+  // Update shared uniform buffers in place (zero shader recompile when puzzles restore ruins)
+  useEffect(() => {
+    syncWaterUniformSet(SHARED_WATER_UNIFORMS.river, riverFlowSpeed, gateRestored, reflectPower)
+    syncWaterUniformSet(SHARED_WATER_UNIFORMS.aqueduct, 2.2, aqueductRestored, reflectPower)
+    syncWaterUniformSet(
+      SHARED_WATER_UNIFORMS.reservoir,
+      reservoirRestored ? 1.5 : 0.35,
+      reservoirRestored,
+      reflectPower
+    )
+  }, [riverFlowSpeed, gateRestored, aqueductRestored, reservoirRestored, reflectPower])
+
+  // Construct curved river ribbon geometry cleanly matching carved terrain stream bed
+  const riverGeometry = useMemo(() => {
+    const waypoints = getStreamWaypoints3D()
+    const curve = new THREE.CatmullRomCurve3(
+      waypoints.map((w) => new THREE.Vector3(w.x, getStreamWaterHeight3D(w.x, w.z), w.z))
+    )
+    const steps = 160
+    const positions: number[] = []
+    const uvs: number[] = []
+    const indices: number[] = []
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const pt = curve.getPoint(t)
+      const tan = curve.getTangent(t).normalize()
+      const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize()
+
+      // Smoothly sample stream half-width tucked inside carved riverbanks
+      const wIdx = Math.min(waypoints.length - 1, Math.floor(t * (waypoints.length - 1)))
+      const halfW = waypoints[wIdx].halfWidth * 0.94
+      const waterY = getStreamWaterHeight3D(pt.x, pt.z)
+
+      const leftPt = pt.clone().addScaledVector(right, -halfW)
+      const rightPt = pt.clone().addScaledVector(right, halfW)
+
+      positions.push(leftPt.x, waterY, leftPt.z)
+      positions.push(rightPt.x, waterY, rightPt.z)
+
+      uvs.push(0, t)
+      uvs.push(1, t)
+
+      if (i < steps) {
+        const base = i * 2
+        indices.push(base, base + 2, base + 1)
+        indices.push(base + 1, base + 2, base + 3)
+      }
+    }
+
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    return geo
+  }, [])
+
+  // Animated waterfall curtain particles ref
+  const waterfallFoamRef = useRef<THREE.Points | null>(null)
+  const foamData = useMemo(() => {
+    const count = 90
+    const pos = new Float32Array(count * 3)
+    const seeds = new Float32Array(count)
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (seededUnit(i * 3 + 1) - 0.5) * 3.6
+      pos[i * 3 + 1] = seededUnit(i * 3 + 2) * 5.2
+      pos[i * 3 + 2] = (seededUnit(i * 3 + 3) - 0.5) * 1.6
+      seeds[i] = seededUnit(i * 3 + 4) * Math.PI * 2
+    }
+    return { count, pos, seeds }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      riverGeometry.dispose()
+      riverMaterial.dispose()
+      aqueductWaterMat.dispose()
+      reservoirWaterMat.dispose()
+    }
+  }, [riverGeometry, riverMaterial, aqueductWaterMat, reservoirWaterMat])
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime()
+    SHARED_WATER_TIME.value = t
+
+    if (waterfallFoamRef.current && aqueductRestored) {
+      const attr = waterfallFoamRef.current.geometry.attributes.position as THREE.BufferAttribute
+      const arr = attr.array as Float32Array
+      for (let i = 0; i < foamData.count; i++) {
+        arr[i * 3 + 1] -= 0.09
+        if (arr[i * 3 + 1] < 0.1) {
+          arr[i * 3 + 1] = 5.2 + Math.random() * 0.6
+          arr[i * 3] = (Math.random() - 0.5) * 3.4
+        }
+      }
+      attr.needsUpdate = true
+    }
+  })
+
+  return (
+    <group name="forest-water-system">
+      {/* Main Forest River */}
+      <mesh geometry={riverGeometry} material={riverMaterial} name="forest-main-river" />
+
+      {/* Sunken Gate Submerged Basin Pool (rises visibly when gate is unlocked!) */}
+      <mesh
+        position={[SUNKEN_GATE_POS_3D.x, gateRestored ? 0.55 : 0.18, SUNKEN_GATE_POS_3D.z]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={riverMaterial}
+      >
+        <circleGeometry args={[7.4, 32]} />
+      </mesh>
+
+      {/* Whispering Aqueduct Skyway Flume Stream & Cascading Waterfall (flows on restore!) */}
+      {aqueductRestored && (
+        <group position={[AQUEDUCT_POS_3D.x, 4.5, AQUEDUCT_POS_3D.z]}>
+          {/* Elevated rushing water inside aqueduct trough */}
+          <mesh position={[0, 3.85, 0]} rotation={[-Math.PI / 2, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[2.2, 18, 4, 24]} />
+          </mesh>
+          {/* Vertical waterfall cascade pouring into lower valley pool */}
+          <mesh position={[0, 1.3, 8.9]} rotation={[0.12, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[2.2, 5.2, 4, 16]} />
+          </mesh>
+          {/* Waterfall mist spray & plunge pool */}
+          <mesh position={[0, -0.95, 10.2]} rotation={[-Math.PI / 2, 0, 0]} material={aqueductWaterMat}>
+            <circleGeometry args={[5.5, 28]} />
+          </mesh>
+          <points ref={waterfallFoamRef} position={[0, -1.0, 9.2]}>
+            <bufferGeometry>
+              <bufferAttribute
+                attach="attributes-position"
+                args={[foamData.pos, 3]}
+              />
+            </bufferGeometry>
+            <pointsMaterial color="#e0f2fe" size={0.28} transparent opacity={0.75} />
+          </points>
+        </group>
+      )}
+
+      {/* Silent Reservoir Subterranean Cistern Basin */}
+      <mesh
+        position={[
+          RESERVOIR_POS_3D.x,
+          reservoirRestored ? 0.72 : -0.15,
+          RESERVOIR_POS_3D.z,
+        ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={reservoirWaterMat}
+      >
+        <circleGeometry args={[8.8, 36]} />
+      </mesh>
+    </group>
+  )
+})
+
+export default ForestWater

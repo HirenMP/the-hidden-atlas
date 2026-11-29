@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ForestRegion } from '../../game/forestData'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
@@ -24,16 +24,20 @@ interface WorldHUDProps {
   activeQuest?: Quest | null
   questDistance?: number | null
   isAudioMuted?: boolean
+  minimal3D?: boolean
   onToggleAudio?: () => void
   onToggleWeather?: () => void
   onInspectSite: () => void
   onExitToMenu: () => void
   onOpenMap: () => void
   onOpenJournal?: () => void
+  onOpenSettings?: () => void
+  qualityLabel?: string
   showTouchControls?: boolean
   onToggleTouchControls?: () => void
   onVirtualKeyDown?: (code: string) => void
   onVirtualKeyUp?: (code: string) => void
+  onJoystickMove?: (x: number, y: number) => void
 }
 
 export default function WorldHUD({
@@ -52,82 +56,120 @@ export default function WorldHUD({
   activeQuest = null,
   questDistance = null,
   isAudioMuted = false,
+  minimal3D = false,
   onToggleAudio,
   onToggleWeather,
   onInspectSite,
   onExitToMenu,
   onOpenMap,
   onOpenJournal,
+  onOpenSettings,
+  qualityLabel,
   showTouchControls = false,
   onToggleTouchControls,
   onVirtualKeyDown,
   onVirtualKeyUp,
+  onJoystickMove,
 }: WorldHUDProps) {
-  const [isTelemetryCollapsed, setIsTelemetryCollapsed] = useState(false)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(!minimal3D)
+  const [showControlsHint, setShowControlsHint] = useState(true)
+  const [stickOffset, setStickOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
+
+  // Auto-hide bottom controls hint bar after initial 8s onboarding in 3D mode
+  useEffect(() => {
+    if (!minimal3D) return
+    const timer = setTimeout(() => {
+      setShowControlsHint(false)
+    }, 8000)
+    return () => clearTimeout(timer)
+  }, [minimal3D])
+
+  const activeObjectiveLine = activeQuest
+    ? activeQuest.objectives.find((o) => !o.isCompleted)?.description ?? activeQuest.title
+    : 'Explore the Forgotten Forest'
 
   return (
     <div className="world-hud-container" aria-label="Tideline Forest Exploration HUD">
-      {/* TOP TACTICAL NAVIGATION BAR */}
+      {/* TOP MINIMALIST NAVIGATION BAR */}
       <header className="world-top-bar">
-        {/* FOREST REGION TELEMETRY */}
-        <div className={`hud-location-block forest-hud-block ${isTelemetryCollapsed ? 'hud-block-collapsed' : ''}`}>
+        {/* TOP-LEFT COMPACT VITALS, OBJECTIVE & COLLAPSIBLE DETAILS */}
+        <div className={`hud-location-block forest-hud-block ${!isDetailsOpen ? 'hud-block-compact' : ''}`}>
           <div className="hud-brand">
             <span className="brand-dot">🌲</span>
-            <span className="brand-text">TIDELINE // {currentRegion ? currentRegion.name : 'THE FORGOTTEN FOREST'}</span>
+            <span className="brand-text">
+              {currentRegion ? currentRegion.name : 'THE FORGOTTEN FOREST'}
+            </span>
             <button
               type="button"
               className="hud-collapse-btn"
-              onClick={() => setIsTelemetryCollapsed((prev) => !prev)}
-              title={isTelemetryCollapsed ? 'Expand Region & Quest HUD' : 'Collapse HUD for full view'}
-              aria-label={isTelemetryCollapsed ? 'Expand HUD' : 'Collapse HUD'}
+              onClick={() => setIsDetailsOpen((prev) => !prev)}
+              title={isDetailsOpen ? 'Collapse Rank, XP & Region Lore' : 'Expand Rank, XP & Region Lore'}
+              aria-label={isDetailsOpen ? 'Collapse HUD Details' : 'Expand HUD Details'}
             >
-              {isTelemetryCollapsed ? '▼' : '▲'}
+              {isDetailsOpen ? '▲' : '▼'}
             </button>
           </div>
 
-          {!isTelemetryCollapsed && (
-            <>
-              <div className="hud-current-zone">
-                <h1 className="zone-name">
-                  {currentRegion ? currentRegion.name : 'The Primeval Canopy'}
-                </h1>
-                {currentRegion && (
+          {/* Always-visible slim VIT & STA bars + compact active objective */}
+          <div className="vitality-container">
+            <div className="vital-bar-wrap" title={`Health: ${health}%`}>
+              <span className="vital-label">VIT</span>
+              <div className="vital-track">
+                <div
+                  className="vital-fill vital-health"
+                  style={{ width: `${Math.min(100, Math.max(0, health))}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="vital-bar-wrap" title={`Stamina: ${stamina}%`}>
+              <span className="vital-label">STA</span>
+              <div className="vital-track">
+                <div
+                  className="vital-fill vital-stamina"
+                  style={{ width: `${Math.min(100, Math.max(0, stamina))}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="hud-compact-objective">
+            <span className="gps-dot forest-dot" />
+            <span className="compact-obj-text" title={activeObjectiveLine}>
+              {activeObjectiveLine}
+            </span>
+            <span className="gps-readout compact-coords">{coordinates}</span>
+          </div>
+
+          {/* Collapsible secondary Rank / XP / Aquifers / Region description */}
+          {isDetailsOpen && (
+            <div className="hud-collapsible-details">
+              {currentRegion && (
+                <div className="hud-region-meta">
                   <span className="zone-ancient-title">{currentRegion.ancientTitle}</span>
-                )}
-              </div>
-
-              <div className="hud-gps-tag">
-                <span className="gps-dot forest-dot" />
-                <span className="gps-readout">{coordinates}</span>
-                {currentRegion && (
-                  <span className="zone-tagline">· {currentRegion.description}</span>
-                )}
-              </div>
-
-              {/* VITALITY BARS: HEALTH & STAMINA */}
-              <div className="vitality-container">
-                <div className="vital-bar-wrap" title={`Health: ${health}%`}>
-                  <span className="vital-label">VIT</span>
-                  <div className="vital-track">
-                    <div
-                      className="vital-fill vital-health"
-                      style={{ width: `${Math.min(100, Math.max(0, health))}%` }}
-                    />
-                  </div>
+                  <span className="zone-tagline">{currentRegion.description}</span>
                 </div>
+              )}
 
-                <div className="vital-bar-wrap" title={`Stamina: ${stamina}%`}>
-                  <span className="vital-label">STA</span>
-                  <div className="vital-track">
-                    <div
-                      className="vital-fill vital-stamina"
-                      style={{ width: `${Math.min(100, Math.max(0, stamina))}%` }}
-                    />
-                  </div>
+              <div className="hud-stats-card forest-stats hud-stats-inline">
+                <div className="stat-item">
+                  <span className="stat-label">EXPLORER</span>
+                  <strong className="stat-value">RANK {level}</strong>
+                </div>
+                <div className="stat-separator" />
+                <div className="stat-item">
+                  <span className="stat-label">EXP</span>
+                  <strong className="stat-value">{xp} XP</strong>
+                </div>
+                <div className="stat-separator" />
+                <div className="stat-item">
+                  <span className="stat-label">AQUIFERS</span>
+                  <strong className="stat-value">
+                    {relicsCount}/{totalRelics}
+                  </strong>
                 </div>
               </div>
 
-              {/* ACTIVE DIRECTIVE / QUEST TRACKER */}
               {activeQuest && (
                 <QuestTracker
                   activeQuest={activeQuest}
@@ -135,7 +177,7 @@ export default function WorldHUD({
                   onOpenJournal={onOpenJournal ?? (() => {})}
                 />
               )}
-            </>
+            </div>
           )}
         </div>
 
@@ -159,43 +201,47 @@ export default function WorldHUD({
 
         {/* EXPEDITION STATS & ACTION DOCK */}
         <div className="hud-right-panel">
-          {/* MINI-RADAR SWEEP */}
-          <div className="hud-mini-radar forest-radar" title="Ancient Hydraulic Anomaly Sonar">
-            <div className="radar-sweep" />
-            <div className="radar-crosshair-h" />
-            <div className="radar-crosshair-v" />
-            <div className="radar-center-blip" />
-            {nearbySite && (
-              <div
-                className={`radar-site-blip ${
-                  canInteract ? 'blip-active' : 'blip-detecting'
-                }`}
-              />
-            )}
-          </div>
+          {!minimal3D && (
+            <>
+              {/* MINI-RADAR SWEEP (2D Fallback Mode) */}
+              <div className="hud-mini-radar forest-radar" title="Ancient Hydraulic Anomaly Sonar">
+                <div className="radar-sweep" />
+                <div className="radar-crosshair-h" />
+                <div className="radar-crosshair-v" />
+                <div className="radar-center-blip" />
+                {nearbySite && (
+                  <div
+                    className={`radar-site-blip ${
+                      canInteract ? 'blip-active' : 'blip-detecting'
+                    }`}
+                  />
+                )}
+              </div>
 
-          <div className="hud-stats-card forest-stats">
-            <div className="stat-item">
-              <span className="stat-label">EXPLORER</span>
-              <strong className="stat-value">RANK {level}</strong>
-            </div>
+              <div className="hud-stats-card forest-stats">
+                <div className="stat-item">
+                  <span className="stat-label">EXPLORER</span>
+                  <strong className="stat-value">RANK {level}</strong>
+                </div>
 
-            <div className="stat-separator" />
+                <div className="stat-separator" />
 
-            <div className="stat-item">
-              <span className="stat-label">EXP</span>
-              <strong className="stat-value">{xp} XP</strong>
-            </div>
+                <div className="stat-item">
+                  <span className="stat-label">EXP</span>
+                  <strong className="stat-value">{xp} XP</strong>
+                </div>
 
-            <div className="stat-separator" />
+                <div className="stat-separator" />
 
-            <div className="stat-item">
-              <span className="stat-label">AQUIFERS</span>
-              <strong className="stat-value">
-                {relicsCount}/{totalRelics}
-              </strong>
-            </div>
-          </div>
+                <div className="stat-item">
+                  <span className="stat-label">AQUIFERS</span>
+                  <strong className="stat-value">
+                    {relicsCount}/{totalRelics}
+                  </strong>
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="hud-action-buttons">
             {/* Weather Toggle */}
@@ -245,6 +291,28 @@ export default function WorldHUD({
                 📖 Journal [J]
               </button>
             )}
+
+            {/* Graphics & Engine Settings */}
+            {onOpenSettings && (
+              <button
+                type="button"
+                className="hud-button hud-btn-settings"
+                onClick={onOpenSettings}
+                title="Graphics Quality, Brightness & Settings [G]"
+              >
+                ⚙ {qualityLabel ? `${qualityLabel} ` : ''}[G]
+              </button>
+            )}
+
+            {/* Controls Hints Toggle */}
+            <button
+              type="button"
+              className={`hud-button ${showControlsHint ? 'hud-btn-active' : ''}`}
+              onClick={() => setShowControlsHint((prev) => !prev)}
+              title="Show / Hide Keyboard Controls"
+            >
+              ⌨
+            </button>
 
             <button
               type="button"
@@ -307,43 +375,80 @@ export default function WorldHUD({
       {/* VIRTUAL TOUCH CONTROLS (MOBILE / TRACKPAD) */}
       {showTouchControls && onVirtualKeyDown && onVirtualKeyUp && (
         <div className="virtual-controls-layer">
-          <div className="virtual-dpad">
-            <button
-              type="button"
-              className="dpad-btn dpad-up"
-              onPointerDown={() => onVirtualKeyDown('KeyW')}
-              onPointerUp={() => onVirtualKeyUp('KeyW')}
+          {onJoystickMove ? (
+            <div
+              className="analog-joystick-pad"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }}
+              onPointerMove={(e) => {
+                if (e.buttons === 0) return
+                const rect = e.currentTarget.getBoundingClientRect()
+                const cx = rect.left + rect.width / 2
+                const cy = rect.top + rect.height / 2
+                const maxR = rect.width * 0.36
+                const dx = e.clientX - cx
+                const dy = e.clientY - cy
+                const dist = Math.hypot(dx, dy)
+                const scale = dist > maxR ? maxR / dist : 1
+                const nx = (dx * scale) / maxR
+                const ny = (dy * scale) / maxR
+                setStickOffset({ x: nx * maxR, y: ny * maxR })
+                onJoystickMove(nx, ny)
+              }}
+              onPointerUp={() => {
+                setStickOffset({ x: 0, y: 0 })
+                onJoystickMove(0, 0)
+              }}
+              onPointerCancel={() => {
+                setStickOffset({ x: 0, y: 0 })
+                onJoystickMove(0, 0)
+              }}
             >
-              ▲
-            </button>
-            <div className="dpad-mid">
+              <div
+                className="analog-joystick-knob"
+                style={{ transform: `translate(${stickOffset.x}px, ${stickOffset.y}px)` }}
+              />
+            </div>
+          ) : (
+            <div className="virtual-dpad">
               <button
                 type="button"
-                className="dpad-btn dpad-left"
-                onPointerDown={() => onVirtualKeyDown('KeyA')}
-                onPointerUp={() => onVirtualKeyUp('KeyA')}
+                className="dpad-btn dpad-up"
+                onPointerDown={() => onVirtualKeyDown('KeyW')}
+                onPointerUp={() => onVirtualKeyUp('KeyW')}
               >
-                ◀
+                ▲
               </button>
-              <div className="dpad-center" />
+              <div className="dpad-mid">
+                <button
+                  type="button"
+                  className="dpad-btn dpad-left"
+                  onPointerDown={() => onVirtualKeyDown('KeyA')}
+                  onPointerUp={() => onVirtualKeyUp('KeyA')}
+                >
+                  ◀
+                </button>
+                <div className="dpad-center" />
+                <button
+                  type="button"
+                  className="dpad-btn dpad-right"
+                  onPointerDown={() => onVirtualKeyDown('KeyD')}
+                  onPointerUp={() => onVirtualKeyUp('KeyD')}
+                >
+                  ▶
+                </button>
+              </div>
               <button
                 type="button"
-                className="dpad-btn dpad-right"
-                onPointerDown={() => onVirtualKeyDown('KeyD')}
-                onPointerUp={() => onVirtualKeyUp('KeyD')}
+                className="dpad-btn dpad-down"
+                onPointerDown={() => onVirtualKeyDown('KeyS')}
+                onPointerUp={() => onVirtualKeyUp('KeyS')}
               >
-                ▶
+                ▼
               </button>
             </div>
-            <button
-              type="button"
-              className="dpad-btn dpad-down"
-              onPointerDown={() => onVirtualKeyDown('KeyS')}
-              onPointerUp={() => onVirtualKeyUp('KeyS')}
-            >
-              ▼
-            </button>
-          </div>
+          )}
 
           <div className="virtual-actions">
             <button
@@ -374,41 +479,48 @@ export default function WorldHUD({
         </div>
       )}
 
-      {/* BOTTOM TACTICAL CONTROLS BAR */}
-      <footer className="world-bottom-bar">
-        <div className="controls-hint-pill forest-hint-pill">
-          <span className="key-cap">W</span>
-          <span className="key-cap">A</span>
-          <span className="key-cap">S</span>
-          <span className="key-cap">D</span>
-          <span className="hint-label">Move</span>
+      {/* BOTTOM TACTICAL CONTROLS BAR (Auto-hides after onboarding) */}
+      {showControlsHint && (
+        <footer className="world-bottom-bar">
+          <div className="controls-hint-pill forest-hint-pill">
+            <span className="key-cap">W</span>
+            <span className="key-cap">A</span>
+            <span className="key-cap">S</span>
+            <span className="key-cap">D</span>
+            <span className="hint-label">Move</span>
 
-          <span className="hint-pipe">|</span>
+            <span className="hint-pipe">|</span>
 
-          <span className="key-cap">SHIFT</span>
-          <span className="hint-label">Sprint</span>
+            <span className="key-cap">SHIFT</span>
+            <span className="hint-label">Sprint</span>
 
-          <span className="hint-pipe">|</span>
+            <span className="hint-pipe">|</span>
 
-          <span className="key-cap">E</span>
-          <span className="hint-label">Investigate Ruin</span>
+            <span className="key-cap">SPACE</span>
+            <span className="hint-label">Jump</span>
 
-          <span className="hint-pipe">|</span>
+            <span className="hint-pipe">|</span>
 
-          <span className="key-cap">J</span>
-          <span className="hint-label">Field Journal</span>
+            <span className="key-cap">DRAG / WHEEL</span>
+            <span className="hint-label">Camera [V]</span>
 
-          <span className="hint-pipe">|</span>
+            <span className="hint-pipe">|</span>
 
-          <span className="key-cap">M</span>
-          <span className="hint-label">Forest Map</span>
+            <span className="key-cap">E</span>
+            <span className="hint-label">Investigate</span>
 
-          <span className="hint-pipe">|</span>
+            <span className="hint-pipe">|</span>
 
-          <span className="key-cap">R</span>
-          <span className="hint-label">Weather</span>
-        </div>
-      </footer>
+            <span className="key-cap">J</span>
+            <span className="hint-label">Journal</span>
+
+            <span className="hint-pipe">|</span>
+
+            <span className="key-cap">G</span>
+            <span className="hint-label">Graphics</span>
+          </div>
+        </footer>
+      )}
     </div>
   )
 }

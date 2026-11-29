@@ -1,0 +1,285 @@
+import {
+  CAMP_SITE,
+  DISCOVERY_SITES_PHASE1,
+  FOREST_PATHS,
+  FOREST_STREAM,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+} from './forestMap.ts'
+
+/**
+ * Bidirectional 2D <-> 3D world coordinate system.
+ * 2D world is 2400 x 2400 centered at (1200, 1200).
+ * At SCALE = 0.14, 3D forest is 336m x 336m spanning [-168, +168] on X and Z.
+ */
+export const WORLD_SCALE_2D_TO_3D = 0.14
+export const MAP_HALF_2D = MAP_WIDTH / 2 // 1200
+export const TERRAIN_SIZE_3D = 360 // 360m x 360m (padded slightly beyond 336m playable boundary)
+export const PLAYABLE_HALF_EXTENT_3D = (MAP_WIDTH * WORLD_SCALE_2D_TO_3D) / 2 - 4 // ~164m
+
+export interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+
+export function to3DCoords(x2d: number, y2d: number): { x: number; z: number } {
+  return {
+    x: (x2d - MAP_HALF_2D) * WORLD_SCALE_2D_TO_3D,
+    z: (y2d - MAP_HALF_2D) * WORLD_SCALE_2D_TO_3D,
+  }
+}
+
+export function to2DCoords(x3d: number, z3d: number): { x: number; y: number } {
+  return {
+    x: x3d / WORLD_SCALE_2D_TO_3D + MAP_HALF_2D,
+    y: z3d / WORLD_SCALE_2D_TO_3D + MAP_HALF_2D,
+  }
+}
+
+// Precompute 3D spline polylines for paths and stream for fast distance queries
+const STREAM_PTS_3D = FOREST_STREAM.map((s) => ({
+  ...to3DCoords(s.x, s.y),
+  halfWidth: Math.max(3.6, s.width * WORLD_SCALE_2D_TO_3D * 0.75),
+}))
+
+const PATH_BRANCHES_3D = [
+  FOREST_PATHS.slice(0, 6).map((p) => ({ ...to3DCoords(p.x, p.y), radius: p.r * WORLD_SCALE_2D_TO_3D })),
+  FOREST_PATHS.slice(5, 14).map((p) => ({ ...to3DCoords(p.x, p.y), radius: p.r * WORLD_SCALE_2D_TO_3D })),
+  [FOREST_PATHS[8], ...FOREST_PATHS.slice(14)].map((p) => ({
+    ...to3DCoords(p.x, p.y),
+    radius: p.r * WORLD_SCALE_2D_TO_3D,
+  })),
+]
+
+export const CAMP_POS_3D = to3DCoords(CAMP_SITE.x, CAMP_SITE.y)
+export const SUNKEN_GATE_POS_3D = to3DCoords(
+  DISCOVERY_SITES_PHASE1[0].worldPosition.x,
+  DISCOVERY_SITES_PHASE1[0].worldPosition.y
+)
+export const AQUEDUCT_POS_3D = to3DCoords(
+  DISCOVERY_SITES_PHASE1[1].worldPosition.x,
+  DISCOVERY_SITES_PHASE1[1].worldPosition.y
+)
+export const RESERVOIR_POS_3D = to3DCoords(
+  DISCOVERY_SITES_PHASE1[2].worldPosition.x,
+  DISCOVERY_SITES_PHASE1[2].worldPosition.y
+)
+export const HIDDEN_CAVE_POS_3D = { x: -72, z: 74 }
+
+export function getStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
+  return STREAM_PTS_3D
+}
+
+function pointToSegmentDistSq(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number
+): { distSq: number; t: number } {
+  const vx = bx - ax
+  const vz = bz - az
+  const lenSq = vx * vx + vz * vz
+  if (lenSq <= 1e-6) return { distSq: (px - ax) ** 2 + (pz - az) ** 2, t: 0 }
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / lenSq))
+  const cx = ax + t * vx
+  const cz = az + t * vz
+  return { distSq: (px - cx) ** 2 + (pz - cz) ** 2, t }
+}
+
+/**
+ * Signed distance to stream center & local stream half-width
+ */
+export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth: number } {
+  let bestDistSq = Infinity
+  let bestHalfW = 4.2
+  for (let i = 0; i < STREAM_PTS_3D.length - 1; i++) {
+    const a = STREAM_PTS_3D[i]
+    const b = STREAM_PTS_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
+  return { dist: Math.sqrt(bestDistSq), halfWidth: bestHalfW }
+}
+
+/**
+ * Distance to nearest forest dirt trail
+ */
+export function getPathInfo3D(x: number, z: number): { dist: number; radius: number } {
+  let bestDistSq = Infinity
+  let bestR = 4.5
+  for (const branch of PATH_BRANCHES_3D) {
+    for (let i = 0; i < branch.length - 1; i++) {
+      const a = branch[i]
+      const b = branch[i + 1]
+      const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+      if (res.distSq < bestDistSq) {
+        bestDistSq = res.distSq
+        bestR = a.radius + (b.radius - a.radius) * res.t
+      }
+    }
+  }
+  return { dist: Math.sqrt(bestDistSq), radius: bestR }
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Shared baseline terrain elevation before river/cistern carving so water height
+ * and terrain height stay 100% synchronized across every clearing and hillside.
+ */
+function getBaseLandHeight3D(x: number, z: number): number {
+  const hill1 = Math.sin(x * 0.025) * Math.cos(z * 0.022) * 3.2
+  const hill2 = Math.sin(x * 0.055 + 1.4) * Math.sin(z * 0.048 - 0.7) * 1.45
+  const micro = Math.cos((x + z) * 0.13) * Math.sin((x - z) * 0.11) * 0.35
+  let h = hill1 + hill2 + micro
+
+  const edgeDist = Math.max(Math.abs(x), Math.abs(z))
+  const rimLift = smoothstep(PLAYABLE_HALF_EXTENT_3D - 18, TERRAIN_SIZE_3D / 2, edgeDist) * 11.5
+  h += rimLift
+
+  const distCave = Math.hypot(x - (HIDDEN_CAVE_POS_3D.x - 10), z - HIDDEN_CAVE_POS_3D.z)
+  h += (1 - smoothstep(4, 24, distCave)) * 5.2
+
+  const levelZones = [
+    { pos: CAMP_POS_3D, flatHeight: 1.8, innerR: 9, outerR: 22 },
+    { pos: SUNKEN_GATE_POS_3D, flatHeight: 0.4, innerR: 11, outerR: 24 },
+    { pos: AQUEDUCT_POS_3D, flatHeight: 4.5, innerR: 12, outerR: 26 },
+    { pos: RESERVOIR_POS_3D, flatHeight: 0.9, innerR: 13, outerR: 28 },
+    { pos: HIDDEN_CAVE_POS_3D, flatHeight: 1.5, innerR: 6, outerR: 14 },
+  ]
+
+  for (const zone of levelZones) {
+    const d = Math.hypot(x - zone.pos.x, z - zone.pos.z)
+    if (d < zone.outerR) {
+      const w = 1 - smoothstep(zone.innerR, zone.outerR, d)
+      h = h * (1 - w) + zone.flatHeight * w
+    }
+  }
+  return h
+}
+
+/**
+ * Shared deterministic 3D terrain elevation (meters).
+ * Guarantees identical geometry between Three.js Terrain mesh, Rapier Heightfield,
+ * placed props, rivers, ruins, and player spawns.
+ */
+export function getTerrainHeight3D(x: number, z: number): number {
+  let h = getBaseLandHeight3D(x, z)
+
+  // Carve winding river stream bed smoothly (-2.15m below adjacent banks)
+  const stream = getStreamInfo3D(x, z)
+  if (stream.dist < stream.halfWidth * 2.1) {
+    const carve = 1 - smoothstep(stream.halfWidth * 0.45, stream.halfWidth * 2.1, stream.dist)
+    h -= carve * 2.15
+  }
+
+  // Carve subtle sunken cistern bowl inside Silent Reservoir center
+  const dRes = Math.hypot(x - RESERVOIR_POS_3D.x, z - RESERVOIR_POS_3D.z)
+  if (dRes < 9.5) {
+    h -= (1 - smoothstep(4.5, 9.5, dRes)) * 1.45
+  }
+
+  return h
+}
+
+export const WATER_LEVEL_BASE = -0.35
+
+/**
+ * Water surface height along stream (matches terrain baseline cleanly across all zones)
+ */
+export function getStreamWaterHeight3D(x: number, z: number): number {
+  return getBaseLandHeight3D(x, z) - 0.72
+}
+
+/**
+ * Computes unit surface normal & Euler pitch/roll angles at (x, z) so fallen logs,
+ * rocks, and forest undergrowth conform naturally to hillside slopes.
+ */
+export function getTerrainSlopeTilt3D(x: number, z: number): {
+  nx: number
+  ny: number
+  nz: number
+  rotX: number
+  rotZ: number
+} {
+  const eps = 0.65
+  const hL = getTerrainHeight3D(x - eps, z)
+  const hR = getTerrainHeight3D(x + eps, z)
+  const hD = getTerrainHeight3D(x, z - eps)
+  const hU = getTerrainHeight3D(x, z + eps)
+  const dx = (hR - hL) / (2 * eps)
+  const dz = (hU - hD) / (2 * eps)
+  const len = Math.hypot(-dx, 1, -dz)
+  const nx = -dx / len
+  const ny = 1 / len
+  const nz = -dz / len
+  return {
+    nx,
+    ny,
+    nz,
+    rotX: Math.atan2(dz, 1),
+    rotZ: -Math.atan2(dx, 1),
+  }
+}
+
+/**
+ * Computes terrain surface blend weights [trailWeight, riverWetness, slopeSteepness]
+ * for shader PBR texture blending and vegetation exclusion.
+ */
+export function getTerrainSurfaceWeights(x: number, z: number): {
+  trailWeight: number
+  riverWetness: number
+  slope: number
+} {
+  const path = getPathInfo3D(x, z)
+  const trailWeight = 1 - smoothstep(path.radius * 0.35, path.radius * 1.15, path.dist)
+
+  const stream = getStreamInfo3D(x, z)
+  const riverWetness = 1 - smoothstep(stream.halfWidth * 0.7, stream.halfWidth * 1.85, stream.dist)
+
+  // Finite-difference slope estimate
+  const eps = 0.6
+  const hx = getTerrainHeight3D(x + eps, z) - getTerrainHeight3D(x - eps, z)
+  const hz = getTerrainHeight3D(x, z + eps) - getTerrainHeight3D(x, z - eps)
+  const grad = Math.hypot(hx, hz) / (2 * eps)
+  const slope = Math.min(1, grad / 0.85)
+
+  return { trailWeight, riverWetness, slope }
+}
+
+export function isWaterAt3D(x: number, z: number): boolean {
+  const s = getStreamInfo3D(x, z)
+  return s.dist < s.halfWidth * 0.92
+}
+
+export function isNearKeyFeature3D(x: number, z: number, extraPadding = 1.2): boolean {
+  if (Math.hypot(x - CAMP_POS_3D.x, z - CAMP_POS_3D.z) < 8.8 + extraPadding) return true
+  for (const s of DISCOVERY_SITES_PHASE1) {
+    const p3 = to3DCoords(s.worldPosition.x, s.worldPosition.y)
+    if (Math.hypot(x - p3.x, z - p3.z) < 10.2 + extraPadding) return true
+  }
+  if (Math.hypot(x - HIDDEN_CAVE_POS_3D.x, z - HIDDEN_CAVE_POS_3D.z) < 7.5 + extraPadding) return true
+  const path = getPathInfo3D(x, z)
+  if (path.dist < path.radius * 0.95 + extraPadding) return true
+  const stream = getStreamInfo3D(x, z)
+  if (stream.dist < stream.halfWidth * 1.45 + 2.2 + extraPadding) return true
+  return false
+}
+
+export function clampInsideWorldBounds3D(x: number, z: number): { x: number; z: number } {
+  return {
+    x: Math.max(-PLAYABLE_HALF_EXTENT_3D, Math.min(PLAYABLE_HALF_EXTENT_3D, x)),
+    z: Math.max(-PLAYABLE_HALF_EXTENT_3D, Math.min(PLAYABLE_HALF_EXTENT_3D, z)),
+  }
+}
+
+export { MAP_WIDTH, MAP_HEIGHT }
