@@ -1,0 +1,136 @@
+import type { ForestSite } from '../../types/game'
+
+interface MissionDossierDrawerProps {
+  site: ForestSite | null
+  isOpen: boolean
+  onClose: () => void
+  onAcceptMission: (site: ForestSite) => void
+}
+
+export default function MissionDossierDrawer({
+  site,
+  isOpen,
+  onClose,
+  onAcceptMission,
+}: MissionDossierDrawerProps) {
+  if (!isOpen || !site) return null
+
+  const isRestored = site.status === 'restored'
+  const coords = site.coordinates
+  const region = site.regionName
+
+  return (
+    <aside
+      className="mission-dossier-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Mission Dossier: ${site.name}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="mission-dossier-drawer">
+        {/* DRAWER HEADER */}
+        <div className="dossier-header">
+          <div className="dossier-badges">
+            <span className="gps-badge">
+              🧭 {coords}
+            </span>
+            <span
+              className={`status-badge ${
+                isRestored ? 'status-restored' : 'status-unawakened'
+              }`}
+            >
+              {isRestored ? '✦ FLOW AWAKENED' : '⚡ DORMANT RESONANCE'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="dossier-close-btn"
+            onClick={onClose}
+            aria-label="Close dossier"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* SITE IDENTITY */}
+        <div className="dossier-identity">
+          <p className="eyebrow-accent">{region}</p>
+          <h2 className="dossier-title">{site.name}</h2>
+          <p className="dossier-subtitle">{site.title}</p>
+        </div>
+
+        {/* LORE & ARCHAEOLOGICAL DOSSIER */}
+        <div className="dossier-section">
+          <h3>Expedition Intelligence</h3>
+          <p className="dossier-lore">{site.lore}</p>
+        </div>
+
+        {/* MISSION OBJECTIVE */}
+        <div className="dossier-section dossier-objective-box">
+          <span className="objective-label">HYDRAULIC EXPEDITION OBJECTIVE</span>
+          <p className="objective-text">{site.objective}</p>
+        </div>
+
+        {/* REWARDS */}
+        <div className="dossier-section dossier-rewards">
+          <h3>Discovery Rewards</h3>
+          <div className="rewards-grid">
+            <div className="reward-card xp-reward">
+              <span className="reward-icon">⚡</span>
+              <div>
+                <strong>+{site.rewards.xp} EXP</strong>
+                <p>Wilderness Mastery</p>
+              </div>
+            </div>
+
+            <div className="reward-card relic-reward">
+              <span className="reward-icon">💎</span>
+              <div>
+                <strong>{site.rewards.relicName}</strong>
+                <p>{site.rewards.relicDescription}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ACTION BUTTONS */}
+        <div className="dossier-actions">
+          {!isRestored ? (
+            <button
+              type="button"
+              className="dossier-btn dossier-btn-accept"
+              onClick={() => onAcceptMission(site)}
+            >
+              <span>DESCEND & ALIGN CONDUITS</span>
+              <span className="btn-arrow">→</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="dossier-btn dossier-btn-replay"
+              onClick={() => onAcceptMission(site)}
+            >
+              <span>RE-EXAMINE CONDUIT MATRIX</span>
+              <span className="btn-arrow">↺</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="dossier-btn dossier-btn-close"
+            onClick={onClose}
+          >
+            Postpone Expedition
+          </button>
+        </div>
+
+        <p className="dossier-footer-note">
+          *Restoring the water flow harmonizes the forgotten forest ecosystem.
+        </p>
+      </div>
+    </aside>
+  )
+}
