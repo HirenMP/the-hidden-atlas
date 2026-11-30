@@ -10,7 +10,6 @@ import {
 import {
   AQUEDUCT_POS_3D,
   CAMP_POS_3D,
-  getStreamWaterHeight3D,
   getTerrainHeight3D,
   getTerrainSlopeTilt3D,
   HIDDEN_CAVE_POS_3D,
@@ -334,9 +333,12 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const resY = getTerrainHeight3D(RESERVOIR_POS_3D.x, RESERVOIR_POS_3D.z)
   const caveY = getTerrainHeight3D(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z)
 
-  // River stepping stone crossing coordinates (near camp 2D x=500, y=420 -> 3D (-98, -109.2))
+  // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
+  // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
+  // then place the bridge deck 0.08m above that bank surface so it sits flush with the ground.
   const fordPos = { x: -98, z: -109.2 }
-  const fordY = getStreamWaterHeight3D(fordPos.x, fordPos.z) + 0.26
+  const fordBankY = getTerrainHeight3D(fordPos.x, fordPos.z + 6)
+  const fordY = fordBankY + 0.08
 
   return (
     <group name="ancient-ruins-and-camp">

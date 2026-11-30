@@ -271,7 +271,7 @@ export function isNearKeyFeature3D(x: number, z: number, extraPadding = 1.2): bo
   const path = getPathInfo3D(x, z)
   if (path.dist < path.radius * 0.95 + extraPadding) return true
   const stream = getStreamInfo3D(x, z)
-  if (stream.dist < stream.halfWidth * 1.45 + 2.2 + extraPadding) return true
+  if (stream.dist < stream.halfWidth * 1.35 + extraPadding) return true
   return false
 }
 
