@@ -303,6 +303,11 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       ),
       gateBasin: models.basin.clone(),
       gateRelic: models.relic.clone(),
+      templeStairsDown: models.stairs.clone(),
+      templeEntranceWallL: models.wall.clone(),
+      templeEntranceWallR: models.wall.clone(),
+      templeEntranceLanternL: models.lantern.clone(),
+      templeEntranceLanternR: models.lantern.clone(),
       aqArches: [0, 1, 2].map(() => models.arch.clone()),
       aqStairs: models.stairs.clone(),
       resCols: [0, 1, 2, 3, 4, 5].map((i) =>
@@ -458,6 +463,54 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           <mesh geometry={archVineGeo} material={archVineMat} position={[1.2, 5.3, 0.6]} rotation={[0, -0.4, 0]} scale={[1, 0.85, 1]} />
           <mesh geometry={archVineGeo} material={archVineMat} position={[0.2, 5.6, -0.55]} rotation={[0, 1.1, 0]} scale={[1, 1.1, 1]} />
         </RigidBody>
+
+        {/* Subterranean Temple Entrance Staircase Descending into Earth */}
+        <RigidBody type="fixed" colliders={false} position={[0, -0.45, -7.0]}>
+          <CuboidCollider args={[1.6, 0.7, 1.4]} position={[0, 0.45, 0]} />
+          <primitive object={cloned.templeStairsDown} scale={[2.6, 1.3, 1.6]} rotation={[0, Math.PI, 0]} />
+        </RigidBody>
+
+        {/* Flanking Moss-Covered Stone Retaining Walls */}
+        <RigidBody type="fixed" colliders={false} position={[-2.5, 0.6, -7.0]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[1.5, 1.6, 0.4]} position={[0, 1.2, 0]} />
+          <primitive object={cloned.templeEntranceWallL} scale={[1.1, 1.3, 1.0]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[2.5, 0.6, -7.0]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[1.5, 1.6, 0.4]} position={[0, 1.2, 0]} />
+          <primitive object={cloned.templeEntranceWallR} scale={[1.1, 1.3, 1.0]} />
+        </RigidBody>
+
+        {/* Entrance Portal Lanterns & Warm Amber Sconces */}
+        <group position={[-1.9, 0.4, -5.2]}>
+          <primitive object={cloned.templeEntranceLanternL} scale={1.0} />
+          <pointLight color="#f59e0b" intensity={3.8} distance={12} decay={2} position={[0, 1.4, 0]} />
+        </group>
+        <group position={[1.9, 0.4, -5.2]}>
+          <primitive object={cloned.templeEntranceLanternR} scale={1.0} />
+          <pointLight color="#f59e0b" intensity={3.8} distance={12} decay={2} position={[0, 1.4, 0]} />
+        </group>
+
+        {/* Ancient Inscribed Tidebound Stela at Entrance Portal */}
+        <group position={[-3.2, 0.45, -4.2]} rotation={[0, 0.38, 0]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[0.9, 1.8, 0.28]} />
+          </mesh>
+          <mesh position={[0, 0, 0.15]}>
+            <planeGeometry args={[0.7, 1.4]} />
+            <meshStandardMaterial
+              color="#042f2e"
+              emissive={gateRestored ? '#10b981' : '#06b6d4'}
+              emissiveIntensity={gateRestored ? 1.4 : 0.8}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
+
+        {/* Subterranean Portal Void Threshold */}
+        <mesh position={[0, 0.1, -8.4]}>
+          <planeGeometry args={[3.0, 3.2]} />
+          <meshBasicMaterial color="#050811" />
+        </mesh>
 
         {/* Submerged Stepped Stairs Descending to Sluice */}
         <RigidBody type="fixed" colliders={false} position={[0, 0.05, 5.6]}>

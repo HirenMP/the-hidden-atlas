@@ -9,6 +9,7 @@ import GameHeader from './components/GameHeader'
 import PuzzleBoard from './components/puzzle/PuzzleBoard'
 import TopDownForestWorld from './components/world/TopDownForestWorld'
 import ForestWorld3D from './game/world/ForestWorld3D'
+import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
 
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
@@ -156,8 +157,65 @@ function App() {
       setPreviousScreen('world')
       setQuests((prev) => acceptQuest(prev, site.id))
       setActiveQuestId(site.id)
-      setScreen('puzzle')
+      if (site.id === 'site_sunken_gate' && rendererMode === '3d') {
+        // Transition into the 3D Subterranean Temple!
+        setScreen('temple')
+      } else {
+        setScreen('puzzle')
+      }
     }
+  }
+
+  // Complete Sunken Gate quest from the underground temple exploration
+  const handleCompleteSunkenGateTemple = () => {
+    const loc = locationsList.find((l) => l.id === 1) ?? locationsList[0]
+    setSelectedLocation(loc)
+
+    if (nextLocation) {
+      setLocationsList((prev) =>
+        prev.map((l) =>
+          l.id === nextLocation.id ? { ...l, unlocked: true } : l
+        )
+      )
+    }
+
+    const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 1)
+    setQuests(updatedQuests)
+
+    if (rewardGiven && completedQuest) {
+      setPlayerState((prev) => {
+        const newXp = prev.xp + completedQuest.rewards.xp
+        const newLevel = Math.floor(newXp / 300) + 1
+        const newRelics = prev.relics.includes(completedQuest.rewards.relicName)
+          ? prev.relics
+          : [...prev.relics, completedQuest.rewards.relicName]
+
+        return {
+          ...prev,
+          xp: newXp,
+          level: newLevel,
+          relics: newRelics,
+          completedSiteIds: [...prev.completedSiteIds, completedQuest.siteId],
+        }
+      })
+
+      setCompletionToast({
+        title: completedQuest.title,
+        xp: completedQuest.rewards.xp,
+        relic: completedQuest.rewards.relicName,
+      })
+    }
+  }
+
+  // Seamless return from underground temple to the forest surface at Sunken Gate
+  const handleReturnFromTemple = () => {
+    setPlayerState((prev) => ({
+      ...prev,
+      x: 620,
+      y: 550,
+      facing: 'south',
+    }))
+    setScreen('world')
   }
 
   // When a puzzle is completed, complete quest (idempotent), unlock next location, and award rewards
@@ -307,6 +365,18 @@ function App() {
         </>
       )}
 
+      {/* 1.5. SUBTERRANEAN ANCIENT TEMPLE: THE SUNKEN WATER GATE */}
+      {screen === 'temple' && (
+        <SunkenWaterGateTemple3D
+          playerState={playerState}
+          quests={quests}
+          activeQuestId={activeQuestId}
+          onUpdatePlayerState={setPlayerState}
+          onCompleteQuest={handleCompleteSunkenGateTemple}
+          onReturnToForest={handleReturnFromTemple}
+        />
+      )}
+
       {/* 2. HOME SCREEN */}
       {screen === 'home' && (
         <HomeScreen onNavigate={setScreen} />
@@ -359,8 +429,8 @@ function App() {
         </div>
       )}
 
-      {/* FOOTER (Shown on non-world screens) */}
-      {screen !== 'world' && (
+      {/* FOOTER (Shown on non-world non-temple screens) */}
+      {screen !== 'world' && screen !== 'temple' && (
         <footer className="home-footer">
           <span>© TIDELINE — THE LOST CIVILIZATION</span>
           <span>EXPLORE · RESTORE · AWAKEN</span>

@@ -69,6 +69,63 @@ Test F now runs without `recordVideo: true`. Transition latency is measured clea
 
 ---
 
+### BUG-004 · Temple Vestibule Spawn Exit Prompt Overlap
+| Field | Value |
+|-------|-------|
+| **Severity** | Medium |
+| **Category** | Gameplay / UI |
+| **Status** | ✅ Fixed in Phase 4 |
+| **File** | `src/game/temple/SunkenWaterGateTemple3D.tsx` |
+
+**Symptoms**  
+Upon entering the temple at spawn coordinates `(0, 3.4, 16.5)`, the interaction prompt immediately displayed "Return to Verdant Woods [E]", capturing the interaction prompt and overriding other nearby triggers.
+
+**Root cause**  
+The exit detection radius was `Math.hypot(px, pz - 17.0) < 3.2`. At `pz = 16.5`, the distance was 0.5m, immediately triggering the exit prompt on entry.
+
+**Fix applied**  
+Restricted exit prompt to `pz >= 17.0 && Math.hypot(px, pz - 17.5) < 2.5`. Explorer now only sees the return prompt when physically walking up against the exit archway.
+
+---
+
+### BUG-005 · Hypostyle Hall Wooden Bridge Obstruction
+| Field | Value |
+|-------|-------|
+| **Severity** | High |
+| **Category** | Level Design / Collision |
+| **Status** | ✅ Fixed in Phase 4 |
+| **File** | `src/game/temple/SunkenWaterGateTemple3D.tsx` |
+
+**Symptoms**  
+The player was physically blocked at `z: 1.7` when running towards the hydraulic console.
+
+**Root cause**  
+An extra `bridgeCenter.glb` model with wooden railing posts was positioned at `[0, 0.05, 0]` directly on the continuous stone floor slab, obstructing the 11-meter wide hypostyle corridor.
+
+**Fix applied**  
+Removed the obsolete wooden bridge asset and lowered the hydraulic console dais step to `0.08m` so the explorer can walk smoothly down the grand colonnade.
+
+---
+
+### BUG-006 · Grand Entrance Stairs Collision Step Blocker
+| Field | Value |
+|-------|-------|
+| **Severity** | Medium |
+| **Category** | Physics / Locomotion |
+| **Status** | ✅ Fixed in Phase 4 |
+| **File** | `src/game/temple/SunkenWaterGateTemple3D.tsx` |
+
+**Symptoms**  
+Steep vertical drop and impassable wall when walking up/down the entrance stairs.
+
+**Root cause**  
+A flat horizontal cuboid collider was used for descending stairs (`args: [3.2, 1.4, 2.5]`).
+
+**Fix applied**  
+Implemented an angled ramp collider (`rotation: [-0.54, 0, 0]`) perfectly spanning `y = 3.1` (landing) down to `y = 0.1` (hall floor) with the visual stairs mesh cleanly overlaid.
+
+---
+
 ## Closed / Not-A-Bug
 
 | ID | Title | Resolution |

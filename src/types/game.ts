@@ -5,6 +5,7 @@ export type Screen =
   | 'briefing'
   | 'puzzle'
   | 'world'
+  | 'temple'
 
 export interface Location {
   id: number

@@ -31,7 +31,17 @@ Hardware measurements sampled across 120 continuous animation frames per state w
 
 ---
 
-## 2. Puzzle Transition Latency Benchmark
+## 2. Phase 4: Subterranean Temple Benchmark (The Sunken Water Gate)
+
+Sampled across 120 continuous frames inside the underground 3D temple (`SunkenWaterGateTemple3D.tsx`) with dynamic lantern lighting, point lights, caustic water animation, and Rapier 3D physics:
+
+| Environment | Avg FPS | Avg Frame Time | 95th Percentile | Max Frame Time | 1% Low FPS | Memory (Heap) | Status |
+|---|---|---|---|---|---|---|---|
+| **Subterranean Sluice Hall & Inner Sanctum** | **60 FPS** | **16.61 ms** | **16.8 ms** | **17.9 ms** | **58 FPS** | 262 MB | **Rock solid AAA baseline** |
+
+---
+
+## 3. Puzzle Transition Latency Benchmark
 
 Measures the latency when returning from the 2D Water Conduit Puzzle back to the full 3D World (Medium Preset):
 

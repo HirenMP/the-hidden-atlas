@@ -44,12 +44,15 @@ export interface CameraControlState {
 
 interface PlayerControllerProps {
   initialPos2D: { x: number; y: number }
+  initialPos3D?: { x: number; y: number; z: number }
   cameraControlRef: RefObject<CameraControlState>
   runtimeRef: RefObject<PlayerRuntimeState>
   virtualKeysRef?: RefObject<Record<string, boolean>>
   joystickVectorRef?: RefObject<{ x: number; y: number }>
   controlsLocked?: boolean
   isInspecting?: boolean
+  isUnderground?: boolean
+  footstepType?: 'leaves' | 'stone' | 'mud' | 'water'
   lanternIntensity?: number
   onInteract?: () => void
   onTelemetryTick?: (data: {
@@ -84,12 +87,15 @@ function normalizeAngleDelta(target: number, current: number): number {
 
 export function PlayerController({
   initialPos2D,
+  initialPos3D,
   cameraControlRef,
   runtimeRef,
   virtualKeysRef,
   joystickVectorRef,
   controlsLocked = false,
   isInspecting = false,
+  isUnderground = false,
+  footstepType = 'leaves',
   lanternIntensity = 1.6,
   onInteract,
   onTelemetryTick,
@@ -121,11 +127,14 @@ export function PlayerController({
   }, [controlsLocked, isInspecting, onInteract, onTelemetryTick])
 
   const initial3D = useMemo(() => {
+    if (initialPos3D) {
+      return { x: initialPos3D.x, y: initialPos3D.y, z: initialPos3D.z }
+    }
     const mapped = to3DCoords(initialPos2D.x, initialPos2D.y)
     const clamped = clampInsideWorldBounds3D(mapped.x, mapped.z)
     const ground = getTerrainHeight3D(clamped.x, clamped.z)
     return { x: clamped.x, y: ground + 0.12, z: clamped.z }
-  }, [initialPos2D.x, initialPos2D.y])
+  }, [initialPos3D, initialPos2D.x, initialPos2D.y])
 
   useEffect(() => {
     runtimeRef.current.position3D.set(initial3D.x, initial3D.y, initial3D.z)
@@ -249,15 +258,21 @@ export function PlayerController({
     }
     jumpBufferRef.current = Math.max(0, jumpBufferRef.current - dt)
 
-    // Local terrain slope calculation
-    const hL = getTerrainHeight3D(pos.x - 0.5, pos.z)
-    const hR = getTerrainHeight3D(pos.x + 0.5, pos.z)
-    const hD = getTerrainHeight3D(pos.x, pos.z - 0.5)
-    const hU = getTerrainHeight3D(pos.x, pos.z + 0.5)
-    const gradX = hR - hL
-    const gradZ = hU - hD
-    const gradLen = Math.hypot(gradX, gradZ)
-    const slopeAngle = Math.atan(gradLen)
+    // Local terrain slope calculation (only in outdoor terrain)
+    let slopeAngle = 0
+    let gradX = 0
+    let gradZ = 0
+    let gradLen = 0
+    if (!isUnderground) {
+      const hL = getTerrainHeight3D(pos.x - 0.5, pos.z)
+      const hR = getTerrainHeight3D(pos.x + 0.5, pos.z)
+      const hD = getTerrainHeight3D(pos.x, pos.z - 0.5)
+      const hU = getTerrainHeight3D(pos.x, pos.z + 0.5)
+      gradX = hR - hL
+      gradZ = hU - hD
+      gradLen = Math.hypot(gradX, gradZ)
+      slopeAngle = Math.atan(gradLen)
+    }
 
     // Camera-relative horizontal direction
     const camYaw = cameraControlRef.current.yaw
@@ -372,7 +387,7 @@ export function PlayerController({
       footstepTimerRef.current += dt
       if (footstepTimerRef.current >= interval) {
         footstepTimerRef.current = 0
-        playFootstep('leaves')
+        playFootstep(footstepType)
       }
     } else {
       footstepTimerRef.current = 0.22

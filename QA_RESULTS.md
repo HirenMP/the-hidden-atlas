@@ -16,10 +16,47 @@
 | **Test D** | Third-Person Camera & Angles | **PASS** | Orbit yaw: 6°→-65°→6°, Pitch, Zoom (3.8m–14m), High-angle [V], Raycast recovery | 0 errors |
 | **Test E** | End-to-End Gameplay & Saves | **PASS** | Waypoint nav (48 steps), Site discovery, Puzzle solved, Rank 2 / 300 XP awarded, Journal updated, Save persisted on reload | 0 errors |
 | **Test F** | Hardware Performance Benchmark | **PASS** | Low: 40–49 FPS / 61–115 dc; Medium: 28–33 FPS / 215–287 dc; Settled return p95: 83.4ms | 0 errors |
+| **Test G** | Phase 4 Ancient Temple Exploration | **PASS** | Forest approach, smooth subterranean transition, stela reading, hydraulic console & puzzle solve, water surge & gate opening, talisman relic retrieval, 60 FPS locked, surface return & save persistence | 0 errors |
 
 ---
 
 ## Detailed Test Breakdown
+
+### Test G: Phase 4 Ancient Temple Exploration (The Sunken Water Gate)
+- **Status:** PASS (Duration: 88.4s)
+- **Target Subsystem:** Subterranean 3D Architecture, Rapier Sloped Ramps, Hydraulic Conduit Alignment, Interactive Epigraphy, and Quest Progression
+- **Hardware Telemetry:**
+  - GPU: AMD Radeon 740M (Direct3D11 / ANGLE)
+  - Resolution: 1280 × 720
+  - Frame sample (120 frames): **60 FPS** (16.61 ms avg frame time, 58 FPS 1% low, 16.8 ms p95)
+  - Memory: 262 MB used / 313 MB allocated heap
+- **Gameplay Flow Validated:**
+  1. Forest approach from campsite to The Sunken Water Gate entrance at the riverbank.
+  2. Proximity triggers `[E] INVESTIGATE RUIN` and Mission Dossier drawer.
+  3. Clicking `DESCEND & ALIGN CONDUITS` smoothly fades into the subterranean 3D temple environment without scene reloads.
+  4. Explorer starts on the entrance landing, holding their lantern with warm dynamic illumination.
+  5. Player navigates to the Vestibule Inscription Stela and reads the *Chronicles of the High Tide Sluice*.
+  6. Player descends the Grand Stairs (navigated via custom sloped Rapier ramp collider) into the Hypostyle Hall.
+  7. Player operates the central Hydraulic Console dais, opening the 5x5 water routing matrix.
+  8. 5x5 conduit matrix solved, releasing water into the subterranean sluice.
+  9. Automatic transition to 3D scene: water surges with caustic light, stone grinding audio plays, and the monumental water gate raises upward.
+  10. Objective updates: "Sanctum Awakened · Inner Chamber Accessible".
+  11. Player walks through the opened gate into the semicircular Inner Sanctum.
+  12. Player examines the floating *Verdant Sluice Talisman* relic and secures it into their inventory.
+  13. 300 XP and Rank 2 awarded; quest *The Awakening of the Sluice* marked COMPLETED; next quest *Whispers Across the Chasm* unlocked.
+  14. Player returns to the forest surface via the `Surface [Exit]` HUD action, seamlessly reappearing at the riverbank with water flowing.
+  15. Save persistence verified: full page reload retains Rank 2, 300 XP, 1/3 Aquifers restored, and completed quest state in the Ancient Journal `[J]`.
+- **Artifacts Generated:**
+  - `test-g-01-forest-temple-entrance.png`
+  - `test-g-02-temple-entrance-landing.png`
+  - `test-g-03-temple-inscription.png`
+  - `test-g-04-temple-hydraulic-console.png`
+  - `test-g-05-temple-water-restored.png`
+  - `test-g-06-inner-sanctum-relic.png`
+  - `test-g-07-return-to-forest.png`
+  - `test-g-08-journal-completed.png`
+  - `tideline-temple-qa.webm` (Full recorded Phase 4 gameplay video)
+- **Output JSON:** `out/test-g-ancienttemple.json`
 
 ### Test A: 3D Graphics & Environment Geometry
 - **Status:** PASS
