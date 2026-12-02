@@ -1,4 +1,5 @@
-export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra'
+export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra' | 'cinematic'
+export type ExplorationCameraMode = 'standard' | 'cinematic' | 'elevated' | 'photo'
 
 export interface GraphicsPresetConfig {
   id: GraphicsQuality
@@ -7,8 +8,8 @@ export interface GraphicsPresetConfig {
   dpr: [number, number]
   shadowMapSize: number
   shadowsEnabled: boolean
-  treeDensity: number // multiplier 0.35 .. 1.0 (base 650 trees)
-  undergrowthDensity: number // multiplier 0.3 .. 1.0
+  treeDensity: number // multiplier 0.35 .. 1.15
+  undergrowthDensity: number // multiplier 0.3 .. 1.15
   grassCount: number
   rockCount: number
   drawDistance: number
@@ -28,6 +29,8 @@ export interface UserGraphicsPreferences {
   brightness: number // 0.7 .. 1.6 (default 1.15)
   autoDetectDone: boolean
   showPerformanceMetrics?: boolean
+  cameraMode?: ExplorationCameraMode
+  adaptiveQuality?: boolean
 }
 
 export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsPresetConfig> = {
@@ -119,6 +122,28 @@ export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsPresetConfig> = {
     wildlifeEnabled: true,
     particleMultiplier: 1.35,
   },
+  cinematic: {
+    id: 'cinematic',
+    label: 'Cinematic',
+    description: 'Showcase-grade foliage layering, extended valley draw distance, full sun shafts, mist, and reflections.',
+    dpr: [1.1, 2.0],
+    shadowMapSize: 2048,
+    shadowsEnabled: true,
+    treeDensity: 1.12,
+    undergrowthDensity: 1.15,
+    grassCount: 2800,
+    rockCount: 320,
+    drawDistance: 275,
+    fogNear: 55,
+    fogFar: 275,
+    postProcessing: true,
+    bloomEnabled: true,
+    aoEnabled: true,
+    waterReflections: true,
+    sunRaysEnabled: true,
+    wildlifeEnabled: true,
+    particleMultiplier: 1.5,
+  },
 }
 
 const SETTINGS_STORAGE_KEY = 'tideline_graphics_prefs_v1'
@@ -135,11 +160,20 @@ export function loadGraphicsPreferences(): UserGraphicsPreferences {
           typeof parsed.brightness === 'number' && parsed.brightness >= 0.65 && parsed.brightness <= 1.75
             ? parsed.brightness
             : 1.15
+        const validCamera =
+          parsed.cameraMode === 'standard' ||
+          parsed.cameraMode === 'cinematic' ||
+          parsed.cameraMode === 'elevated' ||
+          parsed.cameraMode === 'photo'
+            ? parsed.cameraMode
+            : 'standard'
         return {
           quality: validQuality,
           brightness: validBrightness,
           autoDetectDone: Boolean(parsed.autoDetectDone),
           showPerformanceMetrics: Boolean(parsed.showPerformanceMetrics),
+          cameraMode: validCamera,
+          adaptiveQuality: Boolean(parsed.adaptiveQuality),
         }
       }
     } catch {
@@ -151,6 +185,8 @@ export function loadGraphicsPreferences(): UserGraphicsPreferences {
     brightness: 1.15,
     autoDetectDone: true,
     showPerformanceMetrics: false,
+    cameraMode: 'standard',
+    adaptiveQuality: false,
   }
 }
 

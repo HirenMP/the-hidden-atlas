@@ -5,7 +5,11 @@ import * as THREE from 'three'
 import { FOREST_REGIONS, type ForestRegion } from '../forestData'
 import { CAMP_SITE, DISCOVERY_SITES_PHASE1 } from '../engine/forestMap'
 import { initializeLoaders } from '../engine/AssetManager.ts'
-import { getTerrainHeight3D, to2DCoords } from '../engine/WorldCoords.ts'
+import {
+  DROWNED_OVERLOOK_POS_3D,
+  getTerrainHeight3D,
+  to2DCoords,
+} from '../engine/WorldCoords.ts'
 import {
   getAudioMuted,
   getAudioPreferences,
@@ -153,6 +157,8 @@ export default function ForestWorld3D({
   const [cinematicPaused, setCinematicPaused] = useState(false)
   const [cinematicUIState, setCinematicUIState] = useState<CinematicUIState | null>(null)
   const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
+  const [nearViewpoint, setNearViewpoint] = useState(false)
+  const nearViewpointRef = useRef(false)
   const audioPrefs = getAudioPreferences()
   const activeSequence = activeCinematicId ? CINEMATIC_SEQUENCES[activeCinematicId] : null
   const isCinematicActive = Boolean(isActive && activeSequence)
@@ -379,8 +385,10 @@ export default function ForestWorld3D({
   const handleInspect = useCallback(() => {
     if (nearbySiteRef.current && canInteractRef.current) {
       setActiveDossierSite(nearbySiteRef.current)
+    } else if (nearViewpointRef.current) {
+      onStartCinematic?.('viewpoint_drowned_overlook')
     }
-  }, [])
+  }, [onStartCinematic])
 
   const handleVirtualKeyDown = useCallback((code: string) => {
     virtualKeysRef.current[code] = true
@@ -503,6 +511,17 @@ export default function ForestWorld3D({
       } else {
         setQuestDistance(null)
       }
+
+      // Stage 2 Showcase Viewpoint proximity check
+      const vpDist = Math.hypot(
+        tick.x3d - DROWNED_OVERLOOK_POS_3D.x,
+        tick.z3d - DROWNED_OVERLOOK_POS_3D.z
+      )
+      const isAtVp = vpDist < 10.5
+      if (isAtVp !== nearViewpointRef.current) {
+        nearViewpointRef.current = isAtVp
+        setNearViewpoint(isAtVp)
+      }
     },
     [showDialogue, onTriggerStoryEvent]
   )
@@ -588,6 +607,8 @@ export default function ForestWorld3D({
                 cameraControlRef={cameraControlRef}
                 controlsLocked={modalLocked}
                 disabled={isCinematicActive}
+                cameraMode={graphicsPrefs.cameraMode ?? 'standard'}
+                reducedMotion={audioPrefs.reducedMotion}
               />
 
               {isCinematicActive && activeSequence && (
@@ -753,7 +774,17 @@ export default function ForestWorld3D({
         }}
       />
 
-      {/* CONTEXTUAL EXPLORER DIALOGUE */}
+      {/* CONTEXTUAL EXPLORER DIALOGUE & VIEWPOINT PROMPT */}
+      {!isCinematicActive && nearViewpoint && !nearbySite && (
+        <aside
+          className="contextual-dialogue-toast"
+          role="status"
+          onClick={() => onStartCinematic?.('viewpoint_drowned_overlook')}
+        >
+          <span className="dialogue-speaker">PANORAMIC VIEWPOINT // DROWNED VALLEY OVERLOOK</span>
+          <p className="dialogue-line">Press [E] or click to survey the Emerald Cascade Waterfall</p>
+        </aside>
+      )}
       {!isCinematicActive && (
         <ContextualDialogueBanner
           dialogue={activeDialogue}

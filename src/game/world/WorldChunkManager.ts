@@ -8,7 +8,27 @@ import {
 } from '../engine/WorldCoords.ts'
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 
-export const CHUNK_SIZE_3D = 180
+export const CHUNK_SIZE_3D = 120
+
+export function getChunkKeyForPos(x: number, z: number): string {
+  const cx = Math.floor(x / CHUNK_SIZE_3D)
+  const cz = Math.floor(z / CHUNK_SIZE_3D)
+  return `${cx},${cz}`
+}
+
+export function getActiveChunkKeySet(x: number, z: number, radiusM = 110): Set<string> {
+  const minCx = Math.floor((x - radiusM) / CHUNK_SIZE_3D)
+  const maxCx = Math.floor((x + radiusM) / CHUNK_SIZE_3D)
+  const minCz = Math.floor((z - radiusM) / CHUNK_SIZE_3D)
+  const maxCz = Math.floor((z + radiusM) / CHUNK_SIZE_3D)
+  const keys = new Set<string>()
+  for (let cx = minCx; cx <= maxCx; cx++) {
+    for (let cz = minCz; cz <= maxCz; cz++) {
+      keys.add(`${cx},${cz}`)
+    }
+  }
+  return keys
+}
 
 export type TreeSpeciesKind = 'oak' | 'broadleaf' | 'fir' | 'pine'
 
@@ -223,6 +243,33 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
         variant: 0,
       })
     }
+  }
+
+  // 1.5 Stage 2 Showcase Hero Grove: Colossal Ancient Oaks framing the eastern Drowned Valley corridor
+  const heroGroveCoords = [
+    [60, -22], [72, 4], [86, -20], [98, 5], [112, -18], [120, 6],
+    [65, -34], [92, -32], [116, -28], [105, 18],
+  ]
+  for (const [hx, hz] of heroGroveCoords) {
+    if (isNearKeyFeature3D(hx, hz, 0.8)) continue
+    const scale = 3.35 + rng() * 0.65
+    const r = 0.27 * scale
+    if (!canPlaceSolid(hx, hz, r)) continue
+    const y = getTerrainHeight3D(hx, hz) - 0.28
+    const heroTree: TreeInstanceData = {
+      id: `tree_${allSolidTrees.length}`,
+      x: hx,
+      y,
+      z: hz,
+      rotationY: rng() * Math.PI * 2,
+      scale,
+      variant: 0,
+      species: 'oak',
+      trunkColliderRadius: r,
+    }
+    registerSolid(hx, hz, r)
+    allSolidTrees.push(heroTree)
+    getChunk(hx, hz).trees.push(heroTree)
   }
 
   // 2. Moss-Covered Boulders Aligned to Terrain Slope (Solid Colliders)

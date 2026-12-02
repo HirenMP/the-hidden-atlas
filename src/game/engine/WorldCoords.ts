@@ -66,6 +66,27 @@ export const RESERVOIR_POS_3D = to3DCoords(
   DISCOVERY_SITES_PHASE1[2].worldPosition.y
 )
 export const HIDDEN_CAVE_POS_3D = { x: -72, z: 74 }
+export const DROWNED_OVERLOOK_POS_3D = { x: 132, z: -6 }
+export const WATERFALL_BASIN_POS_3D = { x: 152, z: 10 }
+
+// Stage 2 Showcase Trail: organic woodland path from central valley toward Drowned Valley Overlook
+const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
+  { x: 24, z: -18, radius: 3.4 },
+  { x: 52, z: -12, radius: 3.2 },
+  { x: 78, z: -8, radius: 3.0 },
+  { x: 104, z: -6, radius: 3.0 },
+  { x: 124, z: -6, radius: 3.4 },
+  { x: 132, z: -6, radius: 4.5 },
+]
+
+// Stage 2 Showcase Waterfall Tributary: flows west from plunge pool into main stream
+const SHOWCASE_TRIBUTARY_3D: { x: number; z: number; halfWidth: number }[] = [
+  { x: 154, z: 10, halfWidth: 5.5 },
+  { x: 136, z: 16, halfWidth: 4.2 },
+  { x: 112, z: 22, halfWidth: 3.8 },
+  { x: 84, z: 20, halfWidth: 3.6 },
+  { x: 54, z: 8, halfWidth: 3.6 },
+]
 
 export function getStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
   return STREAM_PTS_3D
@@ -104,6 +125,15 @@ export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth
       bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
     }
   }
+  for (let i = 0; i < SHOWCASE_TRIBUTARY_3D.length - 1; i++) {
+    const a = SHOWCASE_TRIBUTARY_3D[i]
+    const b = SHOWCASE_TRIBUTARY_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
   return { dist: Math.sqrt(bestDistSq), halfWidth: bestHalfW }
 }
 
@@ -122,6 +152,15 @@ export function getPathInfo3D(x: number, z: number): { dist: number; radius: num
         bestDistSq = res.distSq
         bestR = a.radius + (b.radius - a.radius) * res.t
       }
+    }
+  }
+  for (let i = 0; i < SHOWCASE_TRAIL_3D.length - 1; i++) {
+    const a = SHOWCASE_TRAIL_3D[i]
+    const b = SHOWCASE_TRAIL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestR = a.radius + (b.radius - a.radius) * res.t
     }
   }
   return { dist: Math.sqrt(bestDistSq), radius: bestR }
@@ -155,7 +194,12 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: AQUEDUCT_POS_3D, flatHeight: 4.5, innerR: 12, outerR: 26 },
     { pos: RESERVOIR_POS_3D, flatHeight: 0.9, innerR: 13, outerR: 28 },
     { pos: HIDDEN_CAVE_POS_3D, flatHeight: 1.5, innerR: 6, outerR: 14 },
+    { pos: DROWNED_OVERLOOK_POS_3D, flatHeight: 3.8, innerR: 9.0, outerR: 28 },
   ]
+
+  // Eastern Waterfall Cliff Wall (x > 154 near z = 10) rising dramatically behind cascade
+  const distWaterfallCliff = Math.hypot((x - 166) * 0.85, (z - 10) * 0.55)
+  h += (1 - smoothstep(6, 22, distWaterfallCliff)) * 11.5
 
   for (const zone of levelZones) {
     const d = Math.hypot(x - zone.pos.x, z - zone.pos.z)
@@ -186,6 +230,12 @@ export function getTerrainHeight3D(x: number, z: number): number {
   const dRes = Math.hypot(x - RESERVOIR_POS_3D.x, z - RESERVOIR_POS_3D.z)
   if (dRes < 9.5) {
     h -= (1 - smoothstep(4.5, 9.5, dRes)) * 1.45
+  }
+
+  // Carve deep emerald plunge pool at base of Drowned Valley Waterfall
+  const dPool = Math.hypot(x - WATERFALL_BASIN_POS_3D.x, z - WATERFALL_BASIN_POS_3D.z)
+  if (dPool < 14.5) {
+    h -= (1 - smoothstep(5.5, 14.5, dPool)) * 2.85
   }
 
   return h
@@ -268,6 +318,8 @@ export function isNearKeyFeature3D(x: number, z: number, extraPadding = 1.2): bo
     if (Math.hypot(x - p3.x, z - p3.z) < 10.2 + extraPadding) return true
   }
   if (Math.hypot(x - HIDDEN_CAVE_POS_3D.x, z - HIDDEN_CAVE_POS_3D.z) < 7.5 + extraPadding) return true
+  if (Math.hypot(x - DROWNED_OVERLOOK_POS_3D.x, z - DROWNED_OVERLOOK_POS_3D.z) < 8.5 + extraPadding) return true
+  if (Math.hypot(x - WATERFALL_BASIN_POS_3D.x, z - WATERFALL_BASIN_POS_3D.z) < 12.0 + extraPadding) return true
   const path = getPathInfo3D(x, z)
   if (path.dist < path.radius * 0.95 + extraPadding) return true
   const stream = getStreamInfo3D(x, z)

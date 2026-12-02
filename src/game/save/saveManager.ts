@@ -3,7 +3,15 @@ import type { StoryProgressState } from '../story/storyTypes.ts'
 import { sanitizeStoryState } from '../story/storyPersistence.ts'
 
 export const SAVE_KEY = 'tideline_forest_save_v2'
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
+
+export interface WorldExpansionSaveData {
+  currentRegionId: string
+  discoveredRegions: string[]
+  discoveredViewpoints: string[]
+  customWaypoints: { id: string; label: string; x3d: number; z3d: number }[]
+  exploredChunks: string[]
+}
 
 export interface TidelineSaveData {
   version: number
@@ -24,6 +32,7 @@ export interface TidelineSaveData {
   discoveredSiteIds: string[]
   unlockedLocationIds: number[]
   story?: StoryProgressState
+  worldExpansion?: WorldExpansionSaveData
 }
 
 /**
@@ -79,10 +88,23 @@ export function loadGame(): TidelineSaveData | null {
 
     const parsed: unknown = JSON.parse(raw)
     if (isValidSaveData(parsed)) {
+      const we = parsed.worldExpansion
       return {
         ...parsed,
         version: SAVE_VERSION,
         story: sanitizeStoryState(parsed.story),
+        worldExpansion: {
+          currentRegionId:
+            typeof we?.currentRegionId === 'string' ? we.currentRegionId : 'region_verdant_woods',
+          discoveredRegions: Array.isArray(we?.discoveredRegions)
+            ? we.discoveredRegions
+            : ['region_verdant_woods'],
+          discoveredViewpoints: Array.isArray(we?.discoveredViewpoints)
+            ? we.discoveredViewpoints
+            : [],
+          customWaypoints: Array.isArray(we?.customWaypoints) ? we.customWaypoints : [],
+          exploredChunks: Array.isArray(we?.exploredChunks) ? we.exploredChunks : [],
+        },
       }
     }
 

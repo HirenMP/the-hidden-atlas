@@ -13,6 +13,8 @@ import {
   CHUNK_SIZE_3D,
   type ForestChunkData,
   generateForestWorldData,
+  getActiveChunkKeySet,
+  getChunkKeyForPos,
 } from './WorldChunkManager.ts'
 
 interface ForestAssetBank {
@@ -375,24 +377,48 @@ const ForestVegetation = memo(function ForestVegetation({
     }
   }, [])
 
+  const [playerChunkKey, setPlayerChunkKey] = useState<string>('-1,-1')
+  const lastChunkRef = useRef(playerChunkKey)
+
   useFrame(({ clock }) => {
     SHARED_WIND_UNIFORMS.uTime.value = clock.getElapsedTime()
     SHARED_WIND_UNIFORMS.uPlayerPos.value.copy(playerPosRef.current)
     SHARED_WIND_UNIFORMS.uCameraPos.value.copy(cameraPosRef.current)
+
+    const curKey = getChunkKeyForPos(playerPosRef.current.x, playerPosRef.current.z)
+    if (curKey !== lastChunkRef.current) {
+      lastChunkRef.current = curKey
+      setPlayerChunkKey(curKey)
+    }
   })
+
+  const streamedObstacles = useMemo(() => {
+    const [cxStr, czStr] = playerChunkKey.split(',')
+    const centerX = (Number(cxStr) + 0.5) * CHUNK_SIZE_3D
+    const centerZ = (Number(czStr) + 0.5) * CHUNK_SIZE_3D
+    const activeKeys = getActiveChunkKeySet(centerX, centerZ, 115)
+    const trees: typeof worldData.allSolidTrees = []
+    const rocks: typeof worldData.allSolidRocks = []
+    for (const ch of worldData.chunks) {
+      if (!activeKeys.has(ch.key)) continue
+      trees.push(...ch.trees)
+      rocks.push(...ch.rocks)
+    }
+    return { trees, rocks }
+  }, [worldData, playerChunkKey])
 
   return (
     <group name="forest-vegetation-root">
-      {/* Static Rapier Physics Colliders for All Solid Tree Trunks & Boulders */}
+      {/* Streamed Rapier Physics Colliders for Active Nearby Chunks Only */}
       <RigidBody type="fixed" colliders={false} name="forest-obstacles-body">
-        {worldData.allSolidTrees.map((t) => (
+        {streamedObstacles.trees.map((t) => (
           <CylinderCollider
             key={t.id}
             args={[3.4, t.trunkColliderRadius]}
             position={[t.x, t.y + 3.4, t.z]}
           />
         ))}
-        {worldData.allSolidRocks.map((r) => (
+        {streamedObstacles.rocks.map((r) => (
           <BallCollider
             key={r.id}
             args={[r.colliderRadius]}

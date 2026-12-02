@@ -34,6 +34,7 @@ export type CinematicId =
   | 'temple_restoration'
   | 'sanctum_relic_memory'
   | 'forest_return_epilogue'
+  | 'viewpoint_drowned_overlook'
 
 export interface StoryChapter {
   id: ChapterId

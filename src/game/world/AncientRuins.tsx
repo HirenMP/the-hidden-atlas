@@ -10,6 +10,7 @@ import {
 import {
   AQUEDUCT_POS_3D,
   CAMP_POS_3D,
+  DROWNED_OVERLOOK_POS_3D,
   getTerrainHeight3D,
   getTerrainSlopeTilt3D,
   HIDDEN_CAVE_POS_3D,
@@ -337,6 +338,7 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const aqY = getTerrainHeight3D(AQUEDUCT_POS_3D.x, AQUEDUCT_POS_3D.z)
   const resY = getTerrainHeight3D(RESERVOIR_POS_3D.x, RESERVOIR_POS_3D.z)
   const caveY = getTerrainHeight3D(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z)
+  const overlookY = getTerrainHeight3D(DROWNED_OVERLOOK_POS_3D.x, DROWNED_OVERLOOK_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -672,6 +674,50 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         {/* Mystical cave entrance crystal glow */}
         <primitive object={cloned.caveRelic} position={[1.4, 0.6, 1.2]} scale={1.1} />
         <pointLight position={[0, 1.6, 0.5]} color="#38bdf8" intensity={1.8} distance={9} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 6. DROWNED VALLEY OVERLOOK (Stage 2 Panoramic Ruin & Viewpoint)   */}
+      {/* ================================================================= */}
+      <group
+        position={[DROWNED_OVERLOOK_POS_3D.x, overlookY, DROWNED_OVERLOOK_POS_3D.z]}
+        rotation={[0, -0.35, 0]}
+        name="drowned-valley-overlook"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.35, 6.8]} position={[0, 0.15, 0]} />
+          <mesh position={[0, 0.15, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[6.6, 7.0, 0.45, 12]} />
+          </mesh>
+        </RigidBody>
+        {/* Weathered Aqualith Lookout Arch framing the Waterfall */}
+        <RigidBody type="fixed" colliders={false} position={[3.2, 0.3, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[0.8, 2.8, 0.7]} position={[-1.8, 2.8, 0]} />
+          <CuboidCollider args={[0.8, 2.8, 0.7]} position={[1.8, 2.8, 0]} />
+          <primitive object={cloned.aqArches[2]} scale={1.35} />
+        </RigidBody>
+        {/* Surveyor Lantern Post & Glowing Viewpoint Stela */}
+        <group position={[-1.8, 0.35, -2.8]}>
+          <mesh position={[0, 0.9, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.09, 1.8, 6]} />
+            <meshStandardMaterial color="#3b2616" roughness={0.9} />
+          </mesh>
+          <pointLight position={[0, 1.9, 0]} color="#fbbf24" intensity={3.4} distance={14} decay={2} />
+        </group>
+        <group position={[1.2, 1.15, -3.4]} rotation={[0, -0.4, 0]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[0.9, 1.8, 0.28]} />
+          </mesh>
+          <mesh position={[0, 0, 0.15]}>
+            <planeGeometry args={[0.68, 1.35]} />
+            <meshStandardMaterial
+              color="#042f2e"
+              emissive="#22d3ee"
+              emissiveIntensity={1.1}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
       </group>
     </group>
   )

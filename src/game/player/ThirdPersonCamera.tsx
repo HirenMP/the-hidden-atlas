@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
 import * as THREE from 'three'
 import { resolveCameraObstruction3D } from '../engine/PhysicsManager.ts'
+import type { ExplorationCameraMode } from '../settings/GraphicsSettings.ts'
 import type { CameraControlState, PlayerRuntimeState } from './PlayerController.tsx'
 
 interface ThirdPersonCameraProps {
@@ -12,6 +13,8 @@ interface ThirdPersonCameraProps {
   controlsLocked?: boolean
   disabled?: boolean
   isUnderground?: boolean
+  cameraMode?: ExplorationCameraMode
+  reducedMotion?: boolean
   onToggleViewMode?: (highAngle: boolean) => void
 }
 
@@ -27,6 +30,8 @@ export function ThirdPersonCamera({
   controlsLocked = false,
   disabled = false,
   isUnderground = false,
+  cameraMode = 'standard',
+  reducedMotion = false,
   onToggleViewMode,
 }: ThirdPersonCameraProps) {
   const { camera, gl } = useThree()
@@ -135,11 +140,34 @@ export function ThirdPersonCamera({
     const runtime = runtimeRef.current
     const ctrl = cameraControlRef.current
 
+    const modeTargetDist =
+      cameraMode === 'elevated'
+        ? 12.5
+        : cameraMode === 'cinematic'
+          ? 5.6
+          : cameraMode === 'photo'
+            ? 4.4
+            : targetDistanceRef.current
     ctrl.distance = THREE.MathUtils.lerp(
       ctrl.distance,
-      targetDistanceRef.current,
+      modeTargetDist,
       Math.min(1, dt * 8.5)
     )
+
+    if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+      const persp = camera as THREE.PerspectiveCamera
+      const targetFov =
+        !reducedMotion && runtime.isSprinting && runtime.horizontalSpeed > 5.0
+          ? 54
+          : cameraMode === 'cinematic'
+            ? 47
+            : 50
+      if (Math.abs(persp.fov - targetFov) > 0.05) {
+        const nextFov = THREE.MathUtils.lerp(persp.fov, targetFov, Math.min(1, dt * 5.0))
+        Object.assign(persp, { fov: nextFov })
+        persp.updateProjectionMatrix()
+      }
+    }
 
     const p = runtime.position3D
     const desiredPivotX = p.x

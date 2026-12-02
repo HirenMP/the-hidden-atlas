@@ -23,7 +23,7 @@ interface SettingsModalProps {
   onClose: () => void
 }
 
-const QUALITY_ORDER: GraphicsQuality[] = ['low', 'medium', 'high', 'ultra']
+const QUALITY_ORDER: GraphicsQuality[] = ['low', 'medium', 'high', 'ultra', 'cinematic']
 
 export default function SettingsModal({
   isOpen,
@@ -116,6 +116,34 @@ export default function SettingsModal({
             })}
           </div>
           <p className="settings-help-text">{activePreset.description}</p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#cbd5e1' }}>
+              <span>Camera Mode:</span>
+              {(['standard', 'cinematic', 'elevated', 'photo'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`renderer-pill ${(preferences.cameraMode ?? 'standard') === mode ? 'pill-active' : ''}`}
+                  onClick={() => onChangePreferences({ ...preferences, cameraMode: mode })}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <label className="settings-toggle-item">
+              <input
+                type="checkbox"
+                checked={Boolean(preferences.adaptiveQuality)}
+                onChange={(e) =>
+                  onChangePreferences({
+                    ...preferences,
+                    adaptiveQuality: e.target.checked,
+                  })
+                }
+              />
+              <span>Adaptive GPU Scaling</span>
+            </label>
+          </div>
         </section>
 
         {/* Brightness & Visibility */}

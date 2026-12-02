@@ -1,4 +1,9 @@
-import { CAMP_POS_3D, SUNKEN_GATE_POS_3D } from '../engine/WorldCoords.ts'
+import {
+  CAMP_POS_3D,
+  DROWNED_OVERLOOK_POS_3D,
+  SUNKEN_GATE_POS_3D,
+  WATERFALL_BASIN_POS_3D,
+} from '../engine/WorldCoords.ts'
 import type { CinematicSequence } from './cinematicTypes.ts'
 import type { CinematicId } from '../story/storyTypes.ts'
 
@@ -320,6 +325,82 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         eyebrow: 'CHAPTER 1 COMPLETE',
         title: 'The Awakening of the Sluice',
         subtitle: 'Next Signal: Chapter 2 — Whispers Across the Chasm',
+      },
+    ],
+  },
+
+  viewpoint_drowned_overlook: {
+    id: 'viewpoint_drowned_overlook',
+    name: 'Viewpoint — Drowned Valley Overlook',
+    durationSec: 7.5,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: {
+          x: DROWNED_OVERLOOK_POS_3D.x - 4,
+          y: 10.2,
+          z: DROWNED_OVERLOOK_POS_3D.z - 2,
+        },
+        target: {
+          x: WATERFALL_BASIN_POS_3D.x,
+          y: 5.0,
+          z: WATERFALL_BASIN_POS_3D.z,
+        },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.8,
+        position: {
+          x: WATERFALL_BASIN_POS_3D.x - 14,
+          y: 13.5,
+          z: WATERFALL_BASIN_POS_3D.z - 16,
+        },
+        target: {
+          x: WATERFALL_BASIN_POS_3D.x + 2,
+          y: 4.2,
+          z: WATERFALL_BASIN_POS_3D.z,
+        },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 7.5,
+        position: {
+          x: DROWNED_OVERLOOK_POS_3D.x - 6,
+          y: 9.8,
+          z: DROWNED_OVERLOOK_POS_3D.z + 4,
+        },
+        target: {
+          x: DROWNED_OVERLOOK_POS_3D.x,
+          y: 7.5,
+          z: DROWNED_OVERLOOK_POS_3D.z,
+        },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_drowned_1',
+        startSec: 0.7,
+        endSec: 6.8,
+        speaker: 'Explorer',
+        text: 'The Emerald Cascade feeds the entire eastern basin... ancient Aqualith stonework runs all the way into the Drowned Valley.',
+      },
+    ],
+    audioCues: [
+      { id: 'vp_drowned_aud_1', atSec: 0.1, action: 'discovery' },
+      { id: 'vp_drowned_aud_2', atSec: 0.4, action: 'forest_mystery' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.0,
+        eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
+        title: 'Drowned Valley Overlook',
+        subtitle: 'Emerald Cascade · Eastern Basin',
       },
     ],
   },

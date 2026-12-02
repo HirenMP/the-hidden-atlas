@@ -7,6 +7,7 @@ import {
   getStreamWaypoints3D,
   RESERVOIR_POS_3D,
   SUNKEN_GATE_POS_3D,
+  WATERFALL_BASIN_POS_3D,
 } from '../engine/WorldCoords.ts'
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 
@@ -347,6 +348,35 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
       >
         <circleGeometry args={[8.8, 36]} />
       </mesh>
+
+      {/* Stage 2 Showcase: Emerald Cascade Waterfall & Drowned Valley Plunge Pool */}
+      <group position={[WATERFALL_BASIN_POS_3D.x, 0, WATERFALL_BASIN_POS_3D.z]} name="showcase-emerald-cascade">
+        {/* Sheer Waterfall Curtain plunging cleanly down the Eastern Cliff face */}
+        <group position={[3.2, 5.2, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <mesh rotation={[-0.36, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[8.6, 13.6, 6, 20]} />
+          </mesh>
+        </group>
+        {/* Secondary Side Cascade */}
+        <group position={[3.0, 4.6, -4.8]} rotation={[0, -Math.PI / 2 + 0.14, 0]}>
+          <mesh rotation={[-0.38, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[3.4, 11.5, 4, 16]} />
+          </mesh>
+        </group>
+        {/* Glowing Turquoise Plunge Pool */}
+        <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riverMaterial}>
+          <circleGeometry args={[12.8, 32]} />
+        </mesh>
+        {/* Swirling White Plunge Foam Crest */}
+        <mesh position={[2.2, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.2, 5.6, 24]} />
+          <meshBasicMaterial color="#e0f2fe" transparent opacity={0.48} depthWrite={false} />
+        </mesh>
+        {/* Tributary Channel Flowing Flat West Toward Valley River */}
+        <mesh position={[-22, -0.58, 7.5]} rotation={[-Math.PI / 2, 0, 0.24]} material={riverMaterial}>
+          <planeGeometry args={[44, 6.4, 16, 6]} />
+        </mesh>
+      </group>
     </group>
   )
 })
