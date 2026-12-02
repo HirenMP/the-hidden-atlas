@@ -10,12 +10,16 @@ import {
 import {
   AQUEDUCT_POS_3D,
   CAMP_POS_3D,
+  DROWNED_BRIDGE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
+  DROWNED_PANORAMA_POS_3D,
+  FLOODED_SETTLEMENT_POS_3D,
   getTerrainHeight3D,
   getTerrainSlopeTilt3D,
   HIDDEN_CAVE_POS_3D,
   RESERVOIR_POS_3D,
   SUNKEN_GATE_POS_3D,
+  WATERFALL_CAVE_POS_3D,
 } from '../engine/WorldCoords.ts'
 
 interface RuinModels {
@@ -339,6 +343,10 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const resY = getTerrainHeight3D(RESERVOIR_POS_3D.x, RESERVOIR_POS_3D.z)
   const caveY = getTerrainHeight3D(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z)
   const overlookY = getTerrainHeight3D(DROWNED_OVERLOOK_POS_3D.x, DROWNED_OVERLOOK_POS_3D.z)
+  const wfCaveY = getTerrainHeight3D(WATERFALL_CAVE_POS_3D.x, WATERFALL_CAVE_POS_3D.z)
+  const bridgeY = getTerrainHeight3D(DROWNED_BRIDGE_POS_3D.x, DROWNED_BRIDGE_POS_3D.z)
+  const floodedY = getTerrainHeight3D(FLOODED_SETTLEMENT_POS_3D.x, FLOODED_SETTLEMENT_POS_3D.z)
+  const panoramaY = getTerrainHeight3D(DROWNED_PANORAMA_POS_3D.x, DROWNED_PANORAMA_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -718,6 +726,113 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
             />
           </mesh>
         </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 7. HIDDEN WATERFALL CAVE (Accessible Grotto & Relic Fragment)     */}
+      {/* ================================================================= */}
+      <group
+        position={[WATERFALL_CAVE_POS_3D.x, wfCaveY, WATERFALL_CAVE_POS_3D.z]}
+        rotation={[0, -0.95, 0]}
+        name="drowned-waterfall-cave"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[-2.0, 2.1, 0]} />
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[2.0, 2.1, 0]} />
+          <CuboidCollider args={[2.8, 0.6, 1.5]} position={[0, 4.0, 0]} />
+          <primitive object={cloned.caveEntrance} scale={[1.9, 1.35, 1.7]} />
+        </RigidBody>
+        {/* Natural Rock Grotto Mound & Walkable Recessed Cave Chamber */}
+        <mesh position={[-1.4, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[1.4, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[0, 3.4, -2.6]} scale={[2.6, 1.3, 2.5]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.4, 1]} />
+        </mesh>
+        <mesh position={[0, 2.0, -2.2]}>
+          <boxGeometry args={[3.4, 3.8, 4.4]} />
+          <meshStandardMaterial color="#070d12" roughness={1} side={THREE.BackSide} />
+        </mesh>
+        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.2} distance={11} decay={2} />
+        <primitive object={cloned.caveRelic} position={[0.4, 0.7, -2.2]} scale={1.15} />
+        <pointLight position={[0.4, 1.4, -2.2]} color="#22d3ee" intensity={2.4} distance={8} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 8. DROWNED VALLEY STONE BRIDGE (Walkable Outlet Crossing)         */}
+      {/* ================================================================= */}
+      <group
+        position={[DROWNED_BRIDGE_POS_3D.x, bridgeY - 0.15, DROWNED_BRIDGE_POS_3D.z]}
+        rotation={[0, 0.72, 0]}
+        name="drowned-valley-bridge"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[3.2, 0.25, 1.6]} position={[0, 0.12, 0]} />
+          <primitive object={cloned.bridgeCenter} scale={[1.85, 0.9, 2.3]} />
+        </RigidBody>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 9. FLOODED AQUALITH SETTLEMENT (Submerged Plazas & Arches)        */}
+      {/* ================================================================= */}
+      <group
+        position={[FLOODED_SETTLEMENT_POS_3D.x, floodedY, FLOODED_SETTLEMENT_POS_3D.z]}
+        name="drowned-flooded-settlement"
+      >
+        {/* Partially Submerged Central Stone Plaza */}
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.35, 7.2]} position={[0, 0.25, 0]} />
+          <mesh position={[0, 0.25, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[7.0, 7.4, 0.5, 12]} />
+          </mesh>
+        </RigidBody>
+        {/* Weathered Archway & Broken Settlement Walls */}
+        <RigidBody type="fixed" colliders={false} position={[0, 0.45, -4.5]}>
+          <CuboidCollider args={[1.0, 3.0, 0.8]} position={[-2.0, 3.0, 0]} />
+          <CuboidCollider args={[1.0, 3.0, 0.8]} position={[2.0, 3.0, 0]} />
+          <primitive object={cloned.aqArches[0]} scale={1.5} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[-6.2, 0.2, 2.5]} rotation={[0, 0.55, 0]}>
+          <CuboidCollider args={[2.2, 1.6, 0.45]} position={[0, 1.4, 0]} />
+          <primitive object={cloned.templeEntranceWallL} scale={[1.5, 1.5, 1.2]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[6.4, 0.2, -1.5]} rotation={[0, -0.45, 0]}>
+          <CuboidCollider args={[2.2, 1.6, 0.45]} position={[0, 1.4, 0]} />
+          <primitive object={cloned.templeEntranceWallR} scale={[1.5, 1.5, 1.2]} />
+        </RigidBody>
+        {/* Abandoned Hydraulic Basin & Archaeological Stela */}
+        <primitive object={cloned.gateBasin} position={[0, 0.5, 0]} scale={1.45} />
+        <pointLight position={[0, 2.4, 0]} color="#38bdf8" intensity={3.0} distance={14} decay={2} />
+        <group position={[3.6, 1.2, 3.2]} rotation={[0, -0.6, 0]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[0.9, 1.8, 0.28]} />
+          </mesh>
+          <mesh position={[0, 0, 0.15]}>
+            <planeGeometry args={[0.68, 1.35]} />
+            <meshStandardMaterial color="#042f2e" emissive="#10b981" emissiveIntensity={1.0} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 10. DROWNED VALLEY PANORAMA CLIFF (Eastern Ridge Viewpoint)       */}
+      {/* ================================================================= */}
+      <group
+        position={[DROWNED_PANORAMA_POS_3D.x, panoramaY, DROWNED_PANORAMA_POS_3D.z]}
+        rotation={[0, -1.8, 0]}
+        name="drowned-valley-panorama"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.35, 5.8]} position={[0, 0.15, 0]} />
+          <mesh position={[0, 0.15, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[5.6, 6.0, 0.45, 10]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.gateCols[1]} position={[-3.2, 0.35, -2.5]} scale={1.1} />
+        <pointLight position={[0, 2.2, 0]} color="#fbbf24" intensity={2.8} distance={12} decay={2} />
       </group>
     </group>
   )

@@ -16,6 +16,7 @@ import {
   clampInsideWorldBounds3D,
   getStreamWaterHeight3D,
   getTerrainHeight3D,
+  PLAYABLE_HALF_EXTENT_3D,
   to3DCoords,
 } from '../engine/WorldCoords.ts'
 import { playFootstep, playJumpSound } from '../audioSynth.ts'
@@ -350,7 +351,7 @@ export function PlayerController({
     targetSpeed *= terrainMult
 
     // Softly steer inward near playable mountain ridge edge
-    const edgeLimit = 160.5
+    const edgeLimit = PLAYABLE_HALF_EXTENT_3D - 3.5
     if (pos.x > edgeLimit && moveX > 0) moveX = 0
     if (pos.x < -edgeLimit && moveX < 0) moveX = 0
     if (pos.z > edgeLimit && moveZ > 0) moveZ = 0

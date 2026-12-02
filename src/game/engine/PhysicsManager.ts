@@ -7,7 +7,7 @@ import {
   TERRAIN_SIZE_3D,
 } from './WorldCoords.ts'
 
-export const TERRAIN_SEGMENTS = 240 // 240 x 240 grid => 1.5m cell resolution across 360m
+export const TERRAIN_SEGMENTS = 240 // 240 x 240 grid => 2.5m cell resolution across 600m
 
 export interface HeightfieldBuildResult {
   nrows: number

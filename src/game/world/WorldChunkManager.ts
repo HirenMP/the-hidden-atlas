@@ -7,6 +7,7 @@ import {
   PLAYABLE_HALF_EXTENT_3D,
 } from '../engine/WorldCoords.ts'
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
+import { getRegionAt3D } from './worldRegions.ts'
 
 export const CHUNK_SIZE_3D = 120
 
@@ -155,10 +156,11 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
   const allSolidRocks: RockInstanceData[] = []
 
   const span = PLAYABLE_HALF_EXTENT_3D * 2
-  const baseTreeAttempts = Math.round(1650 * preset.treeDensity)
+  // Scale attempts for the ~3x expanded 570x570m world so per-m^2 forest density stays lush
+  const baseTreeAttempts = Math.round(3850 * preset.treeDensity)
 
-  // 1. Multi-Species Dense Ancient Woodland: Broadleaf Oaks, Searsia Canopies, Firs, Pines & Saplings
-  for (let i = 0; i < baseTreeAttempts * 2.6 && allSolidTrees.length < baseTreeAttempts; i++) {
+  // 1. Multi-Species Dense Ancient Woodland: Region-weighted Oaks, Broadleaf, Firs & Pines
+  for (let i = 0; i < baseTreeAttempts * 2.4 && allSolidTrees.length < baseTreeAttempts; i++) {
     const x = (rng() - 0.5) * span
     const z = (rng() - 0.5) * span
 
@@ -172,11 +174,12 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
     const surf = getTerrainSurfaceWeights(x, z)
     if (surf.slope > 0.72) continue
 
+    const weights = getRegionAt3D(x, z).treeWeights
     const roll = rng()
     let species: TreeSpeciesKind
-    if (roll < 0.34) species = 'oak'
-    else if (roll < 0.68) species = 'broadleaf'
-    else if (roll < 0.92) species = 'fir'
+    if (roll < weights.oak) species = 'oak'
+    else if (roll < weights.oak + weights.broadleaf) species = 'broadleaf'
+    else if (roll < weights.oak + weights.broadleaf + weights.fir) species = 'fir'
     else species = 'pine'
 
     const variant =
@@ -273,7 +276,7 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
   }
 
   // 2. Moss-Covered Boulders Aligned to Terrain Slope (Solid Colliders)
-  const targetRocks = preset.rockCount
+  const targetRocks = Math.round(preset.rockCount * 2.3)
   for (let i = 0; i < targetRocks * 3 && allSolidRocks.length < targetRocks; i++) {
     const x = (rng() - 0.5) * span
     const z = (rng() - 0.5) * span
@@ -306,8 +309,34 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
     getChunk(x, z).rocks.push(rock)
   }
 
+  // 2.5 Natural Cliff & Shoreline Boulders framing the Emerald Cascade Waterfall
+  const waterfallBoulders = [
+    [158, 1.5, 2.2], [158, 18.5, 2.4], [154.5, -3.5, 1.8], [156.5, 25.0, 1.6],
+    [143.5, 18.0, 1.4], [142, -1.5, 1.6], [160, 10.0, 2.3],
+  ]
+  for (const [bx, bz, bScale] of waterfallBoulders) {
+    const colliderRadius = 0.78 * bScale
+    if (!canPlaceSolid(bx, bz, colliderRadius)) continue
+    const tilt = getTerrainSlopeTilt3D(bx, bz)
+    const rock: RockInstanceData = {
+      id: `rock_${allSolidRocks.length}`,
+      x: bx,
+      y: getTerrainHeight3D(bx, bz) - 0.55,
+      z: bz,
+      rotX: tilt.rotX * 0.6,
+      rotY: rng() * Math.PI * 2,
+      rotZ: tilt.rotZ * 0.6,
+      scale: bScale,
+      variant: Math.floor(rng() * 3),
+      colliderRadius,
+    }
+    registerSolid(bx, bz, colliderRadius)
+    allSolidRocks.push(rock)
+    getChunk(bx, bz).rocks.push(rock)
+  }
+
   // 3. Thick Multi-Tier Forest Floor Vegetation: Bushes, Broadleaf Plants, Ferns, Grass, Moss & Stumps
-  const floorCount = Math.round(2100 * preset.undergrowthDensity) + preset.grassCount
+  const floorCount = Math.round((2100 * preset.undergrowthDensity + preset.grassCount) * 2.2)
   for (let i = 0; i < floorCount; i++) {
     let x: number
     let z: number

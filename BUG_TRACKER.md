@@ -208,3 +208,5 @@ Updated `Test-E` and `Test-F` to follow the Phase 4/5 3D temple console flow, wa
 | BUG-N3 | ForestWater oxlint immutability warnings | Fixed by extracting `SHARED_WATER_UNIFORMS` module-level singletons; 0 warnings. |
 | BUG-N4 | pachira_aquatica_01 multi-node GLTF X-offsets | Fixed in `build-hero-assets.mjs`; LOD variants zeroed and grouped. |
 | BUG-N5 | Sky dome tracking camera (dome moved with player) | Removed `modelMatrix` position tracking from sky vertex shader; dome is now static. |
+| BUG-011 | Stage 3 waterfall cliff & cave grotto visual/clearance defects | Fixed waterfall curtain cliff recession, Waterfall Cave mossy rock grotto mounds, Flooded Settlement lagoon elevation, and boulder `canPlaceSolid` `1.45m` clearance. |
+| BUG-012 | `TERRAIN_SEGMENTS = 300` puzzle-return p95 spike (`100.1ms`) | Tuned `TERRAIN_SEGMENTS = 240` (2.5m grid across 600m, 36% fewer terrain/shadow triangles); puzzle-return p95 dropped to `66.7ms` (`30 FPS` settled). |

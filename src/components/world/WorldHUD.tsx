@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { ForestRegion } from '../../game/forestData'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
 import QuestTracker from '../quest/QuestTracker'
 
 interface WorldHUDProps {
-  currentRegion: ForestRegion | null
+  currentRegion: {
+    name: string
+    description: string
+    ancientTitle?: string
+    subtitle?: string
+  } | null
   coordinates: string
   xp: number
   level: number
@@ -146,7 +150,9 @@ export default function WorldHUD({
             <div className="hud-collapsible-details">
               {currentRegion && (
                 <div className="hud-region-meta">
-                  <span className="zone-ancient-title">{currentRegion.ancientTitle}</span>
+                  <span className="zone-ancient-title">
+                    {currentRegion.ancientTitle ?? currentRegion.subtitle}
+                  </span>
                   <span className="zone-tagline">{currentRegion.description}</span>
                 </div>
               )}

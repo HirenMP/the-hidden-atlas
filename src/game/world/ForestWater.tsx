@@ -3,8 +3,10 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import {
   AQUEDUCT_POS_3D,
+  FLOODED_SETTLEMENT_POS_3D,
   getStreamWaterHeight3D,
   getStreamWaypoints3D,
+  getTerrainHeight3D,
   RESERVOIR_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_BASIN_POS_3D,
@@ -255,6 +257,7 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
 
   // Animated waterfall curtain particles ref
   const waterfallFoamRef = useRef<THREE.Points | null>(null)
+  const cascadeMistRef = useRef<THREE.Points | null>(null)
   const foamData = useMemo(() => {
     const count = 90
     const pos = new Float32Array(count * 3)
@@ -266,6 +269,17 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
       seeds[i] = seededUnit(i * 3 + 4) * Math.PI * 2
     }
     return { count, pos, seeds }
+  }, [])
+
+  const cascadeMistData = useMemo(() => {
+    const count = 75
+    const pos = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (seededUnit(i * 5 + 11) - 0.5) * 10.0
+      pos[i * 3 + 1] = seededUnit(i * 5 + 12) * 4.2
+      pos[i * 3 + 2] = (seededUnit(i * 5 + 13) - 0.5) * 10.0
+    }
+    return { count, pos }
   }, [])
 
   useEffect(() => {
@@ -289,6 +303,19 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
         if (arr[i * 3 + 1] < 0.1) {
           arr[i * 3 + 1] = 5.2 + Math.random() * 0.6
           arr[i * 3] = (Math.random() - 0.5) * 3.4
+        }
+      }
+      attr.needsUpdate = true
+    }
+    if (cascadeMistRef.current) {
+      const attr = cascadeMistRef.current.geometry.attributes.position as THREE.BufferAttribute
+      const arr = attr.array as Float32Array
+      for (let i = 0; i < cascadeMistData.count; i++) {
+        arr[i * 3 + 1] += 0.025
+        if (arr[i * 3 + 1] > 4.2) {
+          arr[i * 3 + 1] = 0.05
+          arr[i * 3] = (Math.random() - 0.5) * 9.0
+          arr[i * 3 + 2] = (Math.random() - 0.5) * 9.0
         }
       }
       attr.needsUpdate = true
@@ -351,30 +378,58 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
 
       {/* Stage 2 Showcase: Emerald Cascade Waterfall & Drowned Valley Plunge Pool */}
       <group position={[WATERFALL_BASIN_POS_3D.x, 0, WATERFALL_BASIN_POS_3D.z]} name="showcase-emerald-cascade">
-        {/* Sheer Waterfall Curtain plunging cleanly down the Eastern Cliff face */}
-        <group position={[3.2, 5.2, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <mesh rotation={[-0.36, 0, 0]} material={aqueductWaterMat}>
-            <planeGeometry args={[8.6, 13.6, 6, 20]} />
+        {/* Upper Cliff Spillway Lip (x = 160 -> 157.5) */}
+        <mesh position={[7.2, 11.2, 0]} rotation={[-Math.PI / 2, 0, 0]} material={aqueductWaterMat}>
+          <planeGeometry args={[5.5, 9.0, 4, 8]} />
+        </mesh>
+        {/* Main Sheer Waterfall Curtain in front of cliff face (x = 157.5 -> 153.2, y = 11.2 -> -0.5) */}
+        <group position={[3.6, 5.4, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <mesh rotation={[-0.32, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[8.8, 12.6, 6, 20]} />
           </mesh>
         </group>
         {/* Secondary Side Cascade */}
-        <group position={[3.0, 4.6, -4.8]} rotation={[0, -Math.PI / 2 + 0.14, 0]}>
-          <mesh rotation={[-0.38, 0, 0]} material={aqueductWaterMat}>
-            <planeGeometry args={[3.4, 11.5, 4, 16]} />
+        <group position={[3.2, 4.4, -5.2]} rotation={[0, -Math.PI / 2 + 0.16, 0]}>
+          <mesh rotation={[-0.35, 0, 0]} material={aqueductWaterMat}>
+            <planeGeometry args={[3.6, 10.6, 4, 16]} />
           </mesh>
         </group>
         {/* Glowing Turquoise Plunge Pool */}
-        <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riverMaterial}>
+        <mesh position={[-0.5, -0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riverMaterial}>
           <circleGeometry args={[12.8, 32]} />
         </mesh>
         {/* Swirling White Plunge Foam Crest */}
-        <mesh position={[2.2, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.2, 5.6, 24]} />
-          <meshBasicMaterial color="#e0f2fe" transparent opacity={0.48} depthWrite={false} />
+        <mesh position={[1.4, -0.34, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.0, 5.8, 24]} />
+          <meshBasicMaterial color="#e0f2fe" transparent opacity={0.52} depthWrite={false} />
         </mesh>
+        {/* Rising Waterfall Mist Particles */}
+        <points ref={cascadeMistRef} position={[1.0, -0.2, 0]}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[cascadeMistData.pos, 3]} />
+          </bufferGeometry>
+          <pointsMaterial color="#e0f2fe" size={0.55} transparent opacity={0.34} depthWrite={false} />
+        </points>
         {/* Tributary Channel Flowing Flat West Toward Valley River */}
-        <mesh position={[-22, -0.58, 7.5]} rotation={[-Math.PI / 2, 0, 0.24]} material={riverMaterial}>
+        <mesh position={[-22, -0.56, 7.5]} rotation={[-Math.PI / 2, 0, 0.24]} material={riverMaterial}>
           <planeGeometry args={[44, 6.4, 16, 6]} />
+        </mesh>
+      </group>
+
+      {/* Stage 3C: Flooded Settlement Lagoon & Drowned Valley Outlet */}
+      <group
+        position={[
+          FLOODED_SETTLEMENT_POS_3D.x,
+          getTerrainHeight3D(FLOODED_SETTLEMENT_POS_3D.x, FLOODED_SETTLEMENT_POS_3D.z) + 0.12,
+          FLOODED_SETTLEMENT_POS_3D.z,
+        ]}
+        name="drowned-settlement-lagoon"
+      >
+        <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riverMaterial}>
+          <circleGeometry args={[21.5, 36]} />
+        </mesh>
+        <mesh position={[-22, 0.05, -28]} rotation={[-Math.PI / 2, 0, -0.75]} material={riverMaterial}>
+          <planeGeometry args={[52, 8.2, 18, 6]} />
         </mesh>
       </group>
     </group>

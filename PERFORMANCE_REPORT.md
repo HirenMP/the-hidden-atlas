@@ -69,3 +69,19 @@ Measures the latency when returning from the 2D Water Conduit Puzzle back to the
 
 4. **CSS Backdrop-Filter Override**:
    - Disabled expensive compositor layer readbacks on HUD elements in the 3D container, yielding ~3–5 FPS headroom.
+
+---
+
+## 4. Phase 6 Stage 3 Open-World Expansion Benchmarks (600m × 600m Basin)
+
+Measured on **AMD Radeon 740M Integrated Graphics** at **1280 × 720** (`recordVideo: false`) after expanding to 36 chunks (`2,508` solid trees) with `TERRAIN_SEGMENTS = 240` and 25m hysteresis collider streaming:
+
+| Location / Test | Avg FPS | Avg Frame Time | 95th Percentile | Max Frame Time | 1% Low FPS | Draw Calls | Memory (Heap) |
+|---|---|---|---|---|---|---|---|
+| **Base Camp (Low Preset)** | **57 FPS** | 17.58 ms | 33.3 ms | 33.6 ms | **30 FPS** | 180 dc | 254 MB |
+| **Forest Interior (Low Preset)** | **53 FPS** | 18.79 ms | 33.4 ms | 50.1 ms | **20 FPS** | 121 dc | 261 MB |
+| **Forest Interior (Medium Preset)** | **28–40 FPS** | 36.33 ms | 50.1 ms | 83.3 ms | **15 FPS** | 385 dc | 192 MB |
+| **Puzzle Return Settled (Medium)** | **30 FPS** | 33.66 ms | 66.7 ms | 66.9 ms | **15 FPS** | 405 dc | 252 MB |
+| **Drowned Valley Showcase Corridor** | **34 FPS** | 29.21 ms | 50.0 ms | 66.6 ms | **15 FPS** | ~320 dc | 218 MB |
+| **Flooded Aqualith Settlement (Medium)** | **31–38 FPS** | 31.85 ms | 83.4 ms | 100.0 ms | **10 FPS** | 301 dc | 262 MB |
+| **Sunken Water Gate Temple** | **60 FPS** | 16.54 ms | 16.8 ms | 16.9 ms | **60 FPS** | — | 173 MB |

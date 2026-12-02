@@ -14,8 +14,8 @@ import {
  */
 export const WORLD_SCALE_2D_TO_3D = 0.14
 export const MAP_HALF_2D = MAP_WIDTH / 2 // 1200
-export const TERRAIN_SIZE_3D = 360 // 360m x 360m (padded slightly beyond 336m playable boundary)
-export const PLAYABLE_HALF_EXTENT_3D = (MAP_WIDTH * WORLD_SCALE_2D_TO_3D) / 2 - 4 // ~164m
+export const TERRAIN_SIZE_3D = 600 // 600m x 600m expanded valley terrain
+export const PLAYABLE_HALF_EXTENT_3D = 285 // 570m x 570m (~2.98x traversable area)
 
 export interface Vec3 {
   x: number
@@ -68,8 +68,12 @@ export const RESERVOIR_POS_3D = to3DCoords(
 export const HIDDEN_CAVE_POS_3D = { x: -72, z: 74 }
 export const DROWNED_OVERLOOK_POS_3D = { x: 132, z: -6 }
 export const WATERFALL_BASIN_POS_3D = { x: 152, z: 10 }
+export const WATERFALL_CAVE_POS_3D = { x: 162, z: 27 }
+export const DROWNED_BRIDGE_POS_3D = { x: 178, z: 42 }
+export const FLOODED_SETTLEMENT_POS_3D = { x: 205, z: 78 }
+export const DROWNED_PANORAMA_POS_3D = { x: 242, z: 22 }
 
-// Stage 2 Showcase Trail: organic woodland path from central valley toward Drowned Valley Overlook
+// Stage 2 & 3 Trail Network: Verdant Woods -> Drowned Valley Overlook -> Waterfall Cave -> Bridge -> Flooded Settlement -> Panorama
 const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 24, z: -18, radius: 3.4 },
   { x: 52, z: -12, radius: 3.2 },
@@ -77,15 +81,30 @@ const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 104, z: -6, radius: 3.0 },
   { x: 124, z: -6, radius: 3.4 },
   { x: 132, z: -6, radius: 4.5 },
+  { x: 146, z: 20, radius: 3.2 },
+  { x: 162, z: 27, radius: 3.4 },
+  { x: 178, z: 42, radius: 3.2 },
+  { x: 192, z: 60, radius: 3.2 },
+  { x: 205, z: 78, radius: 4.5 },
+  { x: 226, z: 48, radius: 3.0 },
+  { x: 242, z: 22, radius: 4.0 },
 ]
 
-// Stage 2 Showcase Waterfall Tributary: flows west from plunge pool into main stream
+// Stage 2 & 3 Waterfall Tributary & Drowned Valley Outlet
 const SHOWCASE_TRIBUTARY_3D: { x: number; z: number; halfWidth: number }[] = [
   { x: 154, z: 10, halfWidth: 5.5 },
   { x: 136, z: 16, halfWidth: 4.2 },
   { x: 112, z: 22, halfWidth: 3.8 },
   { x: 84, z: 20, halfWidth: 3.6 },
   { x: 54, z: 8, halfWidth: 3.6 },
+]
+
+const DROWNED_OUTLET_3D: { x: number; z: number; halfWidth: number }[] = [
+  { x: 156, z: 14, halfWidth: 4.6 },
+  { x: 178, z: 42, halfWidth: 5.2 },
+  { x: 198, z: 68, halfWidth: 7.5 },
+  { x: 215, z: 98, halfWidth: 9.0 },
+  { x: 235, z: 145, halfWidth: 7.0 },
 ]
 
 export function getStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
@@ -128,6 +147,15 @@ export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth
   for (let i = 0; i < SHOWCASE_TRIBUTARY_3D.length - 1; i++) {
     const a = SHOWCASE_TRIBUTARY_3D[i]
     const b = SHOWCASE_TRIBUTARY_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
+  for (let i = 0; i < DROWNED_OUTLET_3D.length - 1; i++) {
+    const a = DROWNED_OUTLET_3D[i]
+    const b = DROWNED_OUTLET_3D[i + 1]
     const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
     if (res.distSq < bestDistSq) {
       bestDistSq = res.distSq
@@ -195,11 +223,21 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: RESERVOIR_POS_3D, flatHeight: 0.9, innerR: 13, outerR: 28 },
     { pos: HIDDEN_CAVE_POS_3D, flatHeight: 1.5, innerR: 6, outerR: 14 },
     { pos: DROWNED_OVERLOOK_POS_3D, flatHeight: 3.8, innerR: 9.0, outerR: 28 },
+    { pos: WATERFALL_CAVE_POS_3D, flatHeight: 1.4, innerR: 6.5, outerR: 15 },
+    { pos: DROWNED_BRIDGE_POS_3D, flatHeight: 0.9, innerR: 6.0, outerR: 16 },
+    { pos: FLOODED_SETTLEMENT_POS_3D, flatHeight: 0.4, innerR: 14.0, outerR: 32 },
+    { pos: DROWNED_PANORAMA_POS_3D, flatHeight: 6.8, innerR: 8.5, outerR: 24 },
   ]
 
-  // Eastern Waterfall Cliff Wall (x > 154 near z = 10) rising dramatically behind cascade
-  const distWaterfallCliff = Math.hypot((x - 166) * 0.85, (z - 10) * 0.55)
-  h += (1 - smoothstep(6, 22, distWaterfallCliff)) * 11.5
+  // Cloudspire Ridge northern foothills (z < -180)
+  if (z < -180) {
+    h += smoothstep(-180, -265, z) * 14.0
+  }
+
+  // Eastern Waterfall Cliff Wall (steep rock wall behind x = 160 near z = 10, leaving clean plunge face)
+  const cliffX = Math.max(0, x - 160)
+  const cliffZMask = 1 - smoothstep(10, 26, Math.abs(z - 10))
+  h += smoothstep(0, 10, cliffX) * cliffZMask * 13.5
 
   for (const zone of levelZones) {
     const d = Math.hypot(x - zone.pos.x, z - zone.pos.z)
@@ -208,6 +246,12 @@ function getBaseLandHeight3D(x: number, z: number): number {
       h = h * (1 - w) + zone.flatHeight * w
     }
   }
+  // Carve Flooded Settlement Lagoon bowl around (205, 78)
+  const dFlooded = Math.hypot(x - FLOODED_SETTLEMENT_POS_3D.x, z - FLOODED_SETTLEMENT_POS_3D.z)
+  if (dFlooded < 24.0) {
+    h -= (1 - smoothstep(12.0, 24.0, dFlooded)) * 1.15
+  }
+
   return h
 }
 
@@ -236,6 +280,12 @@ export function getTerrainHeight3D(x: number, z: number): number {
   const dPool = Math.hypot(x - WATERFALL_BASIN_POS_3D.x, z - WATERFALL_BASIN_POS_3D.z)
   if (dPool < 14.5) {
     h -= (1 - smoothstep(5.5, 14.5, dPool)) * 2.85
+  }
+
+  // Carve Flooded Settlement Lagoon bowl around (205, 78)
+  const dFlooded = Math.hypot(x - FLOODED_SETTLEMENT_POS_3D.x, z - FLOODED_SETTLEMENT_POS_3D.z)
+  if (dFlooded < 24.0) {
+    h -= (1 - smoothstep(12.0, 24.0, dFlooded)) * 1.15
   }
 
   return h
@@ -320,6 +370,10 @@ export function isNearKeyFeature3D(x: number, z: number, extraPadding = 1.2): bo
   if (Math.hypot(x - HIDDEN_CAVE_POS_3D.x, z - HIDDEN_CAVE_POS_3D.z) < 7.5 + extraPadding) return true
   if (Math.hypot(x - DROWNED_OVERLOOK_POS_3D.x, z - DROWNED_OVERLOOK_POS_3D.z) < 8.5 + extraPadding) return true
   if (Math.hypot(x - WATERFALL_BASIN_POS_3D.x, z - WATERFALL_BASIN_POS_3D.z) < 12.0 + extraPadding) return true
+  if (Math.hypot(x - WATERFALL_CAVE_POS_3D.x, z - WATERFALL_CAVE_POS_3D.z) < 7.5 + extraPadding) return true
+  if (Math.hypot(x - DROWNED_BRIDGE_POS_3D.x, z - DROWNED_BRIDGE_POS_3D.z) < 7.0 + extraPadding) return true
+  if (Math.hypot(x - FLOODED_SETTLEMENT_POS_3D.x, z - FLOODED_SETTLEMENT_POS_3D.z) < 16.0 + extraPadding) return true
+  if (Math.hypot(x - DROWNED_PANORAMA_POS_3D.x, z - DROWNED_PANORAMA_POS_3D.z) < 8.5 + extraPadding) return true
   const path = getPathInfo3D(x, z)
   if (path.dist < path.radius * 0.95 + extraPadding) return true
   const stream = getStreamInfo3D(x, z)

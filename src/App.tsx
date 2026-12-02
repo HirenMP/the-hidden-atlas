@@ -13,7 +13,7 @@ import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
 
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
-import { loadGame, saveGame } from './game/save/saveManager'
+import { loadGame, saveGame, type WorldExpansionSaveData } from './game/save/saveManager'
 import {
   acceptQuest,
   completeQuest,
@@ -135,6 +135,71 @@ function App() {
     setStoryState((prev) => markCinematicViewed(prev, cinematicId))
   }, [])
 
+  const [worldExpansion, setWorldExpansion] = useState<WorldExpansionSaveData>(() => ({
+    currentRegionId: initialSave?.worldExpansion?.currentRegionId ?? 'verdant_woods',
+    discoveredRegions: initialSave?.worldExpansion?.discoveredRegions ?? ['verdant_woods'],
+    discoveredViewpoints: initialSave?.worldExpansion?.discoveredViewpoints ?? [],
+    customWaypoints: initialSave?.worldExpansion?.customWaypoints ?? [],
+    exploredChunks: initialSave?.worldExpansion?.exploredChunks ?? [],
+  }))
+
+  const handleExploreFogCells = useCallback((cells: string[]) => {
+    if (cells.length === 0) return
+    setWorldExpansion((prev) => {
+      const existing = new Set(prev.exploredChunks)
+      let added = false
+      for (const c of cells) {
+        if (!existing.has(c)) {
+          existing.add(c)
+          added = true
+        }
+      }
+      if (!added) return prev
+      return { ...prev, exploredChunks: Array.from(existing) }
+    })
+  }, [])
+
+  const handleDiscoverRegion = useCallback((regionId: string) => {
+    setWorldExpansion((prev) => {
+      const hasRegion = prev.discoveredRegions.includes(regionId)
+      if (prev.currentRegionId === regionId && hasRegion) return prev
+      return {
+        ...prev,
+        currentRegionId: regionId,
+        discoveredRegions: hasRegion
+          ? prev.discoveredRegions
+          : [...prev.discoveredRegions, regionId],
+      }
+    })
+  }, [])
+
+  const handleDiscoverViewpoint = useCallback((viewpointId: string) => {
+    setWorldExpansion((prev) => {
+      if (prev.discoveredViewpoints.includes(viewpointId)) return prev
+      return {
+        ...prev,
+        discoveredViewpoints: [...prev.discoveredViewpoints, viewpointId],
+      }
+    })
+  }, [])
+
+  const handleAddWaypoint = useCallback(
+    (wp: { id: string; label: string; x3d: number; z3d: number }) => {
+      setWorldExpansion((prev) => ({
+        ...prev,
+        customWaypoints: [...prev.customWaypoints, wp],
+      }))
+    },
+    []
+  )
+
+  const handleRemoveWaypoint = useCallback((id: string) => {
+    setWorldExpansion((prev) => ({
+      ...prev,
+      customWaypoints: prev.customWaypoints.filter((w) => w.id !== id),
+    }))
+  }, [])
+
   const [completionToast, setCompletionToast] = useState<{
     title: string
     xp: number
@@ -174,8 +239,9 @@ function App() {
       discoveredSiteIds,
       unlockedLocationIds: locationsList.filter((l) => l.unlocked).map((l) => l.id),
       story: storyState,
+      worldExpansion,
     })
-  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState])
+  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState, worldExpansion])
 
   // Select the level matching the selected location
   const currentPuzzle =
@@ -380,6 +446,7 @@ function App() {
             quests={quests}
             activeQuestId={activeQuestId}
             storyState={storyState}
+            worldExpansion={worldExpansion}
             activeCinematicId={activeForestCinematic}
             isActive={screen === 'world'}
             onUpdatePlayerState={setPlayerState}
@@ -387,6 +454,11 @@ function App() {
             onDiscoverQuest={handleDiscoverQuest}
             onSelectActiveQuest={handleSelectActiveQuest}
             onTriggerStoryEvent={handleTriggerStoryEvent}
+            onExploreFogCells={handleExploreFogCells}
+            onDiscoverRegion={handleDiscoverRegion}
+            onDiscoverViewpoint={handleDiscoverViewpoint}
+            onAddWaypoint={handleAddWaypoint}
+            onRemoveWaypoint={handleRemoveWaypoint}
             onStartCinematic={setActiveForestCinematic}
             onCompleteCinematic={(cid) => {
               handleMarkCinematicViewed(cid)

@@ -9,7 +9,8 @@
 - **Deterministic Seed:** `133742` + per-chunk coordinate hash ensures identical tree/rock/undergrowth placement across reloads and sessions without storing per-prop state.
 - **Active Streaming Radius:**
   - Visual tree/prop chunks render within `drawDistance + CHUNK_SIZE_3D * 0.75`.
-  - **Rapier Physics Collider Streaming:** Trunk `CylinderCollider` and boulder `BallCollider` nodes are mounted **only** for chunks within `105m` of the explorer (`~4–9` chunks), cutting idle physics broadphase overhead across the expanded map.
+  - **Rapier Physics Collider Streaming:** Trunk `CylinderCollider` and boulder `BallCollider` nodes are mounted **only** for chunks within `145m` of the explorer (`~4–9` chunks across 36 deterministic 120m chunks) with **25m hysteresis** (`enter <= 145m`, `keep <= 170m`), preventing collider thrashing at chunk boundaries while cutting idle physics broadphase overhead across the `570m × 570m` map.
+- **Region-Weighted Procedural Distribution:** `WorldChunkManager.ts` queries `getRegionAt3D(x, z).treeWeights` so tree species composition (oak, broadleaf, pine, fir) shifts naturally across biomes while maintaining `>= 1.45m` minimum capsule clearance between all solid trees and boulders.
 
 ---
 

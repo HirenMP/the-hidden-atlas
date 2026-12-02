@@ -124,6 +124,42 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     symbol: '≈',
     chapterId: 'chapter_1',
   },
+  {
+    id: 'codex_emerald_cascade',
+    category: 'discovery',
+    title: 'The Emerald Cascade Waterfall',
+    location: 'The Drowned Valley · Eastern Gorge',
+    description:
+      'A 13-meter waterfall plunging over mossy basalt cliffs into a turquoise plunge pool feeding the eastern basin.',
+    historicalSignificance:
+      'Aqualith surveyors carved an overlook parapet directly facing the falls to monitor seasonal snowmelt surges.',
+    symbol: '🌊',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_waterfall_cave',
+    category: 'discovery',
+    title: 'Grotto Behind the Cascade',
+    location: 'The Drowned Valley · Waterfall Cave',
+    description:
+      'A lantern-lit natural cavern tucked beside the plunge pool, housing a dormant Aqualith survey crystal.',
+    historicalSignificance:
+      'Indicates explorers or Aqualith caretakers used sheltered grottos as dry archives near high-moisture sluices.',
+    symbol: '🕯',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_flooded_settlement',
+    category: 'discovery',
+    title: 'The Flooded Aqualith Settlement',
+    location: 'The Drowned Valley · Southern Lagoon',
+    description:
+      'Submerged stone plazas, weathered arches, and broken courtyard walls reclaimed by the expanding valley lagoon.',
+    historicalSignificance:
+      'When the downstream sluices locked during the Great Silence, rising basin waters gradually inundated this outer settlement.',
+    symbol: '🏛',
+    chapterId: 'chapter_2',
+  },
 
   // Inscriptions
   {

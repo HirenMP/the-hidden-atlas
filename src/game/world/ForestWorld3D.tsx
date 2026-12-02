@@ -2,13 +2,23 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
-import { FOREST_REGIONS, type ForestRegion } from '../forestData'
+import { type ForestRegion } from '../forestData'
+import {
+  FOG_CELL_SIZE_3D,
+  getFogCellKey3D,
+  getRegionAt3D,
+  type WorldRegionConfig,
+} from './worldRegions.ts'
 import { CAMP_SITE, DISCOVERY_SITES_PHASE1 } from '../engine/forestMap'
 import { initializeLoaders } from '../engine/AssetManager.ts'
 import {
   DROWNED_OVERLOOK_POS_3D,
+  DROWNED_PANORAMA_POS_3D,
+  FLOODED_SETTLEMENT_POS_3D,
+  WATERFALL_CAVE_POS_3D,
   getTerrainHeight3D,
   to2DCoords,
+  to3DCoords,
 } from '../engine/WorldCoords.ts'
 import {
   getAudioMuted,
@@ -55,16 +65,68 @@ import AncientRuins from './AncientRuins.tsx'
 import ForestAtmosphere from './ForestAtmosphere.tsx'
 import WorldHUD from '../../components/world/WorldHUD'
 import MiniMap from '../../components/world/MiniMap'
+import InteractiveWorldMap from '../../components/world/InteractiveWorldMap'
 import SettingsModal from '../../components/world/SettingsModal'
 import MissionDossierDrawer from '../../components/world/MissionDossierDrawer'
 import QuestJournal from '../../components/quest/QuestJournal'
+import type { WorldExpansionSaveData } from '../save/saveManager'
 import '../../components/world/ForestWorld.css'
+
+interface WorldViewpointDef {
+  id: string
+  cinematicId: CinematicId
+  title: string
+  prompt: string
+  pos: { x: number; z: number }
+  radius: number
+  codexId?: string
+}
+
+const WORLD_VIEWPOINTS: WorldViewpointDef[] = [
+  {
+    id: 'viewpoint_drowned_overlook',
+    cinematicId: 'viewpoint_drowned_overlook',
+    title: 'DROWNED VALLEY OVERLOOK',
+    prompt: 'Press [E] or click to survey the Emerald Cascade Waterfall',
+    pos: DROWNED_OVERLOOK_POS_3D,
+    radius: 10.5,
+    codexId: 'codex_emerald_cascade',
+  },
+  {
+    id: 'viewpoint_waterfall_cave',
+    cinematicId: 'viewpoint_waterfall_cave',
+    title: 'HIDDEN WATERFALL CAVE',
+    prompt: 'Press [E] or click to inspect the Aqualith Hydro-Shrine',
+    pos: WATERFALL_CAVE_POS_3D,
+    radius: 9.5,
+    codexId: 'codex_waterfall_cave',
+  },
+  {
+    id: 'viewpoint_flooded_settlement',
+    cinematicId: 'viewpoint_flooded_settlement',
+    title: 'FLOODED AQUALITH SETTLEMENT',
+    prompt: 'Press [E] or click to survey the Sunken Causeways',
+    pos: FLOODED_SETTLEMENT_POS_3D,
+    radius: 14,
+    codexId: 'codex_flooded_settlement',
+  },
+  {
+    id: 'viewpoint_drowned_panorama',
+    cinematicId: 'viewpoint_drowned_panorama',
+    title: 'DROWNED VALLEY PANORAMA',
+    prompt: 'Press [E] or click to gaze across the Drowned Valley',
+    pos: DROWNED_PANORAMA_POS_3D,
+    radius: 11,
+    codexId: 'codex_emerald_cascade',
+  },
+]
 
 export interface ForestWorld3DProps {
   playerState: PlayerExplorerState
   quests: Quest[]
   activeQuestId: string | null
   storyState?: StoryProgressState
+  worldExpansion?: WorldExpansionSaveData
   activeCinematicId?: CinematicId | null
   isActive?: boolean
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
@@ -75,6 +137,11 @@ export interface ForestWorld3DProps {
     eventId: StoryEventId,
     payload?: { inscriptionId?: string; codexId?: string; memoryId?: string }
   ) => void
+  onExploreFogCells?: (cells: string[]) => void
+  onDiscoverRegion?: (regionId: string) => void
+  onDiscoverViewpoint?: (viewpointId: string) => void
+  onAddWaypoint?: (wp: { id: string; label: string; x3d: number; z3d: number }) => void
+  onRemoveWaypoint?: (id: string) => void
   onStartCinematic?: (id: CinematicId) => void
   onCompleteCinematic?: (id: CinematicId) => void
   onExitToMenu: () => void
@@ -141,6 +208,7 @@ export default function ForestWorld3D({
   quests,
   activeQuestId,
   storyState,
+  worldExpansion,
   activeCinematicId = null,
   isActive = true,
   onUpdatePlayerState,
@@ -148,17 +216,29 @@ export default function ForestWorld3D({
   onDiscoverQuest,
   onSelectActiveQuest,
   onTriggerStoryEvent,
+  onExploreFogCells,
+  onDiscoverRegion,
+  onDiscoverViewpoint,
+  onAddWaypoint,
+  onRemoveWaypoint,
   onStartCinematic,
   onCompleteCinematic,
   onExitToMenu,
   onOpenMap,
   onSwitchTo2D,
 }: ForestWorld3DProps) {
+  void onOpenMap
   const [cinematicPaused, setCinematicPaused] = useState(false)
   const [cinematicUIState, setCinematicUIState] = useState<CinematicUIState | null>(null)
   const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
-  const [nearViewpoint, setNearViewpoint] = useState(false)
-  const nearViewpointRef = useRef(false)
+  const [nearViewpointDef, setNearViewpointDef] = useState<WorldViewpointDef | null>(null)
+  const nearViewpointRef = useRef<WorldViewpointDef | null>(null)
+  const [isWorldMapOpen, setIsWorldMapOpen] = useState(false)
+  const exploredCellsRef = useRef<Set<string>>(new Set(worldExpansion?.exploredChunks ?? []))
+  const discoveredViewpointsRef = useRef<Set<string>>(
+    new Set(worldExpansion?.discoveredViewpoints ?? [])
+  )
+  const lastRegionIdRef = useRef<string>(worldExpansion?.currentRegionId ?? 'verdant_woods')
   const audioPrefs = getAudioPreferences()
   const activeSequence = activeCinematicId ? CINEMATIC_SEQUENCES[activeCinematicId] : null
   const isCinematicActive = Boolean(isActive && activeSequence)
@@ -212,7 +292,13 @@ export default function ForestWorld3D({
       playerState.y ?? CAMP_SITE.y
     )}] · 3D Valley`
   )
-  const [currentRegion, setCurrentRegion] = useState<ForestRegion | null>(FOREST_REGIONS[0])
+  const [currentRegion, setCurrentRegion] = useState<ForestRegion | WorldRegionConfig | null>(() => {
+    const start3D = to3DCoords(playerState.x ?? CAMP_SITE.x, playerState.y ?? CAMP_SITE.y)
+    return getRegionAt3D(start3D.x, start3D.z)
+  })
+  const [playerPos3D, setPlayerPos3D] = useState<{ x: number; z: number }>(() =>
+    to3DCoords(playerState.x ?? CAMP_SITE.x, playerState.y ?? CAMP_SITE.y)
+  )
   const [nearestSiteInfo, setNearestSiteInfo] = useState<{
     name: string
     distMeters: number
@@ -361,34 +447,43 @@ export default function ForestWorld3D({
           saveGraphicsPreferences(next)
           return next
         })
-      } else if (e.code === 'KeyR' && !e.repeat && !isSettingsOpen && !isJournalOpen && !activeDossierSite) {
+      } else if (e.code === 'KeyR' && !e.repeat && !isSettingsOpen && !isJournalOpen && !isWorldMapOpen && !activeDossierSite) {
         setIsRaining((prev) => {
           const next = !prev
           if (next) playMonsoonThunder()
           return next
         })
-      } else if (e.code === 'KeyJ' && !e.repeat && !isSettingsOpen && !activeDossierSite) {
+      } else if (e.code === 'KeyJ' && !e.repeat && !isSettingsOpen && !isWorldMapOpen && !activeDossierSite) {
         setIsJournalOpen((prev) => !prev)
       } else if (e.code === 'KeyM' && !e.repeat && !isSettingsOpen && !isJournalOpen && !activeDossierSite) {
         syncPositionToAppState()
-        onOpenMap()
+        setIsWorldMapOpen((prev) => !prev)
       } else if (e.key === 'Escape') {
         if (activeDossierSite) setActiveDossierSite(null)
+        else if (isWorldMapOpen) setIsWorldMapOpen(false)
         else if (isSettingsOpen) setIsSettingsOpen(false)
         else if (isJournalOpen) setIsJournalOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isActive, isSettingsOpen, isJournalOpen, activeDossierSite, onOpenMap, syncPositionToAppState])
+  }, [isActive, isSettingsOpen, isJournalOpen, isWorldMapOpen, activeDossierSite, syncPositionToAppState])
 
   const handleInspect = useCallback(() => {
     if (nearbySiteRef.current && canInteractRef.current) {
       setActiveDossierSite(nearbySiteRef.current)
     } else if (nearViewpointRef.current) {
-      onStartCinematic?.('viewpoint_drowned_overlook')
+      const vp = nearViewpointRef.current
+      if (!discoveredViewpointsRef.current.has(vp.id)) {
+        discoveredViewpointsRef.current.add(vp.id)
+        onDiscoverViewpoint?.(vp.id)
+      }
+      if (vp.codexId) {
+        onTriggerStoryEvent?.('ancient_site_discovered', { codexId: vp.codexId })
+      }
+      onStartCinematic?.(vp.cinematicId)
     }
-  }, [onStartCinematic])
+  }, [onStartCinematic, onDiscoverViewpoint, onTriggerStoryEvent])
 
   const handleVirtualKeyDown = useCallback((code: string) => {
     virtualKeysRef.current[code] = true
@@ -417,17 +512,32 @@ export default function ForestWorld3D({
       setStamina(Math.round(tick.stamina))
       setCoordinates(`Grid [${Math.round(pos2D.x)}, ${Math.round(pos2D.y)}] · 3D Valley`)
       setMiniMapState({ pos2D, facingYaw: tick.facingYaw })
+      setPlayerPos3D({ x: tick.x3d, z: tick.z3d })
 
-      // Region banner update
-      const region =
-        FOREST_REGIONS.find(
-          (r) =>
-            pos2D.x >= r.rect.x &&
-            pos2D.x <= r.rect.x + r.rect.w &&
-            pos2D.y >= r.rect.y &&
-            pos2D.y <= r.rect.y + r.rect.h
-        ) ?? FOREST_REGIONS[0]
+      // 6-Region open-world banner & discovery tracking
+      const region = getRegionAt3D(tick.x3d, tick.z3d)
       setCurrentRegion((prev) => (prev?.id === region.id ? prev : region))
+      if (region.id !== lastRegionIdRef.current) {
+        lastRegionIdRef.current = region.id
+        onDiscoverRegion?.(region.id)
+      }
+
+      // Fog-of-War 30m cell reveal within 45m radius
+      const newlyExplored: string[] = []
+      for (let dx = -FOG_CELL_SIZE_3D; dx <= FOG_CELL_SIZE_3D; dx += FOG_CELL_SIZE_3D) {
+        for (let dz = -FOG_CELL_SIZE_3D; dz <= FOG_CELL_SIZE_3D; dz += FOG_CELL_SIZE_3D) {
+          const cx = tick.x3d + dx
+          const cz = tick.z3d + dz
+          const key = getFogCellKey3D(cx, cz)
+          if (!exploredCellsRef.current.has(key)) {
+            exploredCellsRef.current.add(key)
+            newlyExplored.push(key)
+          }
+        }
+      }
+      if (newlyExplored.length > 0) {
+        onExploreFogCells?.(newlyExplored)
+      }
 
       // Discovery & Ruin interaction checks
       let foundNearby: ForestSite | null = null
@@ -512,25 +622,37 @@ export default function ForestWorld3D({
         setQuestDistance(null)
       }
 
-      // Stage 2 Showcase Viewpoint proximity check
-      const vpDist = Math.hypot(
-        tick.x3d - DROWNED_OVERLOOK_POS_3D.x,
-        tick.z3d - DROWNED_OVERLOOK_POS_3D.z
-      )
-      const isAtVp = vpDist < 10.5
-      if (isAtVp !== nearViewpointRef.current) {
-        nearViewpointRef.current = isAtVp
-        setNearViewpoint(isAtVp)
+      // Drowned Valley & World Viewpoint proximity check
+      let foundVp: WorldViewpointDef | null = null
+      for (const vp of WORLD_VIEWPOINTS) {
+        if (Math.hypot(tick.x3d - vp.pos.x, tick.z3d - vp.pos.z) < vp.radius) {
+          foundVp = vp
+          break
+        }
+      }
+      if ((foundVp?.id ?? null) !== (nearViewpointRef.current?.id ?? null)) {
+        nearViewpointRef.current = foundVp
+        setNearViewpointDef(foundVp)
+        if (foundVp) {
+          if (!discoveredViewpointsRef.current.has(foundVp.id)) {
+            discoveredViewpointsRef.current.add(foundVp.id)
+            onDiscoverViewpoint?.(foundVp.id)
+          }
+          if (foundVp.codexId) {
+            onTriggerStoryEvent?.('ancient_site_discovered', { codexId: foundVp.codexId })
+          }
+        }
       }
     },
-    [showDialogue, onTriggerStoryEvent]
+    [showDialogue, onTriggerStoryEvent, onDiscoverRegion, onExploreFogCells, onDiscoverViewpoint]
   )
 
   const handleRecoverPosition = useCallback(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
   }, [])
 
-  const modalLocked = !isActive || isSettingsOpen || isJournalOpen || Boolean(activeDossierSite)
+  const modalLocked =
+    !isActive || isSettingsOpen || isJournalOpen || isWorldMapOpen || Boolean(activeDossierSite)
 
   return (
     <div className="forest-world-container forest-3d-container">
@@ -688,7 +810,7 @@ export default function ForestWorld3D({
         }}
         onOpenMap={() => {
           syncPositionToAppState()
-          onOpenMap()
+          setIsWorldMapOpen(true)
         }}
         onOpenJournal={() => setIsJournalOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -707,15 +829,35 @@ export default function ForestWorld3D({
       {!isCinematicActive && (
       <MiniMap
         playerPos2D={miniMapState.pos2D}
+        playerPos3D={playerPos3D}
         facingYaw={miniMapState.facingYaw}
         sites={sites}
         activeQuestSiteId={activeQuest?.siteId ?? null}
+        exploredCells={worldExpansion?.exploredChunks}
+        customWaypoints={worldExpansion?.customWaypoints}
+        regionLabel={currentRegion?.name}
         onOpenFullMap={() => {
           syncPositionToAppState()
-          onOpenMap()
+          setIsWorldMapOpen(true)
         }}
       />
       )}
+
+      {/* INTERACTIVE ARCHAEOLOGICAL FIELD CHART & FOG-OF-WAR WORLD MAP [M] */}
+      <InteractiveWorldMap
+        isOpen={isWorldMapOpen}
+        playerPos3D={playerPos3D}
+        facingYaw={miniMapState.facingYaw}
+        sites={sites}
+        activeQuestSiteId={activeQuest?.siteId ?? null}
+        exploredCells={worldExpansion?.exploredChunks ?? []}
+        discoveredRegions={worldExpansion?.discoveredRegions ?? ['verdant_woods']}
+        discoveredViewpoints={worldExpansion?.discoveredViewpoints ?? []}
+        customWaypoints={worldExpansion?.customWaypoints ?? []}
+        onAddWaypoint={(wp) => onAddWaypoint?.(wp)}
+        onRemoveWaypoint={(id) => onRemoveWaypoint?.(id)}
+        onClose={() => setIsWorldMapOpen(false)}
+      />
 
       {/* GRAPHICS QUALITY & BRIGHTNESS SETTINGS MODAL [G] */}
       <SettingsModal
@@ -775,14 +917,14 @@ export default function ForestWorld3D({
       />
 
       {/* CONTEXTUAL EXPLORER DIALOGUE & VIEWPOINT PROMPT */}
-      {!isCinematicActive && nearViewpoint && !nearbySite && (
+      {!isCinematicActive && nearViewpointDef && !nearbySite && (
         <aside
           className="contextual-dialogue-toast"
           role="status"
-          onClick={() => onStartCinematic?.('viewpoint_drowned_overlook')}
+          onClick={handleInspect}
         >
-          <span className="dialogue-speaker">PANORAMIC VIEWPOINT // DROWNED VALLEY OVERLOOK</span>
-          <p className="dialogue-line">Press [E] or click to survey the Emerald Cascade Waterfall</p>
+          <span className="dialogue-speaker">PANORAMIC VIEWPOINT // {nearViewpointDef.title}</span>
+          <p className="dialogue-line">{nearViewpointDef.prompt}</p>
         </aside>
       )}
       {!isCinematicActive && (

@@ -6,13 +6,29 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
 } from '../../game/engine/forestMap'
+import {
+  DROWNED_OVERLOOK_POS_3D,
+  FLOODED_SETTLEMENT_POS_3D,
+  TERRAIN_SIZE_3D,
+  to3DCoords,
+  WATERFALL_BASIN_POS_3D,
+} from '../../game/engine/WorldCoords'
+import {
+  FOG_CELL_SIZE_3D,
+  getFogCellKey3D,
+  type CustomWaypoint,
+} from '../../game/world/worldRegions'
 import type { ForestSite } from '../../types/game'
 
 interface MiniMapProps {
   playerPos2D: { x: number; y: number }
+  playerPos3D?: { x: number; z: number }
   facingYaw: number
   sites: ForestSite[]
   activeQuestSiteId: string | null
+  exploredCells?: string[]
+  customWaypoints?: CustomWaypoint[]
+  regionLabel?: string
   onOpenFullMap?: () => void
 }
 
@@ -20,9 +36,13 @@ const CANVAS_SIZE = 152
 
 export default function MiniMap({
   playerPos2D,
+  playerPos3D,
   facingYaw,
   sites,
   activeQuestSiteId,
+  exploredCells,
+  customWaypoints = [],
+  regionLabel,
   onOpenFullMap,
 }: MiniMapProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -37,8 +57,12 @@ export default function MiniMap({
 
     const w = CANVAS_SIZE
     const h = CANVAS_SIZE
-    const scaleX = w / MAP_WIDTH
-    const scaleY = h / MAP_HEIGHT
+    const use3D = Boolean(playerPos3D || exploredCells)
+    const halfWorld = TERRAIN_SIZE_3D / 2
+    const toCanvasX = (x3d: number, x2d?: number) =>
+      use3D ? ((x3d + halfWorld) / TERRAIN_SIZE_3D) * w : (x2d ?? 0) * (w / MAP_WIDTH)
+    const toCanvasY = (z3d: number, y2d?: number) =>
+      use3D ? ((z3d + halfWorld) / TERRAIN_SIZE_3D) * h : (y2d ?? 0) * (h / MAP_HEIGHT)
 
     ctx.clearRect(0, 0, w, h)
 
@@ -65,37 +89,58 @@ export default function MiniMap({
     // Forest trails
     ctx.fillStyle = 'rgba(139, 114, 82, 0.45)'
     for (const pt of FOREST_PATHS) {
+      const p3 = to3DCoords(pt.x, pt.y)
+      const rad = use3D ? Math.max(1.5, pt.r * 0.14 * (w / TERRAIN_SIZE_3D)) : Math.max(2.2, pt.r * (w / MAP_WIDTH))
       ctx.beginPath()
-      ctx.arc(pt.x * scaleX, pt.y * scaleY, Math.max(2.2, pt.r * scaleX), 0, Math.PI * 2)
+      ctx.arc(toCanvasX(p3.x, pt.x), toCanvasY(p3.z, pt.y), rad, 0, Math.PI * 2)
       ctx.fill()
     }
 
     // Forest stream
     if (FOREST_STREAM.length >= 2) {
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'
-      ctx.lineWidth = 3.2
+      ctx.lineWidth = use3D ? 2.4 : 3.2
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
+      const s0 = to3DCoords(FOREST_STREAM[0].x, FOREST_STREAM[0].y)
       ctx.beginPath()
-      ctx.moveTo(FOREST_STREAM[0].x * scaleX, FOREST_STREAM[0].y * scaleY)
+      ctx.moveTo(toCanvasX(s0.x, FOREST_STREAM[0].x), toCanvasY(s0.z, FOREST_STREAM[0].y))
       for (let i = 1; i < FOREST_STREAM.length; i++) {
-        ctx.lineTo(FOREST_STREAM[i].x * scaleX, FOREST_STREAM[i].y * scaleY)
+        const si = to3DCoords(FOREST_STREAM[i].x, FOREST_STREAM[i].y)
+        ctx.lineTo(toCanvasX(si.x, FOREST_STREAM[i].x), toCanvasY(si.z, FOREST_STREAM[i].y))
       }
       ctx.stroke()
     }
 
+    // Drowned Valley landmarks in 3D mode
+    if (use3D) {
+      const landmarks = [
+        { pos: WATERFALL_BASIN_POS_3D, color: '#38bdf8' },
+        { pos: DROWNED_OVERLOOK_POS_3D, color: '#a7f3d0' },
+        { pos: FLOODED_SETTLEMENT_POS_3D, color: '#fbbf24' },
+      ]
+      for (const lm of landmarks) {
+        ctx.fillStyle = lm.color
+        ctx.beginPath()
+        ctx.arc(toCanvasX(lm.pos.x), toCanvasY(lm.pos.z), 2.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
     // Explorer camp marker
-    const cx = CAMP_SITE.x * scaleX
-    const cy = CAMP_SITE.y * scaleY
+    const camp3 = to3DCoords(CAMP_SITE.x, CAMP_SITE.y)
+    const cx = toCanvasX(camp3.x, CAMP_SITE.x)
+    const cy = toCanvasY(camp3.z, CAMP_SITE.y)
     ctx.fillStyle = '#fb923c'
     ctx.beginPath()
-    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
+    ctx.arc(cx, cy, 3.0, 0, Math.PI * 2)
     ctx.fill()
 
     // Discovery sites
     for (const site of sites) {
-      const sx = site.worldPosition.x * scaleX
-      const sy = site.worldPosition.y * scaleY
+      const s3 = to3DCoords(site.worldPosition.x, site.worldPosition.y)
+      const sx = toCanvasX(s3.x, site.worldPosition.x)
+      const sy = toCanvasY(s3.z, site.worldPosition.y)
       const isRestored = site.status === 'restored'
       const isQuestTarget = site.id === activeQuestSiteId
 
@@ -103,19 +148,51 @@ export default function MiniMap({
         ctx.strokeStyle = '#fbbf24'
         ctx.lineWidth = 1.6
         ctx.beginPath()
-        ctx.arc(sx, sy, 6.2, 0, Math.PI * 2)
+        ctx.arc(sx, sy, 5.8, 0, Math.PI * 2)
         ctx.stroke()
       }
 
       ctx.fillStyle = isRestored ? '#34d399' : '#22d3ee'
       ctx.beginPath()
-      ctx.arc(sx, sy, 3.8, 0, Math.PI * 2)
+      ctx.arc(sx, sy, 3.5, 0, Math.PI * 2)
       ctx.fill()
     }
 
+    // Fog-of-war shroud for unexplored 30m cells
+    if (use3D && exploredCells) {
+      const exploredSet = new Set(exploredCells)
+      const cellPx = (FOG_CELL_SIZE_3D / TERRAIN_SIZE_3D) * w
+      ctx.fillStyle = 'rgba(4, 10, 7, 0.72)'
+      for (let gx = -halfWorld; gx < halfWorld; gx += FOG_CELL_SIZE_3D) {
+        for (let gz = -halfWorld; gz < halfWorld; gz += FOG_CELL_SIZE_3D) {
+          const key = getFogCellKey3D(gx + FOG_CELL_SIZE_3D * 0.5, gz + FOG_CELL_SIZE_3D * 0.5)
+          if (!exploredSet.has(key)) {
+            ctx.fillRect(toCanvasX(gx), toCanvasY(gz), cellPx + 0.5, cellPx + 0.5)
+          }
+        }
+      }
+    }
+
+    // Custom player waypoints (drawn above fog so player can always navigate toward them)
+    for (const wp of customWaypoints) {
+      const wx = toCanvasX(wp.x3d)
+      const wy = toCanvasY(wp.z3d)
+      ctx.fillStyle = '#f472b6'
+      ctx.strokeStyle = '#fdf2f8'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(wx, wy - 4.5)
+      ctx.lineTo(wx + 3.5, wy + 2.5)
+      ctx.lineTo(wx - 3.5, wy + 2.5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+
     // Explorer live chevron (-sin(yaw) in X, -cos(yaw) in -Z which maps to -Y on 2D)
-    const px = playerPos2D.x * scaleX
-    const py = playerPos2D.y * scaleY
+    const p3 = playerPos3D ?? to3DCoords(playerPos2D.x, playerPos2D.y)
+    const px = toCanvasX(p3.x, playerPos2D.x)
+    const py = toCanvasY(p3.z, playerPos2D.y)
     const fx = -Math.sin(facingYaw)
     const fy = -Math.cos(facingYaw)
     const headingAngle = Math.atan2(fy, fx)
@@ -135,7 +212,7 @@ export default function MiniMap({
     ctx.fill()
     ctx.stroke()
     ctx.restore()
-  }, [collapsed, playerPos2D, facingYaw, sites, activeQuestSiteId])
+  }, [collapsed, playerPos2D, playerPos3D, facingYaw, sites, activeQuestSiteId, exploredCells, customWaypoints])
 
   return (
     <aside
@@ -143,7 +220,7 @@ export default function MiniMap({
       aria-label="Valley Mini-Map"
     >
       <div className="minimap-header">
-        <span className="minimap-title">🧭 VALLEY RADAR</span>
+        <span className="minimap-title">🧭 {regionLabel ? regionLabel.toUpperCase() : 'VALLEY RADAR'}</span>
         <div className="minimap-actions">
           {onOpenFullMap && !collapsed && (
             <button

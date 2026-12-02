@@ -377,8 +377,10 @@ const ForestVegetation = memo(function ForestVegetation({
     }
   }, [])
 
-  const [playerChunkKey, setPlayerChunkKey] = useState<string>('-1,-1')
-  const lastChunkRef = useRef(playerChunkKey)
+  const lastChunkRef = useRef<string>('-1,-1')
+  const [activeColliderKeys, setActiveColliderKeys] = useState<Set<string>>(() =>
+    getActiveChunkKeySet(0, 0, 145)
+  )
 
   useFrame(({ clock }) => {
     SHARED_WIND_UNIFORMS.uTime.value = clock.getElapsedTime()
@@ -388,24 +390,32 @@ const ForestVegetation = memo(function ForestVegetation({
     const curKey = getChunkKeyForPos(playerPosRef.current.x, playerPosRef.current.z)
     if (curKey !== lastChunkRef.current) {
       lastChunkRef.current = curKey
-      setPlayerChunkKey(curKey)
+      const [cxStr, czStr] = curKey.split(',')
+      const centerX = (Number(cxStr) + 0.5) * CHUNK_SIZE_3D
+      const centerZ = (Number(czStr) + 0.5) * CHUNK_SIZE_3D
+      const enterKeys = getActiveChunkKeySet(centerX, centerZ, 145)
+      const keepKeys = getActiveChunkKeySet(centerX, centerZ, 170)
+      setActiveColliderKeys((prev) => {
+        const next = new Set<string>(enterKeys)
+        for (const prevK of prev) {
+          if (keepKeys.has(prevK)) next.add(prevK)
+        }
+        return next
+      })
     }
   })
 
+  // Hysteresis collider streaming: enter at <= 145m, unload only when > 170m
   const streamedObstacles = useMemo(() => {
-    const [cxStr, czStr] = playerChunkKey.split(',')
-    const centerX = (Number(cxStr) + 0.5) * CHUNK_SIZE_3D
-    const centerZ = (Number(czStr) + 0.5) * CHUNK_SIZE_3D
-    const activeKeys = getActiveChunkKeySet(centerX, centerZ, 115)
     const trees: typeof worldData.allSolidTrees = []
     const rocks: typeof worldData.allSolidRocks = []
     for (const ch of worldData.chunks) {
-      if (!activeKeys.has(ch.key)) continue
+      if (!activeColliderKeys.has(ch.key)) continue
       trees.push(...ch.trees)
       rocks.push(...ch.rocks)
     }
     return { trees, rocks }
-  }, [worldData, playerChunkKey])
+  }, [worldData, activeColliderKeys])
 
   return (
     <group name="forest-vegetation-root">

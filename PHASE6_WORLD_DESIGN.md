@@ -34,3 +34,21 @@ Before expanding all six regions, Stage 2 establishes the visual and performance
 - **Trail:** Branches east from the river crossing toward `(x: +132, z: -6)` onto an elevated mossy cliff ledge (`y ≈ +8.5m`).
 - **Landmark:** Ruined Aqualith lookout colonnade + **Emerald Cascade Waterfall** (`x: +154, z: +10`) plunging 14m into a foaming turquoise plunge pool.
 - **Viewpoint:** Discoverable **Drowned Valley Overlook** (`viewpoint_drowned_overlook`) with optional panoramic cinematic camera reveal.
+
+---
+
+## 4. Stage 3 Open-World Map Expansion & The Drowned Valley
+
+- **Expanded Playable Footprint:** `TERRAIN_SIZE_3D = 600m` (`PLAYABLE_HALF_EXTENT_3D = 285m`, `570m × 570m` traversable basin, ~2.98× Phase 1–5 area) with `240 × 240` heightfield/terrain resolution (`2.5m` cell spacing).
+- **Six-Region World Architecture (`src/game/world/worldRegions.ts`):**
+  - **Completed in Stage 3:** `verdant_woods`, `shadow_thicket`, `forgotten_ruins`, and **The Drowned Valley** (`drowned_valley`).
+  - **Stage 4 Placeholders:** `abyssal_wilds` (southwest) and `cloudspire_ridge` (north, with Stage 3 foothills at `z < -180`).
+  - Organic sinusoidal boundary transitions via `getRegionAt3D(x, z)`.
+- **New Drowned Valley Landmarks & Codex:**
+  - **Emerald Cascade Waterfall & Plunge Pool** (`x: 152, z: 10`) with cliff-aligned curtain, mist particles, and shoreline boulders.
+  - **Hidden Waterfall Cave** (`x: 162, z: 27`, `viewpoint_waterfall_cave`, `codex_waterfall_cave`): Natural mossy rock grotto with Aqualith Hydro-Shrine.
+  - **Drowned Valley Stone Bridge** (`x: 178, z: 42`): Walkable stone crossing over the Drowned Valley outlet stream.
+  - **Flooded Aqualith Settlement** (`x: 205, z: 78`, `viewpoint_flooded_settlement`, `codex_flooded_settlement`): Submerged plaza, weathered archway, hydraulic basin, and archaeological stela surrounded by lagoon water.
+  - **Drowned Valley Panorama** (`x: 242, z: 22`, `viewpoint_drowned_panorama`).
+- **Interactive Archaeological Field Chart & Fog-of-War (`[M]`):**
+  - 30m × 30m Fog-of-War cells (`FOG_CELL_SIZE_3D = 30`) revealed within 45m of the explorer, synced to both `InteractiveWorldMap` and `MiniMap`, with pan/zoom, region selector, marker filters, custom waypoints, and `tideline_forest_save_v2` persistence.

@@ -1,8 +1,11 @@
 import {
   CAMP_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
+  DROWNED_PANORAMA_POS_3D,
+  FLOODED_SETTLEMENT_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_BASIN_POS_3D,
+  WATERFALL_CAVE_POS_3D,
 } from '../engine/WorldCoords.ts'
 import type { CinematicSequence } from './cinematicTypes.ts'
 import type { CinematicId } from '../story/storyTypes.ts'
@@ -401,6 +404,135 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
         title: 'Drowned Valley Overlook',
         subtitle: 'Emerald Cascade · Eastern Basin',
+      },
+    ],
+  },
+
+  viewpoint_waterfall_cave: {
+    id: 'viewpoint_waterfall_cave',
+    name: 'Viewpoint — Waterfall Cave Grotto',
+    durationSec: 5.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: WATERFALL_CAVE_POS_3D.x - 7, y: 4.2, z: WATERFALL_CAVE_POS_3D.z + 7 },
+        target: { x: WATERFALL_CAVE_POS_3D.x, y: 2.2, z: WATERFALL_CAVE_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: WATERFALL_CAVE_POS_3D.x - 4, y: 3.4, z: WATERFALL_CAVE_POS_3D.z + 5 },
+        target: { x: WATERFALL_CAVE_POS_3D.x, y: 2.0, z: WATERFALL_CAVE_POS_3D.z - 1 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_cave_1',
+        startSec: 0.5,
+        endSec: 4.9,
+        speaker: 'Explorer',
+        text: 'Someone left a lantern burning inside the grotto beside the falls... another Aqualith crystal rests within.',
+      },
+    ],
+    audioCues: [{ id: 'vp_cave_aud_1', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.5,
+        eyebrow: 'HIDDEN GROTTO DISCOVERED',
+        title: 'Waterfall Cave',
+        subtitle: 'The Drowned Valley',
+      },
+    ],
+  },
+
+  viewpoint_flooded_settlement: {
+    id: 'viewpoint_flooded_settlement',
+    name: 'Viewpoint — Flooded Aqualith Settlement',
+    durationSec: 6.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: FLOODED_SETTLEMENT_POS_3D.x - 14, y: 9.5, z: FLOODED_SETTLEMENT_POS_3D.z - 14 },
+        target: { x: FLOODED_SETTLEMENT_POS_3D.x, y: 1.5, z: FLOODED_SETTLEMENT_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.5,
+        position: { x: FLOODED_SETTLEMENT_POS_3D.x + 12, y: 7.5, z: FLOODED_SETTLEMENT_POS_3D.z + 12 },
+        target: { x: FLOODED_SETTLEMENT_POS_3D.x, y: 1.5, z: FLOODED_SETTLEMENT_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_flood_1',
+        startSec: 0.6,
+        endSec: 5.8,
+        speaker: 'Explorer',
+        text: 'An entire Aqualith courtyard half-submerged beneath the lagoon... when the sluices failed, the valley drowned.',
+      },
+    ],
+    audioCues: [{ id: 'vp_flood_aud_1', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.0,
+        eyebrow: 'ARCHAEOLOGICAL SITE DISCOVERED',
+        title: 'Flooded Aqualith Settlement',
+        subtitle: 'The Drowned Valley',
+      },
+    ],
+  },
+
+  viewpoint_drowned_panorama: {
+    id: 'viewpoint_drowned_panorama',
+    name: 'Viewpoint — Drowned Valley Panorama',
+    durationSec: 6.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: DROWNED_PANORAMA_POS_3D.x + 4, y: 12.0, z: DROWNED_PANORAMA_POS_3D.z },
+        target: { x: FLOODED_SETTLEMENT_POS_3D.x, y: 2.0, z: FLOODED_SETTLEMENT_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.5,
+        position: { x: DROWNED_PANORAMA_POS_3D.x - 4, y: 11.0, z: DROWNED_PANORAMA_POS_3D.z - 6 },
+        target: { x: WATERFALL_BASIN_POS_3D.x, y: 4.0, z: WATERFALL_BASIN_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_pan_1',
+        startSec: 0.6,
+        endSec: 5.8,
+        speaker: 'Explorer',
+        text: 'From this ridge you can trace the entire water network from the Emerald Cascade down to the flooded ruins.',
+      },
+    ],
+    audioCues: [{ id: 'vp_pan_aud_1', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.0,
+        eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
+        title: 'Drowned Valley Ridge',
+        subtitle: 'Eastern Basin Vista',
       },
     ],
   },
