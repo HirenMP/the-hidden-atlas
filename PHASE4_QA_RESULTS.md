@@ -11,17 +11,17 @@
 
 | Verification Target | Result | Key Evidence / Measurement |
 |---|---|---|
-| **Test Execution Status** | **PASS** | `Test-G-AncientTemple` completed synchronously in 88.4s (exit code 0) |
+| **Test Execution Status** | **PASS** | `Test-G-AncientTemple` completed cleanly in 63.8s (exit code 0) |
 | **Forest Ruin Discovery** | **PASS** | Approach to riverbank ruin triggers `[E] INVESTIGATE RUIN` at (718, 393) |
 | **Subterranean Transition** | **PASS** | Smooth in-memory transition via `<SunkenWaterGateTemple3D />` without scene reloads |
-| **Temple Architecture & Visuals** | **PASS** | Mossy stone PBR textures, 8 hypostyle columns, vaulted ceiling, warm lantern sconces |
+| **Temple Architecture & Visuals** | **PASS** | Mossy stone PBR textures across stairs/columns/arches, vaulted ceiling, 12 warm lantern sconces |
 | **Character Movement & Physics** | **PASS** | Sloped Rapier ramp collider down Grand Stairs; zero clipping, floating, or getting stuck |
 | **Interactive Epigraphy** | **PASS** | Vestibule Stela read: *Chronicles of the High Tide Sluice* (era, lore, insight) |
 | **Hydraulic Console & Puzzle** | **PASS** | 5x5 conduit matrix solved, triggering hydraulic activation and valve release |
-| **Dynamic Restoration & Gate** | **PASS** | Cyan caustic water plane rises; stone grinding audio plays; monumental stone gate lifts |
-| **Inner Sanctum & Relic** | **PASS** | Examined floating *Verdant Sluice Talisman*; awarded 300 XP, Rank 2, 1/3 Aquifers |
-| **Surface Return & Persistence**| **PASS** | Returned to forest riverbank; page reload retained Rank 2, 300 XP, and completed quest |
-| **Hardware Performance** | **PASS** | **60 FPS** locked (16.61 ms avg, 16.8 ms p95, 58 FPS 1% low) on AMD Radeon 740M |
+| **Dynamic Restoration & Gate** | **PASS** | Twin turquoise sluice channels rise & shimmer; stone grinding audio plays; monumental stone gate lifts |
+| **Inner Sanctum & Relic** | **PASS** | Examined floating *Verdant Sluice Talisman* on central dais; awarded 300 XP, Rank 2, 1/3 Aquifers |
+| **Surface Return & Persistence**| **PASS** | Returned to Sunken Gate courtyard (765, 422); page reload retained Rank 2, 300 XP, and completed quest |
+| **Hardware Performance** | **PASS** | **60 FPS** locked (16.55 ms avg, 17.0 ms p95, 58 FPS 1% low) on AMD Radeon 740M |
 | **Console & Page Errors** | **PASS** | **0 console errors, 0 page errors, 0 failed network requests** |
 
 ---
@@ -113,11 +113,11 @@ Measurements sampled across 120 consecutive frames in the underground temple:
 - **GPU:** AMD Radeon 740M Direct3D11 / ANGLE
 - **Resolution:** 1280 × 720
 - **Average Frame Rate:** **60.0 FPS**
-- **Average Frame Time:** **16.61 ms**
-- **95th Percentile Frame Time:** **16.80 ms**
-- **Maximum Frame Time:** **17.90 ms**
+- **Average Frame Time:** **16.55 ms**
+- **95th Percentile Frame Time:** **17.00 ms**
+- **Maximum Frame Time:** **17.70 ms**
 - **1% Low Frame Rate:** **58.0 FPS**
-- **JS Heap Memory:** 262 MB used / 313 MB allocated
+- **JS Heap Memory:** 193 MB used / 305 MB allocated
 - **Draw Calls:** Well within target bounds (zero stutter)
 
 ---
@@ -128,7 +128,7 @@ Measurements sampled across 120 consecutive frames in the underground temple:
 {
   "test": "Test-G-AncientTemple",
   "status": "PASS",
-  "durationMs": 88366,
+  "durationMs": 63831,
   "consoleErrors": [],
   "pageErrors": [],
   "failedRequests": []
@@ -150,3 +150,15 @@ Measurements sampled across 120 consecutive frames in the underground temple:
 3. **BUG-006 · Grand Entrance Stairs Collision Step Blocker**  
    - *Cause:* A flat cuboid collider caused a vertical drop and prevented walking back up the stairs.  
    - *Fix:* Replaced with an angled ramp collider (`rotation: [-0.54, 0, 0]`) for smooth physical ascent and descent.
+
+4. **BUG-007 · Subterranean Water Channel Buried Under Floor Slab**  
+   - *Cause:* Water plane (`y: -1.15 -> -0.32`) sat beneath a solid single-piece hall floor slab (`top y = +0.1`).  
+   - *Fix:* Carved twin flanking recessed stone aqueduct channels (`x = ±2.9`, bed `y = -0.60`, water rising `-0.56 -> -0.02`) alongside an unbroken central stone processional walkway.
+
+5. **BUG-008 · Underground Camera / Recovery Using Surface Terrain Height**  
+   - *Cause:* `resolveCameraObstruction3D` and `[H]` recovery queried `getTerrainHeight3D` even when `isUnderground = true`.  
+   - *Fix:* Added underground ceiling/wall bounds (`y: 0.75..7.6`) and subterranean `[H]` hall recovery (`0, 0.85, 6.0`).
+
+6. **BUG-009 · Inner Sanctum Relic Double Z-Offset**  
+   - *Cause:* `InnerSanctumRelic` applied `z: -23.5` inside `inner-sanctum-chamber` (already at `z: -23.5`), placing the pedestal at `z: -47.0`.  
+   - *Fix:* Zeroed child offset to `[0, 0, 0]`, added pedestal collider, and mounted the 4 Inner Sanctum pillars + 4 wall lanterns.

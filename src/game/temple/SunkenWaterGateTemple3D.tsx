@@ -105,14 +105,16 @@ function TempleWaterChannel({
   isRestored: boolean
   restoreProgress: number
 }) {
-  const waterMeshRef = useRef<THREE.Mesh | null>(null)
-  const foamMeshRef = useRef<THREE.Mesh | null>(null)
+  const leftWaterRef = useRef<THREE.Mesh | null>(null)
+  const rightWaterRef = useRef<THREE.Mesh | null>(null)
+  const leftFoamRef = useRef<THREE.Mesh | null>(null)
+  const rightFoamRef = useRef<THREE.Mesh | null>(null)
 
   const waterMaterial = useMemo(() => {
     return new THREE.MeshStandardMaterial({
       color: '#0891b2',
       emissive: '#0e7490',
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.72,
       roughness: 0.12,
       metalness: 0.45,
       transparent: true,
@@ -124,64 +126,95 @@ function TempleWaterChannel({
     return new THREE.MeshStandardMaterial({
       color: '#a5f3fc',
       emissive: '#67e8f9',
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.95,
       roughness: 0.25,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.75,
     })
   }, [])
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime()
-    if (waterMeshRef.current && (isRestored || restoreProgress > 0)) {
-      waterMeshRef.current.position.y = THREE.MathUtils.lerp(
-        -1.15,
-        -0.32,
-        isRestored ? 1 : restoreProgress
-      ) + Math.sin(t * 2.8) * 0.03
-      waterMeshRef.current.rotation.x = -Math.PI / 2
+    const level = isRestored ? 1 : restoreProgress
+    const waterY =
+      THREE.MathUtils.lerp(-0.56, -0.02, level) +
+      (level > 0 ? Math.sin(t * 2.8) * 0.016 : 0)
+    const foamY =
+      THREE.MathUtils.lerp(-0.54, 0.005, level) +
+      (level > 0 ? Math.sin(t * 3.4) * 0.012 : 0)
+    const foamZ = -4.0 + ((t * (level > 0 ? 2.4 : 0.35)) % 2.4)
+
+    for (const mesh of [leftWaterRef.current, rightWaterRef.current]) {
+      if (mesh) {
+        mesh.position.y = waterY
+        mesh.rotation.x = -Math.PI / 2
+      }
     }
-    if (foamMeshRef.current && (isRestored || restoreProgress > 0)) {
-      foamMeshRef.current.position.y = THREE.MathUtils.lerp(
-        -1.1,
-        -0.28,
-        isRestored ? 1 : restoreProgress
-      )
-      foamMeshRef.current.rotation.x = -Math.PI / 2
+    for (const mesh of [leftFoamRef.current, rightFoamRef.current]) {
+      if (mesh) {
+        mesh.position.y = foamY
+        mesh.position.z = foamZ
+        mesh.rotation.x = -Math.PI / 2
+      }
     }
   })
 
   return (
     <group name="temple-water-system">
-      {/* Sluice Water Surface */}
-      <mesh
-        ref={waterMeshRef}
-        position={[0, isRestored ? -0.32 : -1.15, -3.5]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={waterMaterial}
-      >
-        <planeGeometry args={[4.4, 25, 24, 24]} />
-      </mesh>
+      {/* Twin Carved Flanking Sluice Channels (x = -2.9 and x = +2.9, z: -18..+10) */}
+      {[-2.9, 2.9].map((cx, idx) => (
+        <group key={`sluice-channel-${cx}`}>
+          <mesh
+            ref={idx === 0 ? leftWaterRef : rightWaterRef}
+            position={[cx, isRestored ? -0.02 : -0.56, -4.0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={waterMaterial}
+          >
+            <planeGeometry args={[2.3, 28, 12, 24]} />
+          </mesh>
+          <mesh
+            ref={idx === 0 ? leftFoamRef : rightFoamRef}
+            position={[cx, isRestored ? 0.005 : -0.54, -4.0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={foamMaterial}
+          >
+            <planeGeometry args={[1.0, 26]} />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Surface Current / Foam Ribbon */}
-      <mesh
-        ref={foamMeshRef}
-        position={[0, isRestored ? -0.28 : -1.1, -3.5]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={foamMaterial}
-      >
-        <planeGeometry args={[2.2, 24]} />
-      </mesh>
-
-      {/* Subterranean Water Caustic Light Source */}
-      {(isRestored || restoreProgress > 0.3) && (
-        <pointLight
-          position={[0, 0.4, -4.0]}
-          color="#22d3ee"
-          intensity={isRestored ? 4.2 : restoreProgress * 4.2}
-          distance={16}
-          decay={2}
-        />
+      {/* Subterranean Water Caustic Light Sources */}
+      {(isRestored || restoreProgress > 0.2) && (
+        <>
+          <pointLight
+            position={[-2.9, 0.85, 3.0]}
+            color="#22d3ee"
+            intensity={isRestored ? 3.6 : restoreProgress * 3.6}
+            distance={14}
+            decay={2}
+          />
+          <pointLight
+            position={[2.9, 0.85, 3.0]}
+            color="#22d3ee"
+            intensity={isRestored ? 3.6 : restoreProgress * 3.6}
+            distance={14}
+            decay={2}
+          />
+          <pointLight
+            position={[-2.9, 0.85, -7.0]}
+            color="#22d3ee"
+            intensity={isRestored ? 4.2 : restoreProgress * 4.2}
+            distance={15}
+            decay={2}
+          />
+          <pointLight
+            position={[2.9, 0.85, -7.0]}
+            color="#22d3ee"
+            intensity={isRestored ? 4.2 : restoreProgress * 4.2}
+            distance={15}
+            decay={2}
+          />
+        </>
       )}
     </group>
   )
@@ -276,12 +309,15 @@ function InnerSanctumRelic({
   })
 
   return (
-    <group position={[0, 0, -23.5]} name="inner-sanctum-relic-dais">
-      {/* Stone Pedestal Basin */}
-      <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.2, 1.5, 1.0, 12]} />
-        <meshStandardMaterial color="#334155" roughness={0.85} />
-      </mesh>
+    <group position={[0, 0, 0]} name="inner-sanctum-relic-dais">
+      {/* Stone Pedestal Basin with Collider */}
+      <RigidBody type="fixed" colliders={false} position={[0, 0.5, 0]}>
+        <CylinderCollider args={[0.5, 1.3]} position={[0, 0, 0]} />
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[1.2, 1.5, 1.0, 12]} />
+          <meshStandardMaterial color="#334155" roughness={0.85} />
+        </mesh>
+      </RigidBody>
 
       {/* Floating Talisman Group */}
       <group ref={relicRef} position={[0, 1.9, 0]} onClick={onExamine}>
@@ -422,27 +458,39 @@ export default memo(function SunkenWaterGateTemple3D({
     return { floorMat: floor, wallMat: wall, archMat: arch }
   }, [])
 
-  // Cloned object tree
+  // Cloned object tree with cohesive PBR ancient stonework materials
   const cloned = useMemo(() => {
     if (!models) return null
+    const applyStone = (grp: THREE.Group, mat: THREE.Material) => {
+      const c = grp.clone(true)
+      c.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const m = child as THREE.Mesh
+          m.material = mat
+          m.castShadow = true
+          m.receiveShadow = true
+        }
+      })
+      return c
+    }
     return {
-      portalArch: models.arch.clone(),
-      gateArch: models.arch.clone(),
-      gateSlab: models.wall.clone(),
-      grandStairs: models.stairs.clone(),
-      basinConsole: models.basin.clone(),
+      portalArch: applyStone(models.arch, wallMat),
+      gateArch: applyStone(models.arch, archMat),
+      gateSlab: applyStone(models.wall, wallMat),
+      grandStairs: applyStone(models.stairs, floorMat),
+      basinConsole: applyStone(models.basin, floorMat),
       sanctumRelic: models.relic.clone(),
-      bridgeCenter: models.bridgeCenter.clone(),
+      bridgeCenter: applyStone(models.bridgeCenter, floorMat),
       columnsLeft: [0, 1, 2, 3].map((i) =>
-        (i % 2 === 0 ? models.column : models.columnBroken).clone()
+        applyStone(i % 2 === 0 ? models.column : models.columnBroken, wallMat)
       ),
       columnsRight: [0, 1, 2, 3].map((i) =>
-        (i % 2 === 1 ? models.column : models.columnBroken).clone()
+        applyStone(i % 2 === 1 ? models.column : models.columnBroken, wallMat)
       ),
-      sanctumColumns: [0, 1, 2, 3].map(() => models.column.clone()),
+      sanctumColumns: [0, 1, 2, 3].map(() => applyStone(models.column, wallMat)),
       lanterns: [0, 1, 2, 3, 4, 5].map(() => models.lantern.clone()),
     }
-  }, [models])
+  }, [models, floorMat, wallMat, archMat])
 
   // Player and camera runtime state
   const runtimeRef = useRef<PlayerRuntimeState>({
@@ -558,9 +606,6 @@ export default memo(function SunkenWaterGateTemple3D({
         setIsJournalOpen((prev) => !prev)
       } else if (e.code === 'KeyG' && !e.repeat && !isPuzzleOpen) {
         setIsSettingsOpen((prev) => !prev)
-      } else if (e.code === 'KeyH' && !e.repeat) {
-        // Snap player safely to the temple floor center
-        runtimeRef.current.position3D.set(0, 0.8, 8.0)
       } else if (e.code === 'Escape') {
         setActiveInscription(null)
         setRelicModalOpen(false)
@@ -646,16 +691,90 @@ export default memo(function SunkenWaterGateTemple3D({
             runtimeRef={runtimeRef}
             cameraControlRef={cameraControlRef}
             controlsLocked={isPuzzleOpen || Boolean(activeInscription) || relicModalOpen}
+            isUnderground={true}
           />
 
           {/* TEMPLE ARCHITECTURE & COLLIDERS */}
           {cloned && (
             <group name="temple-architecture">
-              {/* Grand Stone Floor Slabs */}
+              {/* Continuous Central Processional Stone Walkway (x: -1.7..+1.7, unbroken stairs-to-sanctum) */}
               <RigidBody type="fixed" colliders={false} position={[0, -0.1, -3.0]}>
-                <CuboidCollider args={[9.5, 0.2, 17.5]} position={[0, 0, 0]} />
+                <CuboidCollider args={[1.7, 0.2, 17.5]} position={[0, 0, 0]} />
                 <mesh receiveShadow material={floorMat}>
-                  <boxGeometry args={[19, 0.4, 35]} />
+                  <boxGeometry args={[3.4, 0.4, 35]} />
+                </mesh>
+              </RigidBody>
+
+              {/* Outer Colonnade Stone Walkways Flanking Twin Sluice Channels */}
+              {/* Left Outer Walkway (x: -9.5..-4.1) */}
+              <RigidBody type="fixed" colliders={false} position={[-6.8, -0.1, -3.0]}>
+                <CuboidCollider args={[2.7, 0.2, 17.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[5.4, 0.4, 35]} />
+                </mesh>
+              </RigidBody>
+              {/* Right Outer Walkway (x: +4.1..+9.5) */}
+              <RigidBody type="fixed" colliders={false} position={[6.8, -0.1, -3.0]}>
+                <CuboidCollider args={[2.7, 0.2, 17.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[5.4, 0.4, 35]} />
+                </mesh>
+              </RigidBody>
+
+              {/* Twin Carved Recessed Aqueduct Channel Beds (x = -2.9 and x = +2.9, top at y = -0.60) */}
+              <RigidBody type="fixed" colliders={false} position={[-2.9, -0.75, -3.0]}>
+                <CuboidCollider args={[1.2, 0.15, 17.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={archMat}>
+                  <boxGeometry args={[2.4, 0.3, 35]} />
+                </mesh>
+              </RigidBody>
+              <RigidBody type="fixed" colliders={false} position={[2.9, -0.75, -3.0]}>
+                <CuboidCollider args={[1.2, 0.15, 17.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={archMat}>
+                  <boxGeometry args={[2.4, 0.3, 35]} />
+                </mesh>
+              </RigidBody>
+
+              {/* Low Stone Curbs Bordering Both Sluice Channels */}
+              {[-4.1, -1.7, 1.7, 4.1].map((cx) => (
+                <mesh
+                  key={`curb-${cx}`}
+                  receiveShadow
+                  castShadow
+                  material={wallMat}
+                  position={[cx, 0.14, -4.0]}
+                >
+                  <boxGeometry args={[0.18, 0.12, 28]} />
+                </mesh>
+              ))}
+
+              {/* Transverse Stone Bridges Across Twin Channels (Stair Plaza, Mid Hall, Console, Gate) */}
+              {/* Stair Base Plaza (z: +9.5..+14.5) */}
+              <RigidBody type="fixed" colliders={false} position={[0, -0.1, 12.0]}>
+                <CuboidCollider args={[4.5, 0.2, 2.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[9.0, 0.4, 5.0]} />
+                </mesh>
+              </RigidBody>
+              {/* Mid-Hall Transverse Bridge (z: -1.5..+1.5) */}
+              <RigidBody type="fixed" colliders={false} position={[0, -0.04, 0]}>
+                <CuboidCollider args={[4.3, 0.18, 1.4]} position={[0, 0, 0]} />
+                <mesh receiveShadow castShadow material={floorMat}>
+                  <boxGeometry args={[8.6, 0.36, 2.8]} />
+                </mesh>
+              </RigidBody>
+              {/* Hydraulic Console Transverse Platform (z: -10.0..-6.0) */}
+              <RigidBody type="fixed" colliders={false} position={[0, -0.1, -8.0]}>
+                <CuboidCollider args={[4.3, 0.2, 2.0]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[8.6, 0.4, 4.0]} />
+                </mesh>
+              </RigidBody>
+              {/* Water Gate Threshold & Inner Sanctum Bridge (z: -20.5..-14.5) */}
+              <RigidBody type="fixed" colliders={false} position={[0, -0.1, -17.5]}>
+                <CuboidCollider args={[4.3, 0.2, 3.0]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[8.6, 0.4, 6.0]} />
                 </mesh>
               </RigidBody>
 
@@ -678,27 +797,36 @@ export default memo(function SunkenWaterGateTemple3D({
                 <primitive object={cloned.grandStairs} scale={[3.4, 2.4, 2.8]} rotation={[0, 0, 0]} position={[0, -0.2, 0]} />
               </RigidBody>
 
-              {/* Surface Entrance Portal Archway */}
+              {/* Surface Entrance Portal Archway & Rear Enclosure Wall */}
+              <RigidBody type="fixed" colliders={false} position={[0, 4.0, 20.0]}>
+                <CuboidCollider args={[9.5, 4.4, 0.5]} position={[0, 0, 0]} />
+                <mesh receiveShadow material={wallMat}>
+                  <boxGeometry args={[19, 8.8, 1.0]} />
+                </mesh>
+              </RigidBody>
               <primitive object={cloned.portalArch} scale={[2.2, 2.2, 2.2]} position={[0, 3.0, 18.0]} />
 
               {/* Main Hall Side Stone Walls */}
               <RigidBody type="fixed" colliders={false} position={[-9.6, 3.8, -3.0]}>
-                <CuboidCollider args={[0.5, 4.2, 17.5]} position={[0, 0, 0]} />
+                <CuboidCollider args={[0.5, 4.2, 22.5]} position={[0, 0, 0]} />
                 <mesh receiveShadow material={wallMat}>
-                  <boxGeometry args={[1.0, 8.4, 35]} />
+                  <boxGeometry args={[1.0, 8.4, 45]} />
                 </mesh>
               </RigidBody>
               <RigidBody type="fixed" colliders={false} position={[9.6, 3.8, -3.0]}>
-                <CuboidCollider args={[0.5, 4.2, 17.5]} position={[0, 0, 0]} />
+                <CuboidCollider args={[0.5, 4.2, 22.5]} position={[0, 0, 0]} />
                 <mesh receiveShadow material={wallMat}>
-                  <boxGeometry args={[1.0, 8.4, 35]} />
+                  <boxGeometry args={[1.0, 8.4, 45]} />
                 </mesh>
               </RigidBody>
 
-              {/* Vaulted Stone Ceiling */}
-              <mesh position={[0, 8.2, -3.0]} material={archMat}>
-                <boxGeometry args={[19.5, 0.6, 35]} />
-              </mesh>
+              {/* Vaulted Stone Ceiling with Collider so camera never clips outside */}
+              <RigidBody type="fixed" colliders={false} position={[0, 8.2, -5.5]}>
+                <CuboidCollider args={[9.75, 0.3, 25.0]} position={[0, 0, 0]} />
+                <mesh material={archMat}>
+                  <boxGeometry args={[19.5, 0.6, 50]} />
+                </mesh>
+              </RigidBody>
 
               {/* Colonnade Flanking Central Waterway */}
               {[-10, -4, 2, 8].map((cz, i) => (
@@ -778,6 +906,20 @@ export default memo(function SunkenWaterGateTemple3D({
                   </mesh>
                 </RigidBody>
 
+                {/* Sanctum Colonnade Pillars & Warm Illumination */}
+                {[
+                  [-4.8, 3.0],
+                  [4.8, 3.0],
+                  [-4.8, -3.0],
+                  [4.8, -3.0],
+                ].map(([sx, sz], i) => (
+                  <RigidBody key={`sanctum-col-${i}`} type="fixed" colliders={false} position={[sx, 0.1, sz]}>
+                    <CylinderCollider args={[3.8, 0.65]} position={[0, 3.8, 0]} />
+                    <primitive object={cloned.sanctumColumns[i]} scale={[1.1, 1.3, 1.1]} />
+                  </RigidBody>
+                ))}
+                <pointLight position={[0, 5.8, -1.5]} color="#93c5fd" intensity={3.2} distance={18} decay={1.8} />
+
                 {/* Inner Sanctum Talisman Relic */}
                 <InnerSanctumRelic
                   relicModel={cloned.sanctumRelic}
@@ -792,7 +934,7 @@ export default memo(function SunkenWaterGateTemple3D({
                 restoreProgress={restoreProgress}
               />
 
-              {/* Wall Sconces & Warm Lantern Lights */}
+              {/* Wall Sconces & Warm Lantern Lights (Vestibule, Hall & Inner Sanctum) */}
               {[
                 [-8.8, 2.8, 14.0],
                 [8.8, 2.8, 14.0],
@@ -802,6 +944,10 @@ export default memo(function SunkenWaterGateTemple3D({
                 [8.8, 2.6, -2.0],
                 [-8.8, 2.6, -10.0],
                 [8.8, 2.6, -10.0],
+                [-6.8, 2.8, -20.0],
+                [6.8, 2.8, -20.0],
+                [-6.8, 2.8, -27.0],
+                [6.8, 2.8, -27.0],
               ].map(([lx, ly, lz], i) => (
                 <group key={`lantern-${lx}-${lz}`} position={[lx, ly, lz]}>
                   {cloned.lanterns[i % cloned.lanterns.length] && (
@@ -1077,7 +1223,7 @@ export default memo(function SunkenWaterGateTemple3D({
         }}
         onSwitchRenderer={() => {}}
         onRecoverPosition={() => {
-          runtimeRef.current.position3D.set(0, 0.8, 8.0)
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
           setIsSettingsOpen(false)
         }}
         onClose={() => setIsSettingsOpen(false)}

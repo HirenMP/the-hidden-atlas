@@ -123,7 +123,8 @@ export function resolveCameraObstruction3D(
   targetX: number,
   targetY: number,
   targetZ: number,
-  minDistance = 2.4
+  minDistance = 2.4,
+  isUnderground = false
 ): { x: number; y: number; z: number; obstructed: boolean } {
   const dx = targetX - pivotX
   const dy = targetY - pivotY
@@ -172,10 +173,18 @@ export function resolveCameraObstruction3D(
   const ratio = safeDist / fullDist
   const rx = pivotX + dx * ratio
   const rz = pivotZ + dz * ratio
+  if (isUnderground) {
+    const ry = THREE_CLAMP(pivotY + dy * ratio, 0.75, 7.6)
+    return { x: rx, y: ry, z: rz, obstructed }
+  }
   const minFloorY = getTerrainHeight3D(rx, rz) + 1.15
   const ry = Math.max(minFloorY, pivotY + dy * ratio)
 
   return { x: rx, y: ry, z: rz, obstructed }
+}
+
+function THREE_CLAMP(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v))
 }
 
 /**

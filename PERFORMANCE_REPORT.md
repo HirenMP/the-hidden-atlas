@@ -37,7 +37,7 @@ Sampled across 120 continuous frames inside the underground 3D temple (`SunkenWa
 
 | Environment | Avg FPS | Avg Frame Time | 95th Percentile | Max Frame Time | 1% Low FPS | Memory (Heap) | Status |
 |---|---|---|---|---|---|---|---|
-| **Subterranean Sluice Hall & Inner Sanctum** | **60 FPS** | **16.61 ms** | **16.8 ms** | **17.9 ms** | **58 FPS** | 262 MB | **Rock solid AAA baseline** |
+| **Subterranean Sluice Hall & Inner Sanctum** | **60 FPS** | **16.55 ms** | **17.0 ms** | **17.7 ms** | **58 FPS** | 193 MB | **Rock solid AAA baseline** |
 
 ---
 

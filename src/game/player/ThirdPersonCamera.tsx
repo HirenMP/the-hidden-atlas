@@ -10,6 +10,7 @@ interface ThirdPersonCameraProps {
   runtimeRef: RefObject<PlayerRuntimeState>
   cameraControlRef: RefObject<CameraControlState>
   controlsLocked?: boolean
+  isUnderground?: boolean
   onToggleViewMode?: (highAngle: boolean) => void
 }
 
@@ -23,6 +24,7 @@ export function ThirdPersonCamera({
   runtimeRef,
   cameraControlRef,
   controlsLocked = false,
+  isUnderground = false,
   onToggleViewMode,
 }: ThirdPersonCameraProps) {
   const { camera, gl } = useThree()
@@ -175,7 +177,8 @@ export function ThirdPersonCamera({
       rawCamX,
       rawCamY,
       rawCamZ,
-      1.35
+      1.35,
+      isUnderground
     )
 
     if (!initializedRef.current) {

@@ -207,12 +207,12 @@ function App() {
     }
   }
 
-  // Seamless return from underground temple to the forest surface at Sunken Gate
+  // Seamless return from underground temple to the forest surface at Sunken Gate courtyard
   const handleReturnFromTemple = () => {
     setPlayerState((prev) => ({
       ...prev,
-      x: 620,
-      y: 550,
+      x: 765,
+      y: 422,
       facing: 'south',
     }))
     setScreen('world')
@@ -306,8 +306,8 @@ function App() {
 
   return (
     <main className="home-screen">
-      {/* MISSION COMPLETION NOTIFICATION BANNER */}
-      {completionToast && (
+      {/* MISSION COMPLETION NOTIFICATION BANNER (shown outside temple so temple restoration banner stays clean) */}
+      {completionToast && screen !== 'temple' && (
         <aside className="forest-completion-toast" role="status" aria-live="polite">
           <div className="toast-icon">✦</div>
           <div className="toast-content">

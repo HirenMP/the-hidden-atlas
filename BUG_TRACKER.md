@@ -126,6 +126,63 @@ Implemented an angled ramp collider (`rotation: [-0.54, 0, 0]`) perfectly spanni
 
 ---
 
+### BUG-007 · Subterranean Water Channel Buried Under Floor Slab
+| Field | Value |
+|-------|-------|
+| **Severity** | High |
+| **Category** | Visual / Architecture |
+| **Status** | ✅ Fixed in Phase 4 |
+| **File** | `src/game/temple/SunkenWaterGateTemple3D.tsx` |
+
+**Symptoms**  
+Restored water surge was invisible beneath the flat floor slab, showing only cyan light bounce.
+
+**Root cause**  
+`TempleWaterChannel` sat at `y: -1.15 -> -0.32` underneath a solid single-piece hall floor (`top y = +0.1`).
+
+**Fix applied**  
+Split the floor to carve twin recessed stone aqueduct channels (`x = ±2.9`, bed `y = -0.60`, water rising `-0.56 -> -0.02`) alongside an unbroken central processional walkway and transverse stone bridges.
+
+---
+
+### BUG-008 · Underground Camera / Recovery Querying Surface Terrain Height
+| Field | Value |
+|-------|-------|
+| **Severity** | High |
+| **Category** | Camera / Physics |
+| **Status** | ✅ Fixed in Phase 4 |
+| **Files** | `src/game/engine/PhysicsManager.ts`, `src/game/player/ThirdPersonCamera.tsx`, `src/game/player/PlayerController.tsx` |
+
+**Symptoms**  
+`resolveCameraObstruction3D` clamped minimum camera elevation to outdoor `getTerrainHeight3D(rx, rz)`, and `[H]` recovery snapped to outdoor forest elevation.
+
+**Root cause**  
+Shared surface helper functions assumed outdoor terrain elevation regardless of `isUnderground`.
+
+**Fix applied**  
+Added `isUnderground` handling to clamp subterranean camera Y within `[0.75, 7.6]`, added ceiling/rear-wall colliders, and updated underground `[H]` + fall-through recovery to snap cleanly to the temple hall `(0, 0.85, 6.0)`.
+
+---
+
+### BUG-009 · Inner Sanctum Relic Double Z-Offset
+| Field | Value |
+|-------|-------|
+| **Severity** | High |
+| **Category** | Visual / Placement |
+| **Status** | ✅ Fixed in Phase 4 |
+| **File** | `src/game/temple/SunkenWaterGateTemple3D.tsx` |
+
+**Symptoms**  
+Pedestal and floating *Verdant Sluice Talisman* were not visible inside the Inner Sanctum even though `[E]` prompt triggered at `z = -23.5`.
+
+**Root cause**  
+`InnerSanctumRelic` was positioned at `[0, 0, -23.5]` inside `inner-sanctum-chamber` (already at `[0, 0, -23.5]`), placing the mesh at `z = -47.0`.
+
+**Fix applied**  
+Zeroed the child group offset to `[0, 0, 0]`, added a `CylinderCollider` to the pedestal, and mounted the 4 Inner Sanctum pillars and 4 wall lanterns.
+
+---
+
 ## Closed / Not-A-Bug
 
 | ID | Title | Resolution |

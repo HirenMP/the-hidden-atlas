@@ -177,11 +177,16 @@ export function PlayerController({
 
       // Emergency unstuck / ground snap hotkey
       if (e.code === 'KeyH' && !e.repeat && bodyRef.current) {
-        const pos = bodyRef.current.translation()
-        const clamped = clampInsideWorldBounds3D(pos.x, pos.z)
-        const gy = getTerrainHeight3D(clamped.x, clamped.z)
-        bodyRef.current.setTranslation({ x: clamped.x, y: gy + 0.45, z: clamped.z }, true)
-        bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        if (isUnderground) {
+          bodyRef.current.setTranslation({ x: 0, y: 0.85, z: 6.0 }, true)
+          bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        } else {
+          const pos = bodyRef.current.translation()
+          const clamped = clampInsideWorldBounds3D(pos.x, pos.z)
+          const gy = getTerrainHeight3D(clamped.x, clamped.z)
+          bodyRef.current.setTranslation({ x: clamped.x, y: gy + 0.45, z: clamped.z }, true)
+          bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        }
       }
     }
 
@@ -201,7 +206,7 @@ export function PlayerController({
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-  }, [])
+  }, [isUnderground])
 
   useFrame((_, delta) => {
     const body = bodyRef.current
@@ -212,13 +217,23 @@ export function PlayerController({
     const vel = body.linvel()
 
     // Safe boundary / fall-through guard
-    const recovery = getSafeRecoveryPosition3D(pos.x, pos.y, pos.z)
-    if (recovery.needsRecovery) {
-      body.setTranslation({ x: recovery.x, y: recovery.y, z: recovery.z }, true)
-      body.setLinvel({ x: 0, y: 0, z: 0 }, true)
-      pos.x = recovery.x
-      pos.y = recovery.y
-      pos.z = recovery.z
+    if (isUnderground) {
+      if (pos.y < -3.5 || Math.abs(pos.x) > 15 || pos.z < -34 || pos.z > 22) {
+        body.setTranslation({ x: 0, y: 0.85, z: 6.0 }, true)
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        pos.x = 0
+        pos.y = 0.85
+        pos.z = 6.0
+      }
+    } else {
+      const recovery = getSafeRecoveryPosition3D(pos.x, pos.y, pos.z)
+      if (recovery.needsRecovery) {
+        body.setTranslation({ x: recovery.x, y: recovery.y, z: recovery.z }, true)
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        pos.x = recovery.x
+        pos.y = recovery.y
+        pos.z = recovery.z
+      }
     }
 
     // Read unified keyboard + virtual gamepad inputs

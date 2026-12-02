@@ -23,13 +23,13 @@
 ## Detailed Test Breakdown
 
 ### Test G: Phase 4 Ancient Temple Exploration (The Sunken Water Gate)
-- **Status:** PASS (Duration: 88.4s)
-- **Target Subsystem:** Subterranean 3D Architecture, Rapier Sloped Ramps, Hydraulic Conduit Alignment, Interactive Epigraphy, and Quest Progression
+- **Status:** PASS (Duration: 63.8s)
+- **Target Subsystem:** Subterranean 3D Architecture, Rapier Sloped Ramps, Twin Sluice Channels, Hydraulic Conduit Alignment, Interactive Epigraphy, and Quest Progression
 - **Hardware Telemetry:**
   - GPU: AMD Radeon 740M (Direct3D11 / ANGLE)
   - Resolution: 1280 × 720
-  - Frame sample (120 frames): **60 FPS** (16.61 ms avg frame time, 58 FPS 1% low, 16.8 ms p95)
-  - Memory: 262 MB used / 313 MB allocated heap
+  - Frame sample (120 frames): **60 FPS** (16.55 ms avg frame time, 58 FPS 1% low, 17.0 ms p95)
+  - Memory: 193 MB used / 305 MB allocated heap
 - **Gameplay Flow Validated:**
   1. Forest approach from campsite to The Sunken Water Gate entrance at the riverbank.
   2. Proximity triggers `[E] INVESTIGATE RUIN` and Mission Dossier drawer.
