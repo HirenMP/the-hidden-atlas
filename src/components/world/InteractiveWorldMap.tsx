@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
   CAMP_POS_3D,
   DROWNED_BRIDGE_POS_3D,
@@ -7,13 +8,17 @@ import {
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
   getTerrainHeight3D,
+  GIANT_ROOT_TUNNEL_POS_3D,
   HIDDEN_CAVE_POS_3D,
   PLAYABLE_HALF_EXTENT_3D,
   RESERVOIR_POS_3D,
+  SHADOW_CAVE_POS_3D,
+  SHADOW_THICKET_ENTRANCE_POS_3D,
   SUNKEN_GATE_POS_3D,
   TERRAIN_SIZE_3D,
   WATERFALL_BASIN_POS_3D,
   WATERFALL_CAVE_POS_3D,
+  WHISPERING_RAVINE_POS_3D,
 } from '../../game/engine/WorldCoords'
 import {
   FOG_CELL_SIZE_3D,
@@ -217,6 +222,9 @@ export default function InteractiveWorldMap({
       drawPin(WATERFALL_CAVE_POS_3D.x, WATERFALL_CAVE_POS_3D.z, '#f59e0b', 'Waterfall Cave')
       drawPin(DROWNED_BRIDGE_POS_3D.x, DROWNED_BRIDGE_POS_3D.z, '#94a3b8', 'Stone Bridge')
       drawPin(FLOODED_SETTLEMENT_POS_3D.x, FLOODED_SETTLEMENT_POS_3D.z, '#34d399', 'Flooded Settlement')
+      drawPin(GIANT_ROOT_TUNNEL_POS_3D.x, GIANT_ROOT_TUNNEL_POS_3D.z, '#10b981', 'Giant Root Tunnel')
+      drawPin(WHISPERING_RAVINE_POS_3D.x, WHISPERING_RAVINE_POS_3D.z, '#38bdf8', 'Whispering Ravine')
+      drawPin(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z, '#f59e0b', 'Hidden Forest Cave')
     }
 
     // 5. Mission Sites
@@ -258,6 +266,8 @@ export default function InteractiveWorldMap({
       const vps = [
         { id: 'viewpoint_drowned_overlook', label: 'Drowned Overlook', pos: DROWNED_OVERLOOK_POS_3D },
         { id: 'viewpoint_drowned_panorama', label: 'Drowned Panorama', pos: DROWNED_PANORAMA_POS_3D },
+        { id: 'viewpoint_shadow_thicket_entrance', label: 'Shadow Thicket', pos: SHADOW_THICKET_ENTRANCE_POS_3D },
+        { id: 'viewpoint_aqueduct_overlook', label: 'Aqueduct Overlook', pos: AQUEDUCT_OVERLOOK_POS_3D },
       ]
       for (const vp of vps) {
         if (!discoveredViewpoints.includes(vp.id) && !exploredSet.has(getFogCellKey3D(vp.pos.x, vp.pos.z))) {

@@ -1,11 +1,17 @@
 import {
+  AQUEDUCT_OVERLOOK_POS_3D,
+  AQUEDUCT_POS_3D,
   CAMP_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  GIANT_ROOT_TUNNEL_POS_3D,
+  SHADOW_CAVE_POS_3D,
+  SHADOW_THICKET_ENTRANCE_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_BASIN_POS_3D,
   WATERFALL_CAVE_POS_3D,
+  WHISPERING_RAVINE_POS_3D,
 } from '../engine/WorldCoords.ts'
 import type { CinematicSequence } from './cinematicTypes.ts'
 import type { CinematicId } from '../story/storyTypes.ts'
@@ -533,6 +539,221 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
         title: 'Drowned Valley Ridge',
         subtitle: 'Eastern Basin Vista',
+      },
+    ],
+  },
+
+  viewpoint_shadow_thicket_entrance: {
+    id: 'viewpoint_shadow_thicket_entrance',
+    name: 'Discovery — Shadow Thicket Entrance',
+    durationSec: 5.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: SHADOW_THICKET_ENTRANCE_POS_3D.x - 8, y: 6.5, z: SHADOW_THICKET_ENTRANCE_POS_3D.z + 4 },
+        target: { x: GIANT_ROOT_TUNNEL_POS_3D.x, y: 4.5, z: GIANT_ROOT_TUNNEL_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: SHADOW_THICKET_ENTRANCE_POS_3D.x + 2, y: 7.8, z: SHADOW_THICKET_ENTRANCE_POS_3D.z - 5 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.5, z: AQUEDUCT_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_st_ent_1',
+        startSec: 0.5,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'The canopy closes overhead here... damp mist, tangled roots, and ancient stonework deeper inside the thicket.',
+      },
+    ],
+    audioCues: [{ id: 'vp_st_ent_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'REGION DISCOVERED',
+        title: 'The Shadow Thicket',
+        subtitle: 'Canopy of Tangled Roots',
+      },
+    ],
+  },
+
+  viewpoint_giant_root_tunnel: {
+    id: 'viewpoint_giant_root_tunnel',
+    name: 'Discovery — Giant Root Tunnel',
+    durationSec: 5.2,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: GIANT_ROOT_TUNNEL_POS_3D.x - 7, y: 4.8, z: GIANT_ROOT_TUNNEL_POS_3D.z + 2 },
+        target: { x: GIANT_ROOT_TUNNEL_POS_3D.x + 4, y: 4.2, z: GIANT_ROOT_TUNNEL_POS_3D.z - 1 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.2,
+        position: { x: GIANT_ROOT_TUNNEL_POS_3D.x + 5, y: 5.4, z: GIANT_ROOT_TUNNEL_POS_3D.z - 4 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.8, z: AQUEDUCT_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_root_1',
+        startSec: 0.5,
+        endSec: 4.5,
+        speaker: 'Explorer',
+        text: 'Fallen giants fused into a living archway—the trail ahead leads straight toward the Whispering Aqueduct.',
+      },
+    ],
+    audioCues: [{ id: 'vp_root_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'LANDMARK DISCOVERED',
+        title: 'Giant Root Tunnel',
+        subtitle: 'The Shadow Thicket',
+      },
+    ],
+  },
+
+  viewpoint_whispering_ravine: {
+    id: 'viewpoint_whispering_ravine',
+    name: 'Viewpoint — Whispering Ravine',
+    durationSec: 6.0,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: WHISPERING_RAVINE_POS_3D.x - 10, y: 5.0, z: WHISPERING_RAVINE_POS_3D.z + 6 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.5, z: AQUEDUCT_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.0,
+        position: { x: WHISPERING_RAVINE_POS_3D.x + 8, y: 7.2, z: WHISPERING_RAVINE_POS_3D.z + 5 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.0, z: AQUEDUCT_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_rav_1',
+        startSec: 0.6,
+        endSec: 5.2,
+        speaker: 'Explorer',
+        text: 'Looking up from the ravine floor, you can see how the Aqualiths bridged the entire gorge with five stone arches.',
+      },
+    ],
+    audioCues: [{ id: 'vp_rav_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
+        title: 'Whispering Ravine',
+        subtitle: 'Beneath the Ancient Arches',
+      },
+    ],
+  },
+
+  viewpoint_aqueduct_overlook: {
+    id: 'viewpoint_aqueduct_overlook',
+    name: 'Viewpoint — Ancient Aqueduct Overlook',
+    durationSec: 6.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: AQUEDUCT_OVERLOOK_POS_3D.x + 4, y: 9.2, z: AQUEDUCT_OVERLOOK_POS_3D.z + 5 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.8, z: AQUEDUCT_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.5,
+        position: { x: AQUEDUCT_OVERLOOK_POS_3D.x - 2, y: 11.4, z: AQUEDUCT_OVERLOOK_POS_3D.z - 8 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 6.2, z: AQUEDUCT_POS_3D.z },
+        easing: 'easeInOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_aq_ov_1',
+        startSec: 0.6,
+        endSec: 5.8,
+        speaker: 'Explorer',
+        text: 'The Whispering Aqueduct—its flume and maintenance chamber are still intact, waiting for the high-elevation valves to be realigned.',
+      },
+    ],
+    audioCues: [{ id: 'vp_aq_ov_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 4.0,
+        eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
+        title: 'Ancient Aqueduct Overlook',
+        subtitle: 'The Whispering Aqueduct',
+      },
+    ],
+  },
+
+  viewpoint_hidden_forest_cave: {
+    id: 'viewpoint_hidden_forest_cave',
+    name: 'Discovery — Hidden Forest Cave',
+    durationSec: 5.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: SHADOW_CAVE_POS_3D.x - 6, y: 5.8, z: SHADOW_CAVE_POS_3D.z + 6 },
+        target: { x: SHADOW_CAVE_POS_3D.x, y: 4.0, z: SHADOW_CAVE_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: SHADOW_CAVE_POS_3D.x + 2, y: 5.2, z: SHADOW_CAVE_POS_3D.z + 5 },
+        target: { x: SHADOW_CAVE_POS_3D.x, y: 4.2, z: SHADOW_CAVE_POS_3D.z - 2 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_sh_cave_1',
+        startSec: 0.5,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'A spring grotto tucked into the mossy cliffside—this is the headwater feeding the Whispering Ravine.',
+      },
+    ],
+    audioCues: [{ id: 'vp_sh_cave_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'ARCHAEOLOGICAL SITE DISCOVERED',
+        title: 'Hidden Forest Cave',
+        subtitle: 'Headwaters of the Shadow Thicket',
       },
     ],
   },

@@ -7,8 +7,11 @@ import {
   MAP_WIDTH,
 } from '../../game/engine/forestMap'
 import {
+  AQUEDUCT_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  GIANT_ROOT_TUNNEL_POS_3D,
+  SHADOW_CAVE_POS_3D,
   TERRAIN_SIZE_3D,
   to3DCoords,
   WATERFALL_BASIN_POS_3D,
@@ -118,6 +121,9 @@ export default function MiniMap({
         { pos: WATERFALL_BASIN_POS_3D, color: '#38bdf8' },
         { pos: DROWNED_OVERLOOK_POS_3D, color: '#a7f3d0' },
         { pos: FLOODED_SETTLEMENT_POS_3D, color: '#fbbf24' },
+        { pos: GIANT_ROOT_TUNNEL_POS_3D, color: '#34d399' },
+        { pos: AQUEDUCT_POS_3D, color: '#38bdf8' },
+        { pos: SHADOW_CAVE_POS_3D, color: '#f59e0b' },
       ]
       for (const lm of landmarks) {
         ctx.fillStyle = lm.color

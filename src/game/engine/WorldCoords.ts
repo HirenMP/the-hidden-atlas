@@ -73,6 +73,13 @@ export const DROWNED_BRIDGE_POS_3D = { x: 178, z: 42 }
 export const FLOODED_SETTLEMENT_POS_3D = { x: 205, z: 78 }
 export const DROWNED_PANORAMA_POS_3D = { x: 242, z: 22 }
 
+// Stage 4A Shadow Thicket Landmarks & Discovery Corridor
+export const SHADOW_THICKET_ENTRANCE_POS_3D = { x: 26, z: -76 }
+export const GIANT_ROOT_TUNNEL_POS_3D = { x: 38, z: -72 }
+export const WHISPERING_RAVINE_POS_3D = { x: 50.4, z: -55 }
+export const AQUEDUCT_OVERLOOK_POS_3D = { x: 70, z: -72 }
+export const SHADOW_CAVE_POS_3D = { x: 86, z: -92 }
+
 // Stage 2 & 3 Trail Network: Verdant Woods -> Drowned Valley Overlook -> Waterfall Cave -> Bridge -> Flooded Settlement -> Panorama
 const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 24, z: -18, radius: 3.4 },
@@ -107,8 +114,32 @@ const DROWNED_OUTLET_3D: { x: number; z: number; halfWidth: number }[] = [
   { x: 235, z: 145, halfWidth: 7.0 },
 ]
 
+// Stage 4A Shadow Thicket Muddy Trail & Ravine Stream
+const SHADOW_THICKET_TRAIL_3D: { x: number; z: number; radius: number }[] = [
+  { x: 10, z: -78, radius: 2.8 },
+  { x: 26, z: -76, radius: 2.8 },
+  { x: 38, z: -72, radius: 2.6 },
+  { x: 50.4, z: -67.2, radius: 3.4 },
+  { x: 64, z: -62, radius: 2.8 },
+  { x: 75, z: -77, radius: 2.5 },
+  { x: 86, z: -92, radius: 3.2 },
+]
+
+const SHADOW_STREAM_3D: { x: number; z: number; halfWidth: number }[] = [
+  { x: 86, z: -90, halfWidth: 2.2 },
+  { x: 78, z: -74, halfWidth: 2.6 },
+  { x: 64, z: -58, halfWidth: 3.1 },
+  { x: 50.4, z: -55, halfWidth: 3.4 },
+  { x: 36, z: -48, halfWidth: 3.0 },
+  { x: 22, z: -42, halfWidth: 2.6 },
+]
+
 export function getStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
   return STREAM_PTS_3D
+}
+
+export function getShadowStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
+  return SHADOW_STREAM_3D
 }
 
 function pointToSegmentDistSq(
@@ -162,6 +193,15 @@ export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth
       bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
     }
   }
+  for (let i = 0; i < SHADOW_STREAM_3D.length - 1; i++) {
+    const a = SHADOW_STREAM_3D[i]
+    const b = SHADOW_STREAM_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
   return { dist: Math.sqrt(bestDistSq), halfWidth: bestHalfW }
 }
 
@@ -185,6 +225,15 @@ export function getPathInfo3D(x: number, z: number): { dist: number; radius: num
   for (let i = 0; i < SHOWCASE_TRAIL_3D.length - 1; i++) {
     const a = SHOWCASE_TRAIL_3D[i]
     const b = SHOWCASE_TRAIL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestR = a.radius + (b.radius - a.radius) * res.t
+    }
+  }
+  for (let i = 0; i < SHADOW_THICKET_TRAIL_3D.length - 1; i++) {
+    const a = SHADOW_THICKET_TRAIL_3D[i]
+    const b = SHADOW_THICKET_TRAIL_3D[i + 1]
     const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
     if (res.distSq < bestDistSq) {
       bestDistSq = res.distSq
@@ -219,7 +268,7 @@ function getBaseLandHeight3D(x: number, z: number): number {
   const levelZones = [
     { pos: CAMP_POS_3D, flatHeight: 1.8, innerR: 9, outerR: 22 },
     { pos: SUNKEN_GATE_POS_3D, flatHeight: 0.4, innerR: 11, outerR: 24 },
-    { pos: AQUEDUCT_POS_3D, flatHeight: 4.5, innerR: 12, outerR: 26 },
+    { pos: AQUEDUCT_POS_3D, flatHeight: 4.5, innerR: 10, outerR: 20 },
     { pos: RESERVOIR_POS_3D, flatHeight: 0.9, innerR: 13, outerR: 28 },
     { pos: HIDDEN_CAVE_POS_3D, flatHeight: 1.5, innerR: 6, outerR: 14 },
     { pos: DROWNED_OVERLOOK_POS_3D, flatHeight: 3.8, innerR: 9.0, outerR: 28 },
@@ -227,7 +276,15 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: DROWNED_BRIDGE_POS_3D, flatHeight: 0.9, innerR: 6.0, outerR: 16 },
     { pos: FLOODED_SETTLEMENT_POS_3D, flatHeight: 0.4, innerR: 14.0, outerR: 32 },
     { pos: DROWNED_PANORAMA_POS_3D, flatHeight: 6.8, innerR: 8.5, outerR: 24 },
+    { pos: SHADOW_THICKET_ENTRANCE_POS_3D, flatHeight: 2.2, innerR: 6.0, outerR: 15 },
+    { pos: GIANT_ROOT_TUNNEL_POS_3D, flatHeight: 2.8, innerR: 6.5, outerR: 15 },
+    { pos: AQUEDUCT_OVERLOOK_POS_3D, flatHeight: 4.8, innerR: 6.5, outerR: 15 },
+    { pos: SHADOW_CAVE_POS_3D, flatHeight: 2.6, innerR: 6.5, outerR: 16 },
   ]
+
+  // Mossy cliff hill rising behind Shadow Thicket Hidden Forest Cave
+  const distShadowCaveCliff = Math.hypot(x - (SHADOW_CAVE_POS_3D.x + 7), z - (SHADOW_CAVE_POS_3D.z - 6))
+  h += (1 - smoothstep(4, 20, distShadowCaveCliff)) * 6.4
 
   // Cloudspire Ridge northern foothills (z < -180)
   if (z < -180) {
@@ -250,6 +307,13 @@ function getBaseLandHeight3D(x: number, z: number): number {
   const dFlooded = Math.hypot(x - FLOODED_SETTLEMENT_POS_3D.x, z - FLOODED_SETTLEMENT_POS_3D.z)
   if (dFlooded < 24.0) {
     h -= (1 - smoothstep(12.0, 24.0, dFlooded)) * 1.15
+  }
+
+  // Carve Whispering Ravine gorge beneath the Whispering Aqueduct (x: 34..72, z ≈ -55)
+  const dRavine = pointToSegmentDistSq(x, z, 34, -48, 72, -62)
+  const ravineDist = Math.sqrt(dRavine.distSq)
+  if (ravineDist < 12.0) {
+    h -= (1 - smoothstep(3.2, 12.0, ravineDist)) * 2.2
   }
 
   return h
@@ -286,6 +350,13 @@ export function getTerrainHeight3D(x: number, z: number): number {
   const dFlooded = Math.hypot(x - FLOODED_SETTLEMENT_POS_3D.x, z - FLOODED_SETTLEMENT_POS_3D.z)
   if (dFlooded < 24.0) {
     h -= (1 - smoothstep(12.0, 24.0, dFlooded)) * 1.15
+  }
+
+  // Carve Whispering Ravine gorge beneath the Whispering Aqueduct (x: 34..72, z ≈ -55)
+  const dRavine = pointToSegmentDistSq(x, z, 34, -48, 72, -62)
+  const ravineDist = Math.sqrt(dRavine.distSq)
+  if (ravineDist < 12.0) {
+    h -= (1 - smoothstep(3.2, 12.0, ravineDist)) * 2.2
   }
 
   return h

@@ -275,6 +275,35 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
     getChunk(hx, hz).trees.push(heroTree)
   }
 
+  // 1.6 Stage 4A Shadow Thicket Colossal Broadleaf & Ancient Oak Canopy
+  const shadowGroveCoords = [
+    [22, -84], [28, -68], [34, -80], [42, -64], [46, -82],
+    [58, -76], [62, -52], [78, -64], [78, -86], [82, -100],
+    [94, -84], [44, -46], [68, -46], [36, -96], [56, -96],
+  ]
+  for (const [sx, sz] of shadowGroveCoords) {
+    if (isNearKeyFeature3D(sx, sz, 0.75)) continue
+    const scale = 3.15 + rng() * 0.85
+    const r = 0.27 * scale
+    if (!canPlaceSolid(sx, sz, r)) continue
+    const y = getTerrainHeight3D(sx, sz) - 0.28
+    const sp: TreeInstanceData['species'] = rng() < 0.58 ? 'broadleaf' : 'oak'
+    const giantTree: TreeInstanceData = {
+      id: `tree_${allSolidTrees.length}`,
+      x: sx,
+      y,
+      z: sz,
+      rotationY: rng() * Math.PI * 2,
+      scale,
+      variant: Math.floor(rng() * 2),
+      species: sp,
+      trunkColliderRadius: r,
+    }
+    registerSolid(sx, sz, r)
+    allSolidTrees.push(giantTree)
+    getChunk(sx, sz).trees.push(giantTree)
+  }
+
   // 2. Moss-Covered Boulders Aligned to Terrain Slope (Solid Colliders)
   const targetRocks = Math.round(preset.rockCount * 2.3)
   for (let i = 0; i < targetRocks * 3 && allSolidRocks.length < targetRocks; i++) {

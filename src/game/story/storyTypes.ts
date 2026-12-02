@@ -38,6 +38,11 @@ export type CinematicId =
   | 'viewpoint_waterfall_cave'
   | 'viewpoint_flooded_settlement'
   | 'viewpoint_drowned_panorama'
+  | 'viewpoint_shadow_thicket_entrance'
+  | 'viewpoint_giant_root_tunnel'
+  | 'viewpoint_whispering_ravine'
+  | 'viewpoint_aqueduct_overlook'
+  | 'viewpoint_hidden_forest_cave'
 
 export interface StoryChapter {
   id: ChapterId

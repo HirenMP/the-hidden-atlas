@@ -6,6 +6,7 @@ import { Bloom, EffectComposer, N8AO, Vignette } from '@react-three/postprocessi
 import { SkeletonUtils } from 'three-stdlib'
 import { createSoftCircleTexture, loadGLTFWithAnimations } from '../engine/AssetManager.ts'
 import { getTerrainHeight3D } from '../engine/WorldCoords.ts'
+import { getRegionAt3D } from './worldRegions.ts'
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 
 interface ForestAtmosphereProps {
@@ -187,9 +188,14 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
 }: ForestAtmosphereProps) {
   const { scene } = useThree()
   const sunLightRef = useRef<THREE.DirectionalLight | null>(null)
+  const hemiLightRef = useRef<THREE.HemisphereLight | null>(null)
+  const fogRef = useRef<THREE.Fog | null>(null)
+  const bgColorRef = useRef<THREE.Color | null>(null)
   const sunTargetRef = useRef<THREE.Object3D | null>(null)
   const thunderLightRef = useRef<THREE.DirectionalLight | null>(null)
   const thunderTimerRef = useRef(0)
+  const blendColorRef = useRef(new THREE.Color())
+  const blendSkyColorRef = useRef(new THREE.Color())
 
   // Register directional sun shadow target once without hook-mutation warning
   useEffect(() => {
@@ -355,6 +361,38 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     } else if (thunderLightRef.current) {
       thunderLightRef.current.intensity = 0
     }
+
+    // Smooth region-specific lighting & atmospheric fog blending
+    const region = getRegionAt3D(px, pz)
+    const lerpAlpha = Math.min(1, delta * 1.45)
+    const targetFogHex = isRaining ? '#142623' : region.fogColor
+    blendColorRef.current.set(targetFogHex)
+
+    if (fogRef.current) {
+      fogRef.current.color.lerp(blendColorRef.current, lerpAlpha)
+      const densMult = Math.max(0.75, Math.min(1.25, region.fogDensityMult))
+      const targetNear = (preset.fogNear * 0.42) / densMult
+      const targetFar = preset.fogFar / (0.85 + densMult * 0.15)
+      fogRef.current.near += (targetNear - fogRef.current.near) * lerpAlpha
+      fogRef.current.far += (targetFar - fogRef.current.far) * lerpAlpha
+    }
+    if (bgColorRef.current) {
+      bgColorRef.current.lerp(blendColorRef.current, lerpAlpha)
+    }
+    if (hemiLightRef.current) {
+      blendSkyColorRef.current.set(isRaining ? '#7c9eb2' : region.ambientColor).lerp(
+        new THREE.Color('#d8f0dc'),
+        0.48
+      )
+      hemiLightRef.current.color.lerp(blendSkyColorRef.current, lerpAlpha)
+    }
+    if (sunLightRef.current) {
+      const sunRegionScale =
+        region.id === 'shadow_thicket' ? 0.78 : region.id === 'abyssal_wilds' ? 0.72 : 1.0
+      const bScale = 0.65 + brightness * 0.55
+      const targetSun = (isRaining ? 1.0 : 2.1 * sunRegionScale) * bScale
+      sunLightRef.current.intensity += (targetSun - sunLightRef.current.intensity) * lerpAlpha
+    }
   })
 
   const fogColor = isRaining ? '#182c28' : '#2b4f40'
@@ -402,8 +440,8 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
 
   return (
     <group name="forest-atmosphere">
-      <color attach="background" args={[fogColor]} />
-      <fog attach="fog" args={[fogColor, preset.fogNear * 0.42, preset.fogFar]} />
+      <color ref={bgColorRef} attach="background" args={[fogColor]} />
+      <fog ref={fogRef} attach="fog" args={[fogColor, preset.fogNear * 0.42, preset.fogFar]} />
 
       {/* Soft Woodland Twilight Sky Dome centered around camera inside far plane */}
       <mesh ref={skyDomeRef} scale={[240, 240, 240]} frustumCulled={false}>
@@ -419,6 +457,7 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
 
       {/* Forest Canopy Bounce Illumination */}
       <hemisphereLight
+        ref={hemiLightRef}
         args={[
           isRaining ? '#7c9eb2' : '#d8f0dc',
           '#273b2b',

@@ -8,6 +8,7 @@ import {
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
 import {
+  AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
   CAMP_POS_3D,
   DROWNED_BRIDGE_POS_3D,
@@ -16,8 +17,10 @@ import {
   FLOODED_SETTLEMENT_POS_3D,
   getTerrainHeight3D,
   getTerrainSlopeTilt3D,
+  GIANT_ROOT_TUNNEL_POS_3D,
   HIDDEN_CAVE_POS_3D,
   RESERVOIR_POS_3D,
+  SHADOW_CAVE_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_CAVE_POS_3D,
 } from '../engine/WorldCoords.ts'
@@ -313,14 +316,22 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       templeEntranceWallR: models.wall.clone(),
       templeEntranceLanternL: models.lantern.clone(),
       templeEntranceLanternR: models.lantern.clone(),
-      aqArches: [0, 1, 2].map(() => models.arch.clone()),
+      aqArches: [0, 1, 2, 3, 4].map(() => models.arch.clone()),
+      aqColumns: [0, 1, 2, 3].map((i) => (i % 2 === 0 ? models.column : models.columnBroken).clone()),
       aqStairs: models.stairs.clone(),
+      aqChamberDoor: models.wall.clone(),
+      aqLanterns: [models.lantern.clone(), models.lantern.clone()],
       resCols: [0, 1, 2, 3, 4, 5].map((i) =>
         (i % 3 === 0 ? models.columnBroken : models.column).clone()
       ),
       resBasin: models.basin.clone(),
       caveEntrance: models.caveEntrance.clone(),
       caveRelic: models.relic.clone(),
+      shadowCaveArch: models.caveEntrance.clone(),
+      shadowCaveBasin: models.basin.clone(),
+      shadowCaveLantern: models.lantern.clone(),
+      rootTunnelLogs: [0, 1, 2, 3].map(() => models.log.clone()),
+      aqueductOverlookCol: models.columnBroken.clone(),
     }
   }, [models])
 
@@ -347,6 +358,9 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const bridgeY = getTerrainHeight3D(DROWNED_BRIDGE_POS_3D.x, DROWNED_BRIDGE_POS_3D.z)
   const floodedY = getTerrainHeight3D(FLOODED_SETTLEMENT_POS_3D.x, FLOODED_SETTLEMENT_POS_3D.z)
   const panoramaY = getTerrainHeight3D(DROWNED_PANORAMA_POS_3D.x, DROWNED_PANORAMA_POS_3D.z)
+  const rootTunnelY = getTerrainHeight3D(GIANT_ROOT_TUNNEL_POS_3D.x, GIANT_ROOT_TUNNEL_POS_3D.z)
+  const aqOverlookY = getTerrainHeight3D(AQUEDUCT_OVERLOOK_POS_3D.x, AQUEDUCT_OVERLOOK_POS_3D.z)
+  const shadowCaveY = getTerrainHeight3D(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -565,7 +579,7 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       </group>
 
       {/* ================================================================= */}
-      {/* 3. THE WHISPERING AQUEDUCT (Broken Skyway Arches & Stone Span)    */}
+      {/* 3. THE WHISPERING AQUEDUCT (Monumental 5-Arch Ravine Span)        */}
       {/* ================================================================= */}
       <group position={[AQUEDUCT_POS_3D.x, aqY, AQUEDUCT_POS_3D.z]} name="ruin-whispering-aqueduct">
         {/* Massive Overgrown Montaigle Tower Ruin */}
@@ -576,8 +590,8 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           </RigidBody>
         )}
 
-        {/* Sequential Ruined Stone Aqueduct Span */}
-        {[-6, 0, 6].map((offsetZ, idx) => (
+        {/* Sequential 5-Arch Stone Aqueduct Span Crossing the Ravine */}
+        {[-12, -6, 0, 6, 12].map((offsetZ, idx) => (
           <RigidBody key={idx} type="fixed" colliders={false} position={[0, 0, offsetZ]} rotation={[0, Math.PI / 2, 0]}>
             <CuboidCollider args={[1.0, 2.6, 0.9]} position={[-2.2, 2.6, 0]} />
             <CuboidCollider args={[1.0, 2.6, 0.9]} position={[2.2, 2.6, 0]} />
@@ -585,16 +599,83 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           </RigidBody>
         ))}
 
-        {/* Elevated Aqueduct Flume Trough Deck */}
-        <mesh position={[0, 3.7, 0]} castShadow receiveShadow material={weatheredWallMat}>
-          <boxGeometry args={[3.2, 0.55, 19.0]} />
+        {/* Moss-Covered Supporting Pillars flanking the Aqueduct */}
+        {[
+          [-3.4, -9],
+          [3.4, -9],
+          [-3.4, 9],
+          [3.4, 9],
+        ].map(([px, pz], idx) => (
+          <primitive
+            key={idx}
+            object={cloned.aqColumns[idx]}
+            position={[px, 0, pz]}
+            scale={1.35}
+          />
+        ))}
+
+        {/* Elevated Aqueduct Flume Trough Deck & Side Parapets */}
+        <mesh position={[0, 3.65, 0]} castShadow receiveShadow material={weatheredWallMat}>
+          <boxGeometry args={[3.4, 0.5, 29.0]} />
+        </mesh>
+        <mesh position={[-1.45, 4.1, 0]} castShadow receiveShadow material={mossyStoneMat}>
+          <boxGeometry args={[0.45, 0.55, 29.0]} />
+        </mesh>
+        <mesh position={[1.45, 4.1, 0]} castShadow receiveShadow material={mossyStoneMat}>
+          <boxGeometry args={[0.45, 0.55, 29.0]} />
         </mesh>
 
-        {/* Walkable Stone Stairs Approaching Aqueduct Mechanism */}
+        {/* Collapsed Northern Section Debris */}
+        <group position={[0.4, -0.45, -15.8]} rotation={[0.18, 0.42, -0.14]}>
+          <mesh castShadow receiveShadow material={mossyStoneMat}>
+            <boxGeometry args={[2.8, 0.85, 2.6]} />
+          </mesh>
+        </group>
+
+        {/* Walkable Stone Stairs Approaching Aqueduct Maintenance Terrace */}
         <RigidBody type="fixed" colliders={false} position={[-3.2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <CuboidCollider args={[1.6, 0.65, 1.2]} position={[0, 0.6, 0]} />
           <primitive object={cloned.aqStairs} scale={1.45} />
         </RigidBody>
+
+        {/* Hidden Maintenance Passage Alcove & Lanterns */}
+        <group position={[4.2, 0.1, 2.4]} rotation={[0, -0.35, 0]} name="aqueduct-maintenance-passage">
+          <primitive object={cloned.aqLanterns[0]} position={[-1.1, 0.2, 1.2]} scale={1.1} />
+          <primitive object={cloned.aqLanterns[1]} position={[1.1, 0.2, -1.2]} scale={1.1} />
+          <pointLight position={[0, 1.8, 0]} color="#f59e0b" intensity={3.4} distance={12} decay={2} />
+        </group>
+
+        {/* Sealed Future Hydraulic Chamber Entrance (Preserved Locked Until Chapter 2) */}
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[5.6, 0, -4.6]}
+          rotation={[0, -Math.PI / 4, 0]}
+          name="future-hydraulic-chamber-portal"
+        >
+          <CuboidCollider args={[2.2, 1.9, 0.6]} position={[0, 1.9, 0]} />
+          <primitive object={cloned.aqChamberDoor} scale={[1.6, 1.5, 1.3]} />
+          <mesh position={[0, 1.5, 0.45]}>
+            <planeGeometry args={[1.5, 2.2]} />
+            <meshStandardMaterial color="#0b1f22" emissive="#0284c7" emissiveIntensity={0.45} roughness={0.85} />
+          </mesh>
+        </RigidBody>
+
+        {/* Two Archaeological Inscription Stelae */}
+        {[
+          { pos: [-4.8, 1.1, 4.2] as [number, number, number], rotY: 0.45 },
+          { pos: [2.8, 1.1, 8.6] as [number, number, number], rotY: -0.55 },
+        ].map((stela, idx) => (
+          <group key={idx} position={stela.pos} rotation={[0, stela.rotY, 0]}>
+            <mesh castShadow receiveShadow material={weatheredWallMat}>
+              <boxGeometry args={[0.85, 1.75, 0.26]} />
+            </mesh>
+            <mesh position={[0, 0.05, 0.14]}>
+              <planeGeometry args={[0.62, 1.28]} />
+              <meshStandardMaterial color="#042f2e" emissive="#22d3ee" emissiveIntensity={0.95} />
+            </mesh>
+          </group>
+        ))}
 
         {/* Aqueduct Control Relic */}
         <group ref={aqRelicRef} position={[0, 2.9, 1.2]}>
@@ -833,6 +914,76 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </RigidBody>
         <primitive object={cloned.gateCols[1]} position={[-3.2, 0.35, -2.5]} scale={1.1} />
         <pointLight position={[0, 2.2, 0]} color="#fbbf24" intensity={2.8} distance={12} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 11. GIANT ROOT TUNNEL (Shadow Thicket Natural Archway)            */}
+      {/* ================================================================= */}
+      <group
+        position={[GIANT_ROOT_TUNNEL_POS_3D.x, rootTunnelY, GIANT_ROOT_TUNNEL_POS_3D.z]}
+        rotation={[0, 1.25, 0]}
+        name="shadow-giant-root-tunnel"
+      >
+        {/* Overarching Fallen Ancient Trunks & Tangled Root Pillars (aligned along trail) */}
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.7, 2.2, 5.0]} position={[-4.8, 2.0, 0]} />
+          <CuboidCollider args={[0.7, 2.2, 5.0]} position={[4.8, 2.0, 0]} />
+          <primitive object={cloned.rootTunnelLogs[0]} position={[-4.0, 1.8, -1.6]} rotation={[0.1, 0.15, -0.52]} scale={1.15} />
+          <primitive object={cloned.rootTunnelLogs[1]} position={[4.0, 1.8, 1.6]} rotation={[-0.1, -0.15, 0.52]} scale={1.15} />
+          <primitive object={cloned.rootTunnelLogs[2]} position={[-1.4, 4.1, 0.6]} rotation={[0.08, 0.25, 1.48]} scale={1.25} />
+          <primitive object={cloned.rootTunnelLogs[3]} position={[1.4, 4.3, -1.0]} rotation={[-0.08, -0.2, -1.48]} scale={1.2} />
+        </RigidBody>
+        <pointLight position={[0, 2.4, 0]} color="#34d399" intensity={2.2} distance={12} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 12. ANCIENT AQUEDUCT OVERLOOK (Shadow Thicket Vantage Terrace)    */}
+      {/* ================================================================= */}
+      <group
+        position={[AQUEDUCT_OVERLOOK_POS_3D.x, aqOverlookY, AQUEDUCT_OVERLOOK_POS_3D.z]}
+        rotation={[0, 2.35, 0]}
+        name="shadow-aqueduct-overlook"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.25, 4.8]} position={[0, -0.08, 0]} />
+          <mesh position={[0, 0.05, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[4.6, 5.0, 0.35, 10]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.aqueductOverlookCol} position={[2.6, 0.35, -1.8]} scale={1.15} />
+        <pointLight position={[0, 2.0, 0]} color="#38bdf8" intensity={2.6} distance={12} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 13. HIDDEN FOREST CAVE (Shadow Thicket Spring Grotto)             */}
+      {/* ================================================================= */}
+      <group
+        position={[SHADOW_CAVE_POS_3D.x, shadowCaveY, SHADOW_CAVE_POS_3D.z]}
+        rotation={[0, -2.1, 0]}
+        name="shadow-hidden-forest-cave"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[-2.0, 2.1, 0]} />
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[2.0, 2.1, 0]} />
+          <CuboidCollider args={[2.8, 0.6, 1.5]} position={[0, 4.0, 0]} />
+          <primitive object={cloned.shadowCaveArch} scale={[1.9, 1.35, 1.7]} />
+        </RigidBody>
+        <mesh position={[-1.4, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[1.4, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[0, 3.4, -2.6]} scale={[2.6, 1.3, 2.5]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.4, 1]} />
+        </mesh>
+        <mesh position={[0, 2.0, -2.2]}>
+          <boxGeometry args={[3.4, 3.8, 4.4]} />
+          <meshStandardMaterial color="#070d12" roughness={1} side={THREE.BackSide} />
+        </mesh>
+        <primitive object={cloned.shadowCaveLantern} position={[-2.5, 0.2, 1.4]} scale={1.15} />
+        <primitive object={cloned.shadowCaveBasin} position={[0, 0.35, -1.8]} scale={1.1} />
+        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.2} distance={11} decay={2} />
       </group>
     </group>
   )

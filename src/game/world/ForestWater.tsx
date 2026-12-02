@@ -4,10 +4,12 @@ import { useFrame } from '@react-three/fiber'
 import {
   AQUEDUCT_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  getShadowStreamWaypoints3D,
   getStreamWaterHeight3D,
   getStreamWaypoints3D,
   getTerrainHeight3D,
   RESERVOIR_POS_3D,
+  SHADOW_CAVE_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_BASIN_POS_3D,
 } from '../engine/WorldCoords.ts'
@@ -209,13 +211,14 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
     )
   }, [riverFlowSpeed, gateRestored, aqueductRestored, reservoirRestored, reflectPower])
 
-  // Construct curved river ribbon geometry cleanly matching carved terrain stream bed
-  const riverGeometry = useMemo(() => {
-    const waypoints = getStreamWaypoints3D()
+  const buildRiverRibbonGeometry = (
+    waypoints: { x: number; z: number; halfWidth: number }[],
+    steps: number,
+    yExtraOffset = 0
+  ) => {
     const curve = new THREE.CatmullRomCurve3(
-      waypoints.map((w) => new THREE.Vector3(w.x, getStreamWaterHeight3D(w.x, w.z), w.z))
+      waypoints.map((w) => new THREE.Vector3(w.x, getStreamWaterHeight3D(w.x, w.z) + yExtraOffset, w.z))
     )
-    const steps = 160
     const positions: number[] = []
     const uvs: number[] = []
     const indices: number[] = []
@@ -226,10 +229,9 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
       const tan = curve.getTangent(t).normalize()
       const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize()
 
-      // Smoothly sample stream half-width tucked inside carved riverbanks
       const wIdx = Math.min(waypoints.length - 1, Math.floor(t * (waypoints.length - 1)))
       const halfW = waypoints[wIdx].halfWidth * 0.94
-      const waterY = getStreamWaterHeight3D(pt.x, pt.z)
+      const waterY = getStreamWaterHeight3D(pt.x, pt.z) + yExtraOffset
 
       const leftPt = pt.clone().addScaledVector(right, -halfW)
       const rightPt = pt.clone().addScaledVector(right, halfW)
@@ -253,7 +255,19 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
     geo.setIndex(indices)
     geo.computeVertexNormals()
     return geo
-  }, [])
+  }
+
+  // Construct curved river ribbon geometry cleanly matching carved terrain stream bed
+  const riverGeometry = useMemo(
+    () => buildRiverRibbonGeometry(getStreamWaypoints3D(), 160),
+    []
+  )
+
+  // Stage 4A: Shadow Thicket Ravine Tributary Stream (tucked cleanly into carved ravine bed)
+  const shadowStreamGeom = useMemo(
+    () => buildRiverRibbonGeometry(getShadowStreamWaypoints3D(), 72, -1.55),
+    []
+  )
 
   // Animated waterfall curtain particles ref
   const waterfallFoamRef = useRef<THREE.Points | null>(null)
@@ -432,6 +446,33 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
           <planeGeometry args={[52, 8.2, 18, 6]} />
         </mesh>
       </group>
+
+      {/* Stage 4A: Shadow Thicket Ravine Stream, Aqueduct Flume & Cave Spring */}
+      <mesh geometry={shadowStreamGeom} material={riverMaterial} name="shadow-thicket-stream" />
+      <mesh
+        position={[
+          AQUEDUCT_POS_3D.x,
+          getTerrainHeight3D(AQUEDUCT_POS_3D.x, AQUEDUCT_POS_3D.z) + 3.93,
+          AQUEDUCT_POS_3D.z,
+        ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={riverMaterial}
+        name="whispering-aqueduct-flume-water"
+      >
+        <planeGeometry args={[2.3, 27.5, 4, 16]} />
+      </mesh>
+      <mesh
+        position={[
+          SHADOW_CAVE_POS_3D.x,
+          getTerrainHeight3D(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z) + 0.14,
+          SHADOW_CAVE_POS_3D.z + 2.5,
+        ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={riverMaterial}
+        name="shadow-cave-spring-pool"
+      >
+        <circleGeometry args={[3.4, 20]} />
+      </mesh>
     </group>
   )
 })

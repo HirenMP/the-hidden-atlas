@@ -160,6 +160,54 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     symbol: '🏛',
     chapterId: 'chapter_2',
   },
+  {
+    id: 'codex_shadow_thicket',
+    category: 'discovery',
+    title: 'The Shadow Thicket',
+    location: 'Northeast Canopy · Whispering Trail',
+    description:
+      'A dense, mist-draped broadleaf forest where colossal roots and overlapping crowns shelter ancient Aqualith stonework.',
+    historicalSignificance:
+      'Aqualith builders routed elevated aqueducts high above these humid ravines to carry mountain spring water without felling the sacred grove.',
+    symbol: '🌲',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_giant_root_tunnel',
+    category: 'discovery',
+    title: 'The Giant Root Tunnel',
+    location: 'The Shadow Thicket · Western Approach',
+    description:
+      'Interlaced fallen trunks and buttress roots forming a natural archway along the ancient maintenance trail.',
+    historicalSignificance:
+      'Marks the historical boundary between the sunlit Verdant Woods and the deep Aqualith aqueduct corridor.',
+    symbol: '🪵',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_whispering_ravine',
+    category: 'discovery',
+    title: 'Whispering Ravine & Aqueduct',
+    location: 'The Shadow Thicket · Central Gorge',
+    description:
+      'A 5-arch stone aqueduct spanning a carved forest ravine, complete with maintenance stairs, glyph stelae, and a sealed hydraulic chamber.',
+    historicalSignificance:
+      'Mountain drafts funneling beneath the arches gave the structure its name; its upper flume remains dormant awaiting valve realignment.',
+    symbol: '🌉',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_shadow_cave',
+    category: 'discovery',
+    title: 'Hidden Forest Cave',
+    location: 'The Shadow Thicket · Northeast Cliff',
+    description:
+      'A mossy spring grotto tucked beneath the northeastern ridge, feeding a clear tributary stream into Whispering Ravine.',
+    historicalSignificance:
+      'Served as a natural headwater shrine where Aqualith hydrologists monitored spring flow into the aqueduct.',
+    symbol: '🕯',
+    chapterId: 'chapter_2',
+  },
 
   // Inscriptions
   {

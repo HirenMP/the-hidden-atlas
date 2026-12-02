@@ -84,4 +84,17 @@ Measured on **AMD Radeon 740M Integrated Graphics** at **1280 × 720** (`recordV
 | **Puzzle Return Settled (Medium)** | **30 FPS** | 33.66 ms | 66.7 ms | 66.9 ms | **15 FPS** | 405 dc | 252 MB |
 | **Drowned Valley Showcase Corridor** | **34 FPS** | 29.21 ms | 50.0 ms | 66.6 ms | **15 FPS** | ~320 dc | 218 MB |
 | **Flooded Aqualith Settlement (Medium)** | **31–38 FPS** | 31.85 ms | 83.4 ms | 100.0 ms | **10 FPS** | 301 dc | 262 MB |
-| **Sunken Water Gate Temple** | **60 FPS** | 16.54 ms | 16.8 ms | 16.9 ms | **60 FPS** | — | 173 MB |
+| **Sunken Water Gate Temple** | **60 FPS** | 16.54 ms | 16.8 ms | 16.9 ms | **59–60 FPS** | — | 186 MB |
+
+---
+
+## 5. Phase 6 Stage 4A Shadow Thicket Benchmarks
+
+Measured on **AMD Radeon 740M Integrated Graphics** at **1280 × 720** after adding The Shadow Thicket (Whispering Aqueduct, Giant Root Tunnel, Whispering Ravine, Hidden Forest Cave, and smooth region lighting/fog blending):
+
+| Route / Preset | Avg FPS | Avg Frame Time | p95 Frame Time | Max Frame Time | 1% Low FPS | Memory (Heap) |
+|---|---|---|---|---|---|---|
+| **Shadow Thicket (Medium, No Video)** | **32 FPS** | 31.64 ms | 49.9 ms | 66.9 ms | **15 FPS** | 312 MB |
+| **Shadow Thicket (Medium, Video On)** | **30 FPS** | 33.29 ms | 66.7 ms | 100.1 ms | **12 FPS** | 269 MB |
+| **Forest Interior (Low, Test-F)** | **58 FPS** | 17.22 ms | 19.8 ms | 33.6 ms | **30 FPS** | 243 MB |
+| **Drowned Valley Showcase (Test-Stage2)** | **34 FPS** | 29.36 ms | 33.4 ms | 36.7 ms | **30 FPS** | 253 MB |

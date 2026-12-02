@@ -12,10 +12,15 @@ import {
 import { CAMP_SITE, DISCOVERY_SITES_PHASE1 } from '../engine/forestMap'
 import { initializeLoaders } from '../engine/AssetManager.ts'
 import {
+  AQUEDUCT_OVERLOOK_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  GIANT_ROOT_TUNNEL_POS_3D,
+  SHADOW_CAVE_POS_3D,
+  SHADOW_THICKET_ENTRANCE_POS_3D,
   WATERFALL_CAVE_POS_3D,
+  WHISPERING_RAVINE_POS_3D,
   getTerrainHeight3D,
   to2DCoords,
   to3DCoords,
@@ -118,6 +123,51 @@ const WORLD_VIEWPOINTS: WorldViewpointDef[] = [
     pos: DROWNED_PANORAMA_POS_3D,
     radius: 11,
     codexId: 'codex_emerald_cascade',
+  },
+  {
+    id: 'viewpoint_shadow_thicket_entrance',
+    cinematicId: 'viewpoint_shadow_thicket_entrance',
+    title: 'THE SHADOW THICKET',
+    prompt: 'Press [E] or click to survey the Shadow Thicket entrance',
+    pos: SHADOW_THICKET_ENTRANCE_POS_3D,
+    radius: 9.5,
+    codexId: 'codex_shadow_thicket',
+  },
+  {
+    id: 'viewpoint_giant_root_tunnel',
+    cinematicId: 'viewpoint_giant_root_tunnel',
+    title: 'GIANT ROOT TUNNEL',
+    prompt: 'Press [E] or click to inspect the Giant Root Tunnel',
+    pos: GIANT_ROOT_TUNNEL_POS_3D,
+    radius: 9.0,
+    codexId: 'codex_giant_root_tunnel',
+  },
+  {
+    id: 'viewpoint_whispering_ravine',
+    cinematicId: 'viewpoint_whispering_ravine',
+    title: 'WHISPERING RAVINE',
+    prompt: 'Press [E] or click to survey the Whispering Ravine',
+    pos: WHISPERING_RAVINE_POS_3D,
+    radius: 10.0,
+    codexId: 'codex_whispering_ravine',
+  },
+  {
+    id: 'viewpoint_aqueduct_overlook',
+    cinematicId: 'viewpoint_aqueduct_overlook',
+    title: 'ANCIENT AQUEDUCT OVERLOOK',
+    prompt: 'Press [E] or click to survey the Whispering Aqueduct',
+    pos: AQUEDUCT_OVERLOOK_POS_3D,
+    radius: 9.5,
+    codexId: 'codex_whispering_ravine',
+  },
+  {
+    id: 'viewpoint_hidden_forest_cave',
+    cinematicId: 'viewpoint_hidden_forest_cave',
+    title: 'HIDDEN FOREST CAVE',
+    prompt: 'Press [E] or click to inspect the Shadow Thicket spring grotto',
+    pos: SHADOW_CAVE_POS_3D,
+    radius: 9.5,
+    codexId: 'codex_shadow_cave',
   },
 ]
 
@@ -917,7 +967,7 @@ export default function ForestWorld3D({
       />
 
       {/* CONTEXTUAL EXPLORER DIALOGUE & VIEWPOINT PROMPT */}
-      {!isCinematicActive && nearViewpointDef && !nearbySite && (
+      {!isCinematicActive && nearViewpointDef && !canInteract && (
         <aside
           className="contextual-dialogue-toast"
           role="status"
