@@ -98,3 +98,4 @@ Measured on **AMD Radeon 740M Integrated Graphics** at **1280 × 720** after add
 | **Shadow Thicket (Medium, Video On)** | **30 FPS** | 33.29 ms | 66.7 ms | 100.1 ms | **12 FPS** | 269 MB |
 | **Forest Interior (Low, Test-F)** | **58 FPS** | 17.22 ms | 19.8 ms | 33.6 ms | **30 FPS** | 243 MB |
 | **Drowned Valley Showcase (Test-Stage2)** | **34 FPS** | 29.36 ms | 33.4 ms | 36.7 ms | **30 FPS** | 253 MB |
+| **Forgotten Ruins Ancient City (Medium, No Video)** | **31 FPS** | 32.69 ms | 50.0 ms | 66.8 ms | **15 FPS** | 258 MB |

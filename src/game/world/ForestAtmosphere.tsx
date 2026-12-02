@@ -388,10 +388,23 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     }
     if (sunLightRef.current) {
       const sunRegionScale =
-        region.id === 'shadow_thicket' ? 0.78 : region.id === 'abyssal_wilds' ? 0.72 : 1.0
+        region.id === 'shadow_thicket'
+          ? 0.78
+          : region.id === 'abyssal_wilds'
+            ? 0.72
+            : region.id === 'forgotten_ruins'
+              ? 1.08
+              : 1.0
       const bScale = 0.65 + brightness * 0.55
       const targetSun = (isRaining ? 1.0 : 2.1 * sunRegionScale) * bScale
       sunLightRef.current.intensity += (targetSun - sunLightRef.current.intensity) * lerpAlpha
+      const targetSunHex = isRaining
+        ? '#9dbcd4'
+        : region.id === 'forgotten_ruins'
+          ? '#ffebb8'
+          : '#ffe4b8'
+      blendSkyColorRef.current.set(targetSunHex)
+      sunLightRef.current.color.lerp(blendSkyColorRef.current, lerpAlpha)
     }
   })
 

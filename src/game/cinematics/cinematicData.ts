@@ -5,10 +5,16 @@ import {
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  FORGOTTEN_STREETS_POS_3D,
+  GATEWAY_ANCIENTS_POS_3D,
   GIANT_ROOT_TUNNEL_POS_3D,
+  GUARDIANS_HALL_POS_3D,
+  LOST_CITY_OVERLOOK_POS_3D,
+  RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SHADOW_THICKET_ENTRANCE_POS_3D,
   SUNKEN_GATE_POS_3D,
+  TEMPLE_CURRENTS_POS_3D,
   WATERFALL_BASIN_POS_3D,
   WATERFALL_CAVE_POS_3D,
   WHISPERING_RAVINE_POS_3D,
@@ -754,6 +760,270 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         eyebrow: 'ARCHAEOLOGICAL SITE DISCOVERED',
         title: 'Hidden Forest Cave',
         subtitle: 'Headwaters of the Shadow Thicket',
+      },
+    ],
+  },
+
+  viewpoint_gateway_ancients: {
+    id: 'viewpoint_gateway_ancients',
+    name: 'Discovery — Gateway of Ancients',
+    durationSec: 5.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: GATEWAY_ANCIENTS_POS_3D.x - 6, y: 6.2, z: GATEWAY_ANCIENTS_POS_3D.z - 12 },
+        target: { x: GATEWAY_ANCIENTS_POS_3D.x, y: 4.5, z: GATEWAY_ANCIENTS_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: GATEWAY_ANCIENTS_POS_3D.x + 5, y: 7.4, z: GATEWAY_ANCIENTS_POS_3D.z - 8 },
+        target: { x: FORGOTTEN_STREETS_POS_3D.x, y: 3.0, z: FORGOTTEN_STREETS_POS_3D.z + 6 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_gw_1',
+        startSec: 0.5,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'An entire Aqualith city hidden beneath the southern canopy—these twin arches mark the Gateway of Ancients.',
+      },
+    ],
+    audioCues: [{ id: 'vp_gw_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'REGION DISCOVERED',
+        title: 'The Forgotten Ruins',
+        subtitle: 'Gateway of Ancients',
+      },
+    ],
+  },
+
+  viewpoint_forgotten_streets: {
+    id: 'viewpoint_forgotten_streets',
+    name: 'Discovery — Forgotten Streets',
+    durationSec: 5.2,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: FORGOTTEN_STREETS_POS_3D.x - 5, y: 5.2, z: FORGOTTEN_STREETS_POS_3D.z - 8 },
+        target: { x: FORGOTTEN_STREETS_POS_3D.x, y: 2.5, z: FORGOTTEN_STREETS_POS_3D.z + 6 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.2,
+        position: { x: FORGOTTEN_STREETS_POS_3D.x + 6, y: 6.0, z: FORGOTTEN_STREETS_POS_3D.z + 4 },
+        target: { x: RESERVOIR_POS_3D.x, y: 3.2, z: RESERVOIR_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_str_1',
+        startSec: 0.5,
+        endSec: 4.5,
+        speaker: 'Explorer',
+        text: 'Paved stone avenues, collapsed dwellings, and courtyard walls—people lived beside these cisterns for centuries.',
+      },
+    ],
+    audioCues: [{ id: 'vp_str_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'LANDMARK DISCOVERED',
+        title: 'The Forgotten Streets',
+        subtitle: 'Sunken Cisterns of Sylva Prima',
+      },
+    ],
+  },
+
+  viewpoint_guardians_hall: {
+    id: 'viewpoint_guardians_hall',
+    name: 'Viewpoint — Hall of Ancient Guardians',
+    durationSec: 6.0,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: GUARDIANS_HALL_POS_3D.x + 10, y: 6.5, z: GUARDIANS_HALL_POS_3D.z + 8 },
+        target: { x: GUARDIANS_HALL_POS_3D.x, y: 4.2, z: GUARDIANS_HALL_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.0,
+        position: { x: GUARDIANS_HALL_POS_3D.x - 9, y: 7.5, z: GUARDIANS_HALL_POS_3D.z + 7 },
+        target: { x: GUARDIANS_HALL_POS_3D.x, y: 3.5, z: GUARDIANS_HALL_POS_3D.z - 2 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_grd_1',
+        startSec: 0.6,
+        endSec: 5.2,
+        speaker: 'Explorer',
+        text: 'Monolithic guardian pillars encircling a ceremonial plaza—the Aqualiths honored their water stewards here.',
+      },
+    ],
+    audioCues: [{ id: 'vp_grd_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'MONUMENT DISCOVERED',
+        title: 'Hall of Ancient Guardians',
+        subtitle: 'The Forgotten Ruins',
+      },
+    ],
+  },
+
+  viewpoint_temple_currents: {
+    id: 'viewpoint_temple_currents',
+    name: 'Viewpoint — Temple of Currents',
+    durationSec: 5.8,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: TEMPLE_CURRENTS_POS_3D.x - 9, y: 5.8, z: TEMPLE_CURRENTS_POS_3D.z - 8 },
+        target: { x: TEMPLE_CURRENTS_POS_3D.x, y: 2.2, z: TEMPLE_CURRENTS_POS_3D.z + 2 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.8,
+        position: { x: TEMPLE_CURRENTS_POS_3D.x + 8, y: 6.5, z: TEMPLE_CURRENTS_POS_3D.z + 6 },
+        target: { x: TEMPLE_CURRENTS_POS_3D.x - 2, y: 2.0, z: TEMPLE_CURRENTS_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_cur_1',
+        startSec: 0.6,
+        endSec: 5.0,
+        speaker: 'Explorer',
+        text: 'Stone channels and a distribution basin—the Temple of Currents still carries a trickle of mountain runoff.',
+      },
+    ],
+    audioCues: [{ id: 'vp_cur_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'HYDRAULIC SANCTUARY',
+        title: 'Temple of Currents',
+        subtitle: 'Eastern Water Distribution Wing',
+      },
+    ],
+  },
+
+  viewpoint_silent_reservoir: {
+    id: 'viewpoint_silent_reservoir',
+    name: 'Viewpoint — Silent Reservoir Entrance',
+    durationSec: 6.0,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: RESERVOIR_POS_3D.x - 8, y: 6.5, z: RESERVOIR_POS_3D.z + 14 },
+        target: { x: RESERVOIR_POS_3D.x, y: 2.6, z: RESERVOIR_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.0,
+        position: { x: RESERVOIR_POS_3D.x + 9, y: 8.0, z: RESERVOIR_POS_3D.z - 12 },
+        target: { x: RESERVOIR_POS_3D.x, y: 2.2, z: RESERVOIR_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_res_1',
+        startSec: 0.6,
+        endSec: 5.2,
+        speaker: 'Explorer',
+        text: 'The Silent Reservoir—six pillars surrounding a sealed subterranean vault. Its pressure conduits are still dormant.',
+      },
+    ],
+    audioCues: [{ id: 'vp_res_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'AQUALITH CISTERN',
+        title: 'The Silent Reservoir',
+        subtitle: 'Subterranean Pressure Vault',
+      },
+    ],
+  },
+
+  viewpoint_lost_city_overlook: {
+    id: 'viewpoint_lost_city_overlook',
+    name: 'Viewpoint — Lost City Overlook',
+    durationSec: 6.8,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: LOST_CITY_OVERLOOK_POS_3D.x - 6, y: 12.2, z: LOST_CITY_OVERLOOK_POS_3D.z + 4 },
+        target: { x: RESERVOIR_POS_3D.x, y: 3.0, z: RESERVOIR_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.5,
+        position: { x: LOST_CITY_OVERLOOK_POS_3D.x + 8, y: 14.0, z: LOST_CITY_OVERLOOK_POS_3D.z - 2 },
+        target: { x: FORGOTTEN_STREETS_POS_3D.x, y: 2.5, z: FORGOTTEN_STREETS_POS_3D.z },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 6.8,
+        position: { x: LOST_CITY_OVERLOOK_POS_3D.x, y: 11.8, z: LOST_CITY_OVERLOOK_POS_3D.z + 5 },
+        target: { x: GUARDIANS_HALL_POS_3D.x + 12, y: 3.2, z: GUARDIANS_HALL_POS_3D.z - 10 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_city_ov_1',
+        startSec: 0.6,
+        endSec: 6.0,
+        speaker: 'Explorer',
+        text: 'From this ridge you can see the entire lost city—streets, guardian monoliths, and the Silent Reservoir reclaimed by the forest.',
+      },
+    ],
+    audioCues: [{ id: 'vp_city_ov_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.2,
+        eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
+        title: 'Lost City Overlook',
+        subtitle: 'The Forgotten Ruins',
       },
     ],
   },

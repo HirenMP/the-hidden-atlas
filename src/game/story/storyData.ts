@@ -149,6 +149,78 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     chapterId: 'chapter_2',
   },
   {
+    id: 'codex_gateway_ancients',
+    category: 'discovery',
+    title: 'Gateway of Ancients',
+    location: 'The Forgotten Ruins · Northern Threshold',
+    description:
+      'A monumental double-archway flanked by weathered stone pillars and lantern plinths marking the entrance to the abandoned Aqualith city.',
+    historicalSignificance:
+      'Served as the ceremonial threshold where pilgrims and hydraulic engineers entered the lower cistern district.',
+    symbol: '⛩',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_forgotten_streets',
+    category: 'discovery',
+    title: 'The Forgotten Streets',
+    location: 'The Forgotten Ruins · Central Avenue',
+    description:
+      'Paved stone avenues lined with collapsed residences, overgrown courtyards, and broken staircases reclaimed by roots.',
+    historicalSignificance:
+      'Reveals an organized urban settlement built directly around subterranean water distribution corridors.',
+    symbol: '🏘',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_guardians_hall',
+    category: 'discovery',
+    title: 'Hall of Ancient Guardians',
+    location: 'The Forgotten Ruins · Western Courtyard',
+    description:
+      'A ceremonial circular plaza ringed by towering stone monoliths and fallen pillars, bathed in filtered forest light.',
+    historicalSignificance:
+      'Honored the early Aqualith stewards who maintained harmony between the surface forest and deep bedrock cisterns.',
+    symbol: '🗿',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_temple_currents',
+    category: 'discovery',
+    title: 'Temple of Currents',
+    location: 'The Forgotten Ruins · Eastern Hydraulic Wing',
+    description:
+      'A stone water-distribution sanctuary spanned by an arched footbridge above carved bedrock channels.',
+    historicalSignificance:
+      'Regulated seasonal overflow between the Silent Reservoir and southern basin tributaries.',
+    symbol: '💧',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_silent_reservoir_portal',
+    category: 'discovery',
+    title: 'The Silent Reservoir Entrance',
+    location: 'The Forgotten Ruins · Central Cistern',
+    description:
+      'A grand staircase descending into a ringed stone cistern and sealed subterranean vault.',
+    historicalSignificance:
+      'Houses the master pressure conduits of the lower basin; its inner chamber remains sealed awaiting investigation.',
+    symbol: '🏛',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_lost_city_overlook',
+    category: 'discovery',
+    title: 'Lost City Overlook',
+    location: 'The Forgotten Ruins · Southern Ridge',
+    description:
+      'An elevated stone terrace commanding a sweeping panorama over the reclaimed Aqualith city and Verdant Woods canopy.',
+    historicalSignificance:
+      'Used by Aqualith surveyors to inspect the entire urban water grid from a single vantage point.',
+    symbol: '🔭',
+    chapterId: 'chapter_3',
+  },
+  {
     id: 'codex_flooded_settlement',
     category: 'discovery',
     title: 'The Flooded Aqualith Settlement',
@@ -207,6 +279,78 @@ export const CODEX_ENTRIES: CodexEntry[] = [
       'Served as a natural headwater shrine where Aqualith hydrologists monitored spring flow into the aqueduct.',
     symbol: '🕯',
     chapterId: 'chapter_2',
+  },
+  {
+    id: 'codex_gateway_ancients',
+    category: 'discovery',
+    title: 'Gateway of Ancients',
+    location: 'The Forgotten Ruins · Northern Threshold',
+    description:
+      'A monumental double-archway flanked by weathered stone pillars and lantern plinths marking the entrance to the abandoned Aqualith city.',
+    historicalSignificance:
+      'Served as the ceremonial threshold where pilgrims and hydraulic engineers entered the lower cistern district.',
+    symbol: '⛩',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_forgotten_streets',
+    category: 'discovery',
+    title: 'The Forgotten Streets',
+    location: 'The Forgotten Ruins · Central Avenue',
+    description:
+      'Paved stone avenues lined with collapsed residences, overgrown courtyards, and broken staircases reclaimed by roots.',
+    historicalSignificance:
+      'Reveals an organized urban settlement built directly around subterranean water distribution corridors.',
+    symbol: '🏘',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_guardians_hall',
+    category: 'discovery',
+    title: 'Hall of Ancient Guardians',
+    location: 'The Forgotten Ruins · Western Courtyard',
+    description:
+      'A ceremonial circular plaza ringed by towering stone monoliths and fallen pillars, bathed in filtered forest light.',
+    historicalSignificance:
+      'Honored the early Aqualith stewards who maintained harmony between the surface forest and deep bedrock cisterns.',
+    symbol: '🗿',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_temple_currents',
+    category: 'discovery',
+    title: 'Temple of Currents',
+    location: 'The Forgotten Ruins · Eastern Hydraulic Wing',
+    description:
+      'A stone water-distribution sanctuary spanned by an arched footbridge above carved bedrock channels.',
+    historicalSignificance:
+      'Regulated seasonal overflow between the Silent Reservoir and southern basin tributaries.',
+    symbol: '💧',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_silent_reservoir_portal',
+    category: 'discovery',
+    title: 'The Silent Reservoir Entrance',
+    location: 'The Forgotten Ruins · Central Cistern',
+    description:
+      'A grand staircase descending into a ringed stone cistern and sealed subterranean vault.',
+    historicalSignificance:
+      'Houses the master pressure conduits of the lower basin; its inner chamber remains sealed awaiting investigation.',
+    symbol: '🏛',
+    chapterId: 'chapter_3',
+  },
+  {
+    id: 'codex_lost_city_overlook',
+    category: 'discovery',
+    title: 'Lost City Overlook',
+    location: 'The Forgotten Ruins · Southern Ridge',
+    description:
+      'An elevated stone terrace commanding a sweeping panorama over the reclaimed Aqualith city and Verdant Woods canopy.',
+    historicalSignificance:
+      'Used by Aqualith surveyors to inspect the entire urban water grid from a single vantage point.',
+    symbol: '🔭',
+    chapterId: 'chapter_3',
   },
 
   // Inscriptions

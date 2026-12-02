@@ -10,8 +10,12 @@ import {
   AQUEDUCT_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  GATEWAY_ANCIENTS_POS_3D,
   GIANT_ROOT_TUNNEL_POS_3D,
+  GUARDIANS_HALL_POS_3D,
+  LOST_CITY_OVERLOOK_POS_3D,
   SHADOW_CAVE_POS_3D,
+  TEMPLE_CURRENTS_POS_3D,
   TERRAIN_SIZE_3D,
   to3DCoords,
   WATERFALL_BASIN_POS_3D,
@@ -124,6 +128,10 @@ export default function MiniMap({
         { pos: GIANT_ROOT_TUNNEL_POS_3D, color: '#34d399' },
         { pos: AQUEDUCT_POS_3D, color: '#38bdf8' },
         { pos: SHADOW_CAVE_POS_3D, color: '#f59e0b' },
+        { pos: GATEWAY_ANCIENTS_POS_3D, color: '#fde68a' },
+        { pos: GUARDIANS_HALL_POS_3D, color: '#10b981' },
+        { pos: TEMPLE_CURRENTS_POS_3D, color: '#38bdf8' },
+        { pos: LOST_CITY_OVERLOOK_POS_3D, color: '#fbbf24' },
       ]
       for (const lm of landmarks) {
         ctx.fillStyle = lm.color

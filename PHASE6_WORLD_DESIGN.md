@@ -52,3 +52,10 @@ Before expanding all six regions, Stage 2 establishes the visual and performance
   - **Drowned Valley Panorama** (`x: 242, z: 22`, `viewpoint_drowned_panorama`).
 - **Interactive Archaeological Field Chart & Fog-of-War (`[M]`):**
   - 30m × 30m Fog-of-War cells (`FOG_CELL_SIZE_3D = 30`) revealed within 45m of the explorer, synced to both `InteractiveWorldMap` and `MiniMap`, with pan/zoom, region selector, marker filters, custom waypoints, and `tideline_forest_save_v2` persistence.
+
+---
+
+## 5. Stage 4A & 4B Region Development (Shadow Thicket & Forgotten Ruins)
+
+- **Stage 4A — The Shadow Thicket:** Giant Root Tunnel (`GIANT_ROOT_TUNNEL_POS_3D`), Whispering Ravine & Tributary Stream (`WHISPERING_RAVINE_POS_3D`), 5-arch Whispering Aqueduct (`AQUEDUCT_POS_3D`) with flume water and sealed hydraulic chamber, Aqueduct Overlook (`AQUEDUCT_OVERLOOK_POS_3D`), and Hidden Forest Cave (`SHADOW_CAVE_POS_3D`).
+- **Stage 4B — The Forgotten Ruins:** Interconnected ancient Aqualith city featuring **Gateway of Ancients** (`GATEWAY_ANCIENTS_POS_3D`), **Forgotten Streets** (`FORGOTTEN_STREETS_POS_3D`), **Hall of Ancient Guardians** (`GUARDIANS_HALL_POS_3D`), **Temple of Currents** (`TEMPLE_CURRENTS_POS_3D`) with `forgotten-currents-channel`, **Silent Reservoir** monumental entrance & dormant vault (`RESERVOIR_POS_3D`), and **Lost City Overlook** (`LOST_CITY_OVERLOOK_POS_3D`).

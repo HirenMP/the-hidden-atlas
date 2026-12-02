@@ -100,4 +100,4 @@ Bundled 1K PBR Texture Sets (`Diffuse`, `nor_gl`, `Rough`, `AO`, `Displacement`)
 ## 7. Phase 6 Stage 3 Procedural Extensions
 
 - **Interactive World Map & Fog-of-War Canvas:** Custom 2D HTML5 Canvas terrain relief shader & archaeological field chart (`src/components/world/InteractiveWorldMap.tsx`).
-- **Drowned Valley Landmarks:** Reuses CC0/MIT stone ruins (`AncientRuins.tsx`), custom procedural waterfall curtain & mist particle system (`ForestWater.tsx`), and procedural mossy rock grotto mounds (`dodecahedronGeometry` with shared `mossyStoneMat`). No external proprietary assets added.
+- **Drowned Valley, Shadow Thicket & Forgotten Ruins Landmarks:** Reuses CC0/MIT stone ruins (`AncientRuins.tsx`), custom procedural waterfall/stream/channel ribbons (`ForestWater.tsx`), and procedural mossy rock grotto mounds (`dodecahedronGeometry` with shared `mossyStoneMat`). No external proprietary assets added.

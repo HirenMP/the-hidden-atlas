@@ -7,14 +7,19 @@ import {
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  FORGOTTEN_STREETS_POS_3D,
+  GATEWAY_ANCIENTS_POS_3D,
   getTerrainHeight3D,
   GIANT_ROOT_TUNNEL_POS_3D,
+  GUARDIANS_HALL_POS_3D,
   HIDDEN_CAVE_POS_3D,
+  LOST_CITY_OVERLOOK_POS_3D,
   PLAYABLE_HALF_EXTENT_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SHADOW_THICKET_ENTRANCE_POS_3D,
   SUNKEN_GATE_POS_3D,
+  TEMPLE_CURRENTS_POS_3D,
   TERRAIN_SIZE_3D,
   WATERFALL_BASIN_POS_3D,
   WATERFALL_CAVE_POS_3D,
@@ -225,6 +230,10 @@ export default function InteractiveWorldMap({
       drawPin(GIANT_ROOT_TUNNEL_POS_3D.x, GIANT_ROOT_TUNNEL_POS_3D.z, '#10b981', 'Giant Root Tunnel')
       drawPin(WHISPERING_RAVINE_POS_3D.x, WHISPERING_RAVINE_POS_3D.z, '#38bdf8', 'Whispering Ravine')
       drawPin(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z, '#f59e0b', 'Hidden Forest Cave')
+      drawPin(GATEWAY_ANCIENTS_POS_3D.x, GATEWAY_ANCIENTS_POS_3D.z, '#fde68a', 'Gateway of Ancients')
+      drawPin(FORGOTTEN_STREETS_POS_3D.x, FORGOTTEN_STREETS_POS_3D.z, '#a7f3d0', 'Forgotten Streets')
+      drawPin(GUARDIANS_HALL_POS_3D.x, GUARDIANS_HALL_POS_3D.z, '#10b981', 'Hall of Guardians')
+      drawPin(TEMPLE_CURRENTS_POS_3D.x, TEMPLE_CURRENTS_POS_3D.z, '#38bdf8', 'Temple of Currents')
     }
 
     // 5. Mission Sites
@@ -268,6 +277,7 @@ export default function InteractiveWorldMap({
         { id: 'viewpoint_drowned_panorama', label: 'Drowned Panorama', pos: DROWNED_PANORAMA_POS_3D },
         { id: 'viewpoint_shadow_thicket_entrance', label: 'Shadow Thicket', pos: SHADOW_THICKET_ENTRANCE_POS_3D },
         { id: 'viewpoint_aqueduct_overlook', label: 'Aqueduct Overlook', pos: AQUEDUCT_OVERLOOK_POS_3D },
+        { id: 'viewpoint_lost_city_overlook', label: 'Lost City Overlook', pos: LOST_CITY_OVERLOOK_POS_3D },
       ]
       for (const vp of vps) {
         if (!discoveredViewpoints.includes(vp.id) && !exploredSet.has(getFogCellKey3D(vp.pos.x, vp.pos.z))) {

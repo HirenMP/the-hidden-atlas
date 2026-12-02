@@ -304,6 +304,35 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
     getChunk(sx, sz).trees.push(giantTree)
   }
 
+  // 1.7 Stage 4B Forgotten Ruins Ancient City Perimeter Oaks
+  const forgottenGroveCoords = [
+    [-54, 48], [-24, 48], [-54, 64], [-22, 62],
+    [-76, 86], [-52, 102], [-26, 98], [2, 78],
+    [-52, 120], [-26, 120], [-66, 108], [-12, 108],
+  ]
+  for (const [fx, fz] of forgottenGroveCoords) {
+    if (isNearKeyFeature3D(fx, fz, 0.8)) continue
+    const scale = 3.0 + rng() * 0.75
+    const r = 0.27 * scale
+    if (!canPlaceSolid(fx, fz, r)) continue
+    const y = getTerrainHeight3D(fx, fz) - 0.28
+    const sp: TreeInstanceData['species'] = rng() < 0.65 ? 'oak' : 'broadleaf'
+    const cityTree: TreeInstanceData = {
+      id: `tree_${allSolidTrees.length}`,
+      x: fx,
+      y,
+      z: fz,
+      rotationY: rng() * Math.PI * 2,
+      scale,
+      variant: Math.floor(rng() * 2),
+      species: sp,
+      trunkColliderRadius: r,
+    }
+    registerSolid(fx, fz, r)
+    allSolidTrees.push(cityTree)
+    getChunk(fx, fz).trees.push(cityTree)
+  }
+
   // 2. Moss-Covered Boulders Aligned to Terrain Slope (Solid Colliders)
   const targetRocks = Math.round(preset.rockCount * 2.3)
   for (let i = 0; i < targetRocks * 3 && allSolidRocks.length < targetRocks; i++) {

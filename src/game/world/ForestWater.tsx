@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import {
   AQUEDUCT_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  getForgottenChannelWaypoints3D,
   getShadowStreamWaypoints3D,
   getStreamWaterHeight3D,
   getStreamWaypoints3D,
@@ -269,6 +270,12 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
     []
   )
 
+  // Stage 4B: Forgotten Ruins Temple of Currents Water Channel
+  const forgottenChannelGeom = useMemo(
+    () => buildRiverRibbonGeometry(getForgottenChannelWaypoints3D(), 48, -0.45),
+    []
+  )
+
   // Animated waterfall curtain particles ref
   const waterfallFoamRef = useRef<THREE.Points | null>(null)
   const cascadeMistRef = useRef<THREE.Points | null>(null)
@@ -449,6 +456,8 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
 
       {/* Stage 4A: Shadow Thicket Ravine Stream, Aqueduct Flume & Cave Spring */}
       <mesh geometry={shadowStreamGeom} material={riverMaterial} name="shadow-thicket-stream" />
+      {/* Stage 4B: Temple of Currents Ancient Water Channel */}
+      <mesh geometry={forgottenChannelGeom} material={riverMaterial} name="forgotten-currents-channel" />
       <mesh
         position={[
           AQUEDUCT_POS_3D.x,

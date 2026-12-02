@@ -15,13 +15,18 @@ import {
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  FORGOTTEN_STREETS_POS_3D,
+  GATEWAY_ANCIENTS_POS_3D,
   getTerrainHeight3D,
   getTerrainSlopeTilt3D,
   GIANT_ROOT_TUNNEL_POS_3D,
+  GUARDIANS_HALL_POS_3D,
   HIDDEN_CAVE_POS_3D,
+  LOST_CITY_OVERLOOK_POS_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SUNKEN_GATE_POS_3D,
+  TEMPLE_CURRENTS_POS_3D,
   WATERFALL_CAVE_POS_3D,
 } from '../engine/WorldCoords.ts'
 
@@ -332,6 +337,25 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       shadowCaveLantern: models.lantern.clone(),
       rootTunnelLogs: [0, 1, 2, 3].map(() => models.log.clone()),
       aqueductOverlookCol: models.columnBroken.clone(),
+      // Stage 4B Forgotten Ruins clones
+      gatewayArches: [models.arch.clone(), models.arch.clone()],
+      gatewayCols: [0, 1, 2, 3].map(() => models.column.clone()),
+      gatewayStairs: models.stairs.clone(),
+      gatewayLanterns: [models.lantern.clone(), models.lantern.clone()],
+      streetWalls: [0, 1, 2, 3, 4, 5].map(() => models.wall.clone()),
+      streetCols: [0, 1, 2, 3].map(() => models.columnBroken.clone()),
+      streetStairs: models.stairs.clone(),
+      guardianCols: [0, 1, 2, 3, 4, 5].map((i) =>
+        (i < 4 ? models.column : models.columnBroken).clone()
+      ),
+      currentsArch: models.arch.clone(),
+      currentsBridge: models.bridgeCenter.clone(),
+      currentsBasin: models.basin.clone(),
+      currentsCols: [0, 1].map(() => models.column.clone()),
+      resPortalArch: models.arch.clone(),
+      resStairs: models.stairs.clone(),
+      resChamberDoor: models.wall.clone(),
+      overlookCols: [models.column.clone(), models.columnBroken.clone()],
     }
   }, [models])
 
@@ -361,6 +385,11 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const rootTunnelY = getTerrainHeight3D(GIANT_ROOT_TUNNEL_POS_3D.x, GIANT_ROOT_TUNNEL_POS_3D.z)
   const aqOverlookY = getTerrainHeight3D(AQUEDUCT_OVERLOOK_POS_3D.x, AQUEDUCT_OVERLOOK_POS_3D.z)
   const shadowCaveY = getTerrainHeight3D(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z)
+  const gatewayY = getTerrainHeight3D(GATEWAY_ANCIENTS_POS_3D.x, GATEWAY_ANCIENTS_POS_3D.z)
+  const streetsY = getTerrainHeight3D(FORGOTTEN_STREETS_POS_3D.x, FORGOTTEN_STREETS_POS_3D.z)
+  const guardiansY = getTerrainHeight3D(GUARDIANS_HALL_POS_3D.x, GUARDIANS_HALL_POS_3D.z)
+  const currentsY = getTerrainHeight3D(TEMPLE_CURRENTS_POS_3D.x, TEMPLE_CURRENTS_POS_3D.z)
+  const cityOverlookY = getTerrainHeight3D(LOST_CITY_OVERLOOK_POS_3D.x, LOST_CITY_OVERLOOK_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -729,6 +758,45 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
 
         {/* Central Reservoir Pressure Pedestal */}
         <primitive object={cloned.resBasin} position={[0, 0.35, 0]} scale={1.65} />
+
+        {/* Stage 4B Monumental Silent Reservoir Entrance Portal, Grand Staircase & Dormant Vault Door */}
+        <RigidBody type="fixed" colliders={false} position={[0, 0, -10.5]}>
+          <CuboidCollider args={[1.0, 2.6, 0.9]} position={[-2.2, 2.6, 0]} />
+          <CuboidCollider args={[1.0, 2.6, 0.9]} position={[2.2, 2.6, 0]} />
+          <primitive object={cloned.resPortalArch} scale={[1.6, 1.5, 1.5]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[0, -0.1, -13.2]}>
+          <CuboidCollider args={[1.8, 0.55, 1.3]} position={[0, 0.5, 0]} />
+          <primitive object={cloned.resStairs} scale={[1.6, 1.3, 1.4]} />
+        </RigidBody>
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[0, 0, 10.6]}
+          name="silent-reservoir-chamber-door"
+        >
+          <CuboidCollider args={[2.3, 2.0, 0.6]} position={[0, 2.0, 0]} />
+          <primitive object={cloned.resChamberDoor} scale={[1.7, 1.6, 1.3]} />
+          <mesh position={[0, 1.6, -0.45]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[1.55, 2.3]} />
+            <meshStandardMaterial color="#07191c" emissive="#0284c7" emissiveIntensity={0.48} roughness={0.85} />
+          </mesh>
+        </RigidBody>
+        {[
+          { pos: [-5.4, 1.1, -9.2] as [number, number, number], rotY: 0.35 },
+          { pos: [5.4, 1.1, -9.2] as [number, number, number], rotY: -0.35 },
+        ].map((stela, idx) => (
+          <group key={idx} position={stela.pos} rotation={[0, stela.rotY, 0]}>
+            <mesh castShadow receiveShadow material={weatheredWallMat}>
+              <boxGeometry args={[0.85, 1.75, 0.26]} />
+            </mesh>
+            <mesh position={[0, 0.05, 0.14]}>
+              <planeGeometry args={[0.62, 1.28]} />
+              <meshStandardMaterial color="#042f2e" emissive="#38bdf8" emissiveIntensity={0.95} />
+            </mesh>
+          </group>
+        ))}
+
         <group ref={resRelicRef} position={[0, 2.7, 0]}>
           <mesh>
             <icosahedronGeometry args={[0.65, 0]} />
@@ -945,9 +1013,9 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         name="shadow-aqueduct-overlook"
       >
         <RigidBody type="fixed" colliders={false}>
-          <CylinderCollider args={[0.25, 4.8]} position={[0, -0.08, 0]} />
-          <mesh position={[0, 0.05, 0]} receiveShadow material={mossyStoneMat}>
-            <cylinderGeometry args={[4.6, 5.0, 0.35, 10]} />
+          <CylinderCollider args={[0.18, 4.8]} position={[0, -0.18, 0]} />
+          <mesh position={[0, -0.02, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[4.6, 5.0, 0.25, 10]} />
           </mesh>
         </RigidBody>
         <primitive object={cloned.aqueductOverlookCol} position={[2.6, 0.35, -1.8]} scale={1.15} />
@@ -984,6 +1052,184 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         <primitive object={cloned.shadowCaveLantern} position={[-2.5, 0.2, 1.4]} scale={1.15} />
         <primitive object={cloned.shadowCaveBasin} position={[0, 0.35, -1.8]} scale={1.1} />
         <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.2} distance={11} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 14. STAGE 4B — GATEWAY OF ANCIENTS (Northern City Entrance)       */}
+      {/* ================================================================= */}
+      <group
+        position={[GATEWAY_ANCIENTS_POS_3D.x, gatewayY, GATEWAY_ANCIENTS_POS_3D.z]}
+        name="forgotten-gateway-of-ancients"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[1.0, 2.8, 1.0]} position={[-2.6, 2.8, 0]} />
+          <CuboidCollider args={[1.0, 2.8, 1.0]} position={[2.6, 2.8, 0]} />
+          <primitive object={cloned.gatewayArches[0]} position={[0, 0, -1.2]} scale={[1.8, 1.65, 1.55]} />
+          <primitive object={cloned.gatewayArches[1]} position={[0, 0, 2.2]} scale={[1.65, 1.5, 1.45]} />
+        </RigidBody>
+        {/* Flanking Carved Guardian Pillars & Weathered Statues */}
+        {[
+          [-5.2, -1.5],
+          [5.2, -1.5],
+          [-5.6, 2.8],
+          [5.6, 2.8],
+        ].map(([gx, gz], idx) => (
+          <RigidBody key={idx} type="fixed" colliders={false} position={[gx, 0, gz]}>
+            <CylinderCollider args={[2.6, 0.85]} position={[0, 2.6, 0]} />
+            <primitive object={cloned.gatewayCols[idx]} scale={1.25} />
+          </RigidBody>
+        ))}
+        <RigidBody type="fixed" colliders={false} position={[0, -0.05, -4.6]}>
+          <CuboidCollider args={[2.2, 0.4, 1.4]} position={[0, 0.35, 0]} />
+          <primitive object={cloned.gatewayStairs} scale={[1.8, 1.15, 1.4]} />
+        </RigidBody>
+        <primitive object={cloned.gatewayLanterns[0]} position={[-3.4, 0.2, -3.2]} scale={1.2} />
+        <primitive object={cloned.gatewayLanterns[1]} position={[3.4, 0.2, -3.2]} scale={1.2} />
+        <pointLight position={[0, 3.0, 0]} color="#fbbf24" intensity={3.2} distance={16} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 15. STAGE 4B — FORGOTTEN STREETS (Avenue, Houses & Courtyards)    */}
+      {/* ================================================================= */}
+      <group
+        position={[FORGOTTEN_STREETS_POS_3D.x, streetsY, FORGOTTEN_STREETS_POS_3D.z]}
+        name="forgotten-streets-avenue"
+      >
+        {/* Paved Stone Avenue */}
+        <mesh position={[0, 0.04, 0]} receiveShadow material={mossyStoneMat}>
+          <boxGeometry args={[6.8, 0.14, 18.0]} />
+        </mesh>
+        {/* Flanking Abandoned Stone Houses & Explorable Courtyard Walls */}
+        <RigidBody type="fixed" colliders={false} position={[-6.8, 0, -3.5]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[2.4, 1.8, 0.55]} position={[0, 1.8, 0]} />
+          <primitive object={cloned.streetWalls[0]} scale={[1.65, 1.6, 1.3]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[-9.5, 0, -6.2]}>
+          <CuboidCollider args={[2.4, 1.8, 0.55]} position={[0, 1.8, 0]} />
+          <primitive object={cloned.streetWalls[1]} scale={[1.65, 1.6, 1.3]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[6.8, 0, -2.8]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[2.4, 1.8, 0.55]} position={[0, 1.8, 0]} />
+          <primitive object={cloned.streetWalls[2]} scale={[1.65, 1.6, 1.3]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[9.5, 0, 0.8]}>
+          <CuboidCollider args={[2.4, 1.8, 0.55]} position={[0, 1.8, 0]} />
+          <primitive object={cloned.streetWalls[3]} scale={[1.65, 1.6, 1.3]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[-7.2, 0, 4.5]} rotation={[0, 0.35, 0]}>
+          <CuboidCollider args={[2.2, 1.6, 0.5]} position={[0, 1.6, 0]} />
+          <primitive object={cloned.streetWalls[4]} scale={[1.45, 1.4, 1.2]} />
+        </RigidBody>
+        <RigidBody type="fixed" colliders={false} position={[7.2, 0, 5.2]} rotation={[0, -0.35, 0]}>
+          <CuboidCollider args={[2.2, 1.6, 0.5]} position={[0, 1.6, 0]} />
+          <primitive object={cloned.streetWalls[5]} scale={[1.45, 1.4, 1.2]} />
+        </RigidBody>
+        {[
+          [-4.2, -5.5],
+          [4.2, -5.5],
+          [-4.2, 3.8],
+          [4.2, 3.8],
+        ].map(([cx, cz], idx) => (
+          <primitive key={idx} object={cloned.streetCols[idx]} position={[cx, 0, cz]} scale={1.15} />
+        ))}
+        <primitive object={cloned.streetStairs} position={[-5.2, 0, 1.2]} rotation={[0, Math.PI / 2, 0]} scale={1.25} />
+        {/* Historical Street Inscription Stela */}
+        <group position={[4.6, 1.0, 0]} rotation={[0, -0.7, 0]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[0.8, 1.65, 0.24]} />
+          </mesh>
+          <mesh position={[0, 0.05, 0.13]}>
+            <planeGeometry args={[0.58, 1.2]} />
+            <meshStandardMaterial color="#042f2e" emissive="#fbbf24" emissiveIntensity={0.85} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 16. STAGE 4B — HALL OF ANCIENT GUARDIANS (Ceremonial Courtyard)   */}
+      {/* ================================================================= */}
+      <group
+        position={[GUARDIANS_HALL_POS_3D.x, guardiansY, GUARDIANS_HALL_POS_3D.z]}
+        name="forgotten-hall-of-guardians"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.22, 10.2]} position={[0, -0.06, 0]} />
+          <mesh position={[0, 0.04, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[9.8, 10.4, 0.3, 16]} />
+          </mesh>
+        </RigidBody>
+        {/* 4 Monumental Guardian Monoliths + 2 Fallen Pillars */}
+        {[
+          [-6.2, -6.2],
+          [6.2, -6.2],
+          [-6.2, 6.2],
+          [6.2, 6.2],
+        ].map(([gx, gz], idx) => (
+          <RigidBody key={idx} type="fixed" colliders={false} position={[gx, 0.15, gz]}>
+            <CylinderCollider args={[3.2, 1.1]} position={[0, 3.2, 0]} />
+            <primitive object={cloned.guardianCols[idx]} scale={1.65} />
+          </RigidBody>
+        ))}
+        <primitive object={cloned.guardianCols[4]} position={[-3.2, 0.55, 1.8]} rotation={[1.38, 0.4, 0.2]} scale={1.2} />
+        <primitive object={cloned.guardianCols[5]} position={[3.6, 0.55, -2.2]} rotation={[-1.35, -0.3, 0.1]} scale={1.2} />
+        {/* Ceremonial Guardian Record Stela */}
+        <group position={[0, 1.2, -3.5]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[1.1, 2.1, 0.34]} />
+          </mesh>
+          <mesh position={[0, 0.1, 0.18]}>
+            <planeGeometry args={[0.8, 1.55]} />
+            <meshStandardMaterial color="#042f2e" emissive="#10b981" emissiveIntensity={1.0} />
+          </mesh>
+        </group>
+        <pointLight position={[0, 3.6, 0]} color="#fde68a" intensity={3.2} distance={18} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 17. STAGE 4B — TEMPLE OF CURRENTS (Hydraulic Courtyard & Bridge)  */}
+      {/* ================================================================= */}
+      <group
+        position={[TEMPLE_CURRENTS_POS_3D.x, currentsY, TEMPLE_CURRENTS_POS_3D.z]}
+        name="forgotten-temple-of-currents"
+      >
+        <RigidBody type="fixed" colliders={false} position={[0, 0, -6.5]}>
+          <CuboidCollider args={[1.0, 2.5, 0.9]} position={[-2.1, 2.5, 0]} />
+          <CuboidCollider args={[1.0, 2.5, 0.9]} position={[2.1, 2.5, 0]} />
+          <primitive object={cloned.currentsArch} scale={[1.5, 1.4, 1.4]} />
+        </RigidBody>
+        {/* Walkable Stone Bridge Crossing the Temple Water Channel */}
+        <RigidBody type="fixed" colliders={false} position={[0, -0.1, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <CuboidCollider args={[3.2, 0.25, 1.6]} position={[0, 0.12, 0]} />
+          <primitive object={cloned.currentsBridge} scale={[1.8, 0.9, 2.2]} />
+        </RigidBody>
+        <primitive object={cloned.currentsBasin} position={[-4.5, 0.2, 2.8]} scale={1.35} />
+        <primitive object={cloned.currentsCols[0]} position={[-5.2, 0, -3.5]} scale={1.15} />
+        <primitive object={cloned.currentsCols[1]} position={[5.2, 0, -3.5]} scale={1.15} />
+        <pointLight
+          position={[-4.5, 2.2, 2.8]}
+          color={reservoirRestored ? '#34d399' : '#38bdf8'}
+          intensity={2.8}
+          distance={14}
+          decay={2}
+        />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 18. STAGE 4B — LOST CITY OVERLOOK (Southern Ridge Vantage Point)  */}
+      {/* ================================================================= */}
+      <group
+        position={[LOST_CITY_OVERLOOK_POS_3D.x, cityOverlookY, LOST_CITY_OVERLOOK_POS_3D.z]}
+        name="forgotten-lost-city-overlook"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.25, 5.4]} position={[0, -0.08, 0]} />
+          <mesh position={[0, 0.04, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[5.2, 5.6, 0.35, 12]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.overlookCols[0]} position={[-3.6, 0.15, 2.2]} scale={1.15} />
+        <primitive object={cloned.overlookCols[1]} position={[3.6, 0.15, 2.2]} scale={1.1} />
+        <pointLight position={[0, 2.4, 0]} color="#fde68a" intensity={2.8} distance={14} decay={2} />
       </group>
     </group>
   )

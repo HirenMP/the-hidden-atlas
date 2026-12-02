@@ -80,6 +80,13 @@ export const WHISPERING_RAVINE_POS_3D = { x: 50.4, z: -55 }
 export const AQUEDUCT_OVERLOOK_POS_3D = { x: 70, z: -72 }
 export const SHADOW_CAVE_POS_3D = { x: 86, z: -92 }
 
+// Stage 4B Forgotten Ruins Ancient City Landmarks
+export const GATEWAY_ANCIENTS_POS_3D = { x: -39.2, z: 48 }
+export const FORGOTTEN_STREETS_POS_3D = { x: -39.2, z: 58 }
+export const GUARDIANS_HALL_POS_3D = { x: -64, z: 92 }
+export const TEMPLE_CURRENTS_POS_3D = { x: -12, z: 78 }
+export const LOST_CITY_OVERLOOK_POS_3D = { x: -39.2, z: 116 }
+
 // Stage 2 & 3 Trail Network: Verdant Woods -> Drowned Valley Overlook -> Waterfall Cave -> Bridge -> Flooded Settlement -> Panorama
 const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 24, z: -18, radius: 3.4 },
@@ -127,8 +134,8 @@ const SHADOW_THICKET_TRAIL_3D: { x: number; z: number; radius: number }[] = [
 
 const SHADOW_STREAM_3D: { x: number; z: number; halfWidth: number }[] = [
   { x: 86, z: -90, halfWidth: 2.2 },
-  { x: 78, z: -74, halfWidth: 2.6 },
-  { x: 64, z: -58, halfWidth: 3.1 },
+  { x: 84, z: -72, halfWidth: 2.6 },
+  { x: 68, z: -58, halfWidth: 3.1 },
   { x: 50.4, z: -55, halfWidth: 3.4 },
   { x: 36, z: -48, halfWidth: 3.0 },
   { x: 22, z: -42, halfWidth: 2.6 },
@@ -140,6 +147,29 @@ export function getStreamWaypoints3D(): { x: number; z: number; halfWidth: numbe
 
 export function getShadowStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
   return SHADOW_STREAM_3D
+}
+
+// Stage 4B Forgotten Ruins City Avenue & Temple of Currents Channel
+const FORGOTTEN_RUINS_TRAIL_3D: { x: number; z: number; radius: number }[] = [
+  { x: -39.2, z: 24, radius: 3.2 },
+  { x: -39.2, z: 48, radius: 3.6 },
+  { x: -39.2, z: 58, radius: 3.8 },
+  { x: -39.2, z: 67.2, radius: 4.0 },
+  { x: -12, z: 78, radius: 3.4 },
+  { x: -39.2, z: 86, radius: 3.2 },
+  { x: -64, z: 92, radius: 3.8 },
+  { x: -39.2, z: 116, radius: 3.6 },
+]
+
+const FORGOTTEN_CHANNEL_3D: { x: number; z: number; halfWidth: number }[] = [
+  { x: -12, z: 66, halfWidth: 2.4 },
+  { x: -12, z: 78, halfWidth: 2.6 },
+  { x: -12, z: 94, halfWidth: 2.8 },
+  { x: -24, z: 104, halfWidth: 2.4 },
+]
+
+export function getForgottenChannelWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
+  return FORGOTTEN_CHANNEL_3D
 }
 
 function pointToSegmentDistSq(
@@ -202,6 +232,15 @@ export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth
       bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
     }
   }
+  for (let i = 0; i < FORGOTTEN_CHANNEL_3D.length - 1; i++) {
+    const a = FORGOTTEN_CHANNEL_3D[i]
+    const b = FORGOTTEN_CHANNEL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
   return { dist: Math.sqrt(bestDistSq), halfWidth: bestHalfW }
 }
 
@@ -234,6 +273,15 @@ export function getPathInfo3D(x: number, z: number): { dist: number; radius: num
   for (let i = 0; i < SHADOW_THICKET_TRAIL_3D.length - 1; i++) {
     const a = SHADOW_THICKET_TRAIL_3D[i]
     const b = SHADOW_THICKET_TRAIL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestR = a.radius + (b.radius - a.radius) * res.t
+    }
+  }
+  for (let i = 0; i < FORGOTTEN_RUINS_TRAIL_3D.length - 1; i++) {
+    const a = FORGOTTEN_RUINS_TRAIL_3D[i]
+    const b = FORGOTTEN_RUINS_TRAIL_3D[i + 1]
     const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
     if (res.distSq < bestDistSq) {
       bestDistSq = res.distSq
@@ -280,6 +328,11 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: GIANT_ROOT_TUNNEL_POS_3D, flatHeight: 2.8, innerR: 6.5, outerR: 15 },
     { pos: AQUEDUCT_OVERLOOK_POS_3D, flatHeight: 4.8, innerR: 6.5, outerR: 15 },
     { pos: SHADOW_CAVE_POS_3D, flatHeight: 2.6, innerR: 6.5, outerR: 16 },
+    { pos: GATEWAY_ANCIENTS_POS_3D, flatHeight: 1.4, innerR: 8.0, outerR: 18 },
+    { pos: FORGOTTEN_STREETS_POS_3D, flatHeight: 1.1, innerR: 10.0, outerR: 20 },
+    { pos: GUARDIANS_HALL_POS_3D, flatHeight: 2.2, innerR: 12.0, outerR: 24 },
+    { pos: TEMPLE_CURRENTS_POS_3D, flatHeight: 1.5, innerR: 11.0, outerR: 22 },
+    { pos: LOST_CITY_OVERLOOK_POS_3D, flatHeight: 7.2, innerR: 8.5, outerR: 24 },
   ]
 
   // Mossy cliff hill rising behind Shadow Thicket Hidden Forest Cave

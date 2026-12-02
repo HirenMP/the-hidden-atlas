@@ -43,6 +43,12 @@ export type CinematicId =
   | 'viewpoint_whispering_ravine'
   | 'viewpoint_aqueduct_overlook'
   | 'viewpoint_hidden_forest_cave'
+  | 'viewpoint_gateway_ancients'
+  | 'viewpoint_forgotten_streets'
+  | 'viewpoint_guardians_hall'
+  | 'viewpoint_temple_currents'
+  | 'viewpoint_silent_reservoir'
+  | 'viewpoint_lost_city_overlook'
 
 export interface StoryChapter {
   id: ChapterId
