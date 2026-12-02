@@ -370,3 +370,329 @@ export const playAutoHorn = playAnimalCall
 export const playKaapiSip = playWaterSurgeChime
 export const playElaneerSip = playWaterSurgeChime
 export const playVehicleDoorSound = playJumpSound
+
+// =========================================================
+// PHASE 5: CINEMATIC & NARRATIVE AUDIO ENGINE
+// Independent Master / Music / Ambient / SFX Volume + Crossfades
+// =========================================================
+
+export const AUDIO_PREFS_KEY = 'tideline_audio_prefs_v1'
+
+export interface AudioPreferences {
+  masterVolume: number
+  musicVolume: number
+  ambientVolume: number
+  sfxVolume: number
+  subtitleSize: 'small' | 'medium' | 'large'
+  reducedMotion: boolean
+}
+
+const DEFAULT_AUDIO_PREFS: AudioPreferences = {
+  masterVolume: 0.85,
+  musicVolume: 0.75,
+  ambientVolume: 0.75,
+  sfxVolume: 0.9,
+  subtitleSize: 'medium',
+  reducedMotion: false,
+}
+
+export function loadAudioPreferences(): AudioPreferences {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return { ...DEFAULT_AUDIO_PREFS }
+  }
+  try {
+    const raw = window.localStorage.getItem(AUDIO_PREFS_KEY)
+    if (!raw) return { ...DEFAULT_AUDIO_PREFS }
+    const parsed = JSON.parse(raw) as Partial<AudioPreferences>
+    return {
+      masterVolume:
+        typeof parsed.masterVolume === 'number'
+          ? Math.max(0, Math.min(1, parsed.masterVolume))
+          : DEFAULT_AUDIO_PREFS.masterVolume,
+      musicVolume:
+        typeof parsed.musicVolume === 'number'
+          ? Math.max(0, Math.min(1, parsed.musicVolume))
+          : DEFAULT_AUDIO_PREFS.musicVolume,
+      ambientVolume:
+        typeof parsed.ambientVolume === 'number'
+          ? Math.max(0, Math.min(1, parsed.ambientVolume))
+          : DEFAULT_AUDIO_PREFS.ambientVolume,
+      sfxVolume:
+        typeof parsed.sfxVolume === 'number'
+          ? Math.max(0, Math.min(1, parsed.sfxVolume))
+          : DEFAULT_AUDIO_PREFS.sfxVolume,
+      subtitleSize:
+        parsed.subtitleSize === 'small' ||
+        parsed.subtitleSize === 'medium' ||
+        parsed.subtitleSize === 'large'
+          ? parsed.subtitleSize
+          : DEFAULT_AUDIO_PREFS.subtitleSize,
+      reducedMotion: Boolean(parsed.reducedMotion),
+    }
+  } catch {
+    return { ...DEFAULT_AUDIO_PREFS }
+  }
+}
+
+let activeAudioPrefs: AudioPreferences = loadAudioPreferences()
+
+export function getAudioPreferences(): AudioPreferences {
+  return { ...activeAudioPrefs }
+}
+
+export function saveAudioPreferences(next: AudioPreferences): AudioPreferences {
+  activeAudioPrefs = { ...next }
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(activeAudioPrefs))
+    } catch {
+      // Ignore restricted storage
+    }
+  }
+  updateActiveChannelGains()
+  return { ...activeAudioPrefs }
+}
+
+let activeMusicBus: { oscs: OscillatorNode[]; gain: GainNode; mode: string } | null = null
+let activeAmbientBus: { oscs: OscillatorNode[]; gain: GainNode; mode: string } | null = null
+
+function effectiveMusicGain(): number {
+  if (isMuted) return 0
+  return activeAudioPrefs.masterVolume * activeAudioPrefs.musicVolume * 0.08
+}
+
+function effectiveAmbientGain(): number {
+  if (isMuted) return 0
+  return activeAudioPrefs.masterVolume * activeAudioPrefs.ambientVolume * 0.055
+}
+
+function effectiveSfxGain(base = 1): number {
+  if (isMuted) return 0
+  return base * activeAudioPrefs.masterVolume * activeAudioPrefs.sfxVolume
+}
+
+function updateActiveChannelGains() {
+  const ctx = audioCtx
+  if (!ctx) return
+  const now = ctx.currentTime
+  if (activeMusicBus) {
+    activeMusicBus.gain.gain.setTargetAtTime(effectiveMusicGain(), now, 0.25)
+  }
+  if (activeAmbientBus) {
+    activeAmbientBus.gain.gain.setTargetAtTime(effectiveAmbientGain(), now, 0.25)
+  }
+}
+
+export function stopCinematicAudioLoops(fadeSec = 0.6) {
+  const ctx = audioCtx
+  if (!ctx) return
+  const now = ctx.currentTime
+  if (activeMusicBus) {
+    const bus = activeMusicBus
+    activeMusicBus = null
+    try {
+      bus.gain.gain.setTargetAtTime(0.0001, now, fadeSec * 0.35)
+      setTimeout(() => {
+        for (const o of bus.oscs) {
+          try {
+            o.stop()
+            o.disconnect()
+          } catch {
+            // Already stopped
+          }
+        }
+        bus.gain.disconnect()
+      }, Math.round(fadeSec * 1000) + 150)
+    } catch {
+      // Ignore
+    }
+  }
+  if (activeAmbientBus) {
+    const bus = activeAmbientBus
+    activeAmbientBus = null
+    try {
+      bus.gain.gain.setTargetAtTime(0.0001, now, fadeSec * 0.35)
+      setTimeout(() => {
+        for (const o of bus.oscs) {
+          try {
+            o.stop()
+            o.disconnect()
+          } catch {
+            // Already stopped
+          }
+        }
+        bus.gain.disconnect()
+      }, Math.round(fadeSec * 1000) + 150)
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+function startCrossfadedPad(
+  channel: 'music' | 'ambient',
+  mode: string,
+  freqs: number[],
+  wave: OscillatorType,
+  durationSec = 24
+) {
+  if (isMuted) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  if (channel === 'music' && activeMusicBus?.mode === mode) return
+  if (channel === 'ambient' && activeAmbientBus?.mode === mode) return
+
+  const prevBus = channel === 'music' ? activeMusicBus : activeAmbientBus
+  const now = ctx.currentTime
+
+  if (prevBus) {
+    try {
+      prevBus.gain.gain.setTargetAtTime(0.0001, now, 0.4)
+      setTimeout(() => {
+        for (const o of prevBus.oscs) {
+          try {
+            o.stop()
+            o.disconnect()
+          } catch {
+            // Ignore
+          }
+        }
+        prevBus.gain.disconnect()
+      }, 950)
+    } catch {
+      // Ignore
+    }
+  }
+
+  const master = ctx.createGain()
+  const targetLevel = channel === 'music' ? effectiveMusicGain() : effectiveAmbientGain()
+  master.gain.setValueAtTime(0.0001, now)
+  master.gain.linearRampToValueAtTime(Math.max(0.0001, targetLevel), now + 1.4)
+  master.connect(ctx.destination)
+
+  const oscs: OscillatorNode[] = []
+  freqs.forEach((f, idx) => {
+    const osc = ctx.createOscillator()
+    const filter = ctx.createBiquadFilter()
+    osc.type = wave
+    osc.frequency.setValueAtTime(f, now)
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(420 + idx * 140, now)
+    osc.connect(filter)
+    filter.connect(master)
+    osc.start(now)
+    osc.stop(now + durationSec)
+    oscs.push(osc)
+  })
+
+  const bus = { oscs, gain: master, mode }
+  if (channel === 'music') {
+    activeMusicBus = bus
+  } else {
+    activeAmbientBus = bus
+  }
+}
+
+export function playOpeningAmbientTheme() {
+  // Warm, mysterious minor-9th suspended pad (D2, A2, E3, F3)
+  startCrossfadedPad('music', 'opening_theme', [73.42, 110.0, 164.81, 174.61], 'sine', 28)
+}
+
+export function playForestMysteryAmbience() {
+  startCrossfadedPad('ambient', 'forest_mystery', [98.0, 146.83, 220.0], 'triangle', 45)
+}
+
+export function playUndergroundSuspenseAmbience() {
+  startCrossfadedPad('ambient', 'underground_suspense', [55.0, 82.41, 123.47], 'sine', 45)
+}
+
+export function playDiscoveryCue() {
+  const level = effectiveSfxGain(0.1)
+  if (level <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+  const now = ctx.currentTime
+  const notes = [392.0, 493.88, 587.33, 783.99]
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, now + i * 0.11)
+    gain.gain.setValueAtTime(0.001, now + i * 0.11)
+    gain.gain.linearRampToValueAtTime(level, now + i * 0.11 + 0.05)
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.11 + 0.85)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now + i * 0.11)
+    osc.stop(now + i * 0.11 + 0.9)
+  })
+}
+
+export function playInscriptionSound() {
+  const level = effectiveSfxGain(0.09)
+  if (level <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+  const now = ctx.currentTime
+  ;[293.66, 440.0, 523.25].forEach((freq, i) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(freq, now + i * 0.14)
+    gain.gain.setValueAtTime(0.001, now + i * 0.14)
+    gain.gain.linearRampToValueAtTime(level, now + i * 0.14 + 0.04)
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.14 + 0.9)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now + i * 0.14)
+    osc.stop(now + i * 0.14 + 0.95)
+  })
+}
+
+export function playRelicHarmonicSound() {
+  const level = effectiveSfxGain(0.11)
+  if (level <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+  const now = ctx.currentTime
+  ;[261.63, 392.0, 523.25, 659.25, 783.99].forEach((freq, i) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, now + i * 0.16)
+    gain.gain.setValueAtTime(0.001, now + i * 0.16)
+    gain.gain.linearRampToValueAtTime(level, now + i * 0.16 + 0.08)
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.16 + 1.8)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now + i * 0.16)
+    osc.stop(now + i * 0.16 + 1.9)
+  })
+}
+
+export function playWaterRestorationTheme() {
+  playWaterSurgeChime()
+  startCrossfadedPad('music', 'water_restored', [146.83, 220.0, 293.66, 369.99], 'sine', 12)
+}
+
+export function playChapterCompletionTheme() {
+  const level = effectiveSfxGain(0.11)
+  if (level <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+  const now = ctx.currentTime
+  ;[293.66, 369.99, 440.0, 587.33, 739.99].forEach((freq, i) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, now + i * 0.18)
+    gain.gain.setValueAtTime(0.001, now + i * 0.18)
+    gain.gain.linearRampToValueAtTime(level, now + i * 0.18 + 0.08)
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.18 + 2.0)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now + i * 0.18)
+    osc.stop(now + i * 0.18 + 2.1)
+  })
+}

@@ -8,12 +8,26 @@ import { initializeLoaders } from '../engine/AssetManager.ts'
 import { getTerrainHeight3D, to2DCoords } from '../engine/WorldCoords.ts'
 import {
   getAudioMuted,
+  getAudioPreferences,
   playAnomalyChime,
   playForestWindGust,
   playMonsoonThunder,
   playWaterSurgeChime,
   toggleAudioMute,
 } from '../audioSynth'
+import { CINEMATIC_SEQUENCES } from '../cinematics/cinematicData.ts'
+import { CinematicCamera, type CinematicUIState } from '../cinematics/CinematicCamera.tsx'
+import {
+  CinematicOverlay,
+  ContextualDialogueBanner,
+} from '../cinematics/CinematicOverlay.tsx'
+import { CONTEXTUAL_DIALOGUES } from '../story/storyData.ts'
+import type {
+  CinematicId,
+  ContextualDialogue,
+  StoryEventId,
+  StoryProgressState,
+} from '../story/storyTypes.ts'
 import { getActiveQuest, getDistanceToQuest } from '../quests/questManager'
 import type { Quest } from '../quests/questTypes'
 import type { ForestSite, PlayerExplorerState } from '../../types/game'
@@ -46,11 +60,19 @@ export interface ForestWorld3DProps {
   playerState: PlayerExplorerState
   quests: Quest[]
   activeQuestId: string | null
+  storyState?: StoryProgressState
+  activeCinematicId?: CinematicId | null
   isActive?: boolean
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onLaunchMission: (site: ForestSite) => void
   onDiscoverQuest: (siteId: string) => void
   onSelectActiveQuest: (questId: string) => void
+  onTriggerStoryEvent?: (
+    eventId: StoryEventId,
+    payload?: { inscriptionId?: string; codexId?: string; memoryId?: string }
+  ) => void
+  onStartCinematic?: (id: CinematicId) => void
+  onCompleteCinematic?: (id: CinematicId) => void
   onExitToMenu: () => void
   onOpenMap: () => void
   onSwitchTo2D?: () => void
@@ -114,15 +136,50 @@ export default function ForestWorld3D({
   playerState,
   quests,
   activeQuestId,
+  storyState,
+  activeCinematicId = null,
   isActive = true,
   onUpdatePlayerState,
   onLaunchMission,
   onDiscoverQuest,
   onSelectActiveQuest,
+  onTriggerStoryEvent,
+  onStartCinematic,
+  onCompleteCinematic,
   onExitToMenu,
   onOpenMap,
   onSwitchTo2D,
 }: ForestWorld3DProps) {
+  const [cinematicPaused, setCinematicPaused] = useState(false)
+  const [cinematicUIState, setCinematicUIState] = useState<CinematicUIState | null>(null)
+  const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
+  const audioPrefs = getAudioPreferences()
+  const activeSequence = activeCinematicId ? CINEMATIC_SEQUENCES[activeCinematicId] : null
+  const isCinematicActive = Boolean(isActive && activeSequence)
+
+  const showDialogue = useCallback((dlg: ContextualDialogue | undefined) => {
+    if (!dlg) return
+    setActiveDialogue(dlg)
+  }, [])
+
+  useEffect(() => {
+    if (!activeDialogue) return
+    const timer = setTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
+    return () => clearTimeout(timer)
+  }, [activeDialogue])
+
+  const finishCinematic = useCallback(() => {
+    if (!activeCinematicId) return
+    const finishedId = activeCinematicId
+    setCinematicPaused(false)
+    setCinematicUIState(null)
+    onCompleteCinematic?.(finishedId)
+    if (finishedId === 'opening_prologue') {
+      showDialogue(CONTEXTUAL_DIALOGUES.campsite_crystal)
+    } else if (finishedId === 'forest_return_epilogue') {
+      showDialogue(CONTEXTUAL_DIALOGUES.forest_return)
+    }
+  }, [activeCinematicId, onCompleteCinematic, showDialogue])
   const recommendedQuality = useMemo(() => detectRecommendedQuality(), [])
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
@@ -379,6 +436,12 @@ export default function ForestWorld3D({
             playAnomalyChime()
             setDiscoveryToast({ name: site.name, title: site.title })
             onDiscoverQuestRef.current(site.id)
+            if (site.id === 'site_sunken_gate') {
+              onTriggerStoryEvent?.('ancient_site_discovered', {
+                codexId: 'codex_sunken_gate_site',
+              })
+              showDialogue(CONTEXTUAL_DIALOGUES.temple_entrance)
+            }
           }
           if (d2d <= site.interactionRadius) {
             canAct = true
@@ -441,7 +504,7 @@ export default function ForestWorld3D({
         setQuestDistance(null)
       }
     },
-    []
+    [showDialogue, onTriggerStoryEvent]
   )
 
   const handleRecoverPosition = useCallback(() => {
@@ -513,7 +576,7 @@ export default function ForestWorld3D({
                 runtimeRef={runtimeRef}
                 virtualKeysRef={virtualKeysRef}
                 joystickVectorRef={joystickVectorRef}
-                controlsLocked={modalLocked}
+                controlsLocked={modalLocked || isCinematicActive}
                 isInspecting={canInteract}
                 lanternIntensity={Math.max(0.9, 1.5 * graphicsPrefs.brightness)}
                 onInteract={handleInspect}
@@ -524,7 +587,18 @@ export default function ForestWorld3D({
                 runtimeRef={runtimeRef}
                 cameraControlRef={cameraControlRef}
                 controlsLocked={modalLocked}
+                disabled={isCinematicActive}
               />
+
+              {isCinematicActive && activeSequence && (
+                <CinematicCamera
+                  sequence={activeSequence}
+                  paused={cinematicPaused}
+                  reducedMotion={audioPrefs.reducedMotion}
+                  onUIStateChange={setCinematicUIState}
+                  onComplete={finishCinematic}
+                />
+              )}
             </Physics>
           </Suspense>
         )}
@@ -538,7 +612,7 @@ export default function ForestWorld3D({
       )}
 
       {/* LIVE PERFORMANCE TELEMETRY PILL [F3] */}
-      {graphicsPrefs.showPerformanceMetrics && metrics && (
+      {!isCinematicActive && graphicsPrefs.showPerformanceMetrics && metrics && (
         <div className="perf-telemetry-pill" aria-label="Performance Metrics">
           <span>{metrics.fps} FPS</span>
           <span>{metrics.frameTimeMs}ms</span>
@@ -548,7 +622,7 @@ export default function ForestWorld3D({
       )}
 
       {/* DISCOVERY NOTIFICATION BANNER */}
-      {discoveryToast && (
+      {!isCinematicActive && discoveryToast && (
         <aside className="forest-discovery-toast" role="status" aria-live="polite">
           <div className="toast-icon">✦</div>
           <div className="toast-content">
@@ -560,6 +634,7 @@ export default function ForestWorld3D({
       )}
 
       {/* MINIMALIST EDGE WILDERNESS HUD */}
+      {!isCinematicActive && (
       <WorldHUD
         currentRegion={currentRegion}
         coordinates={coordinates}
@@ -605,8 +680,10 @@ export default function ForestWorld3D({
           joystickVectorRef.current = { x, y }
         }}
       />
+      )}
 
       {/* COMPACT LIVE VALLEY MINI-MAP */}
+      {!isCinematicActive && (
       <MiniMap
         playerPos2D={miniMapState.pos2D}
         facingYaw={miniMapState.facingYaw}
@@ -617,6 +694,7 @@ export default function ForestWorld3D({
           onOpenMap()
         }}
       />
+      )}
 
       {/* GRAPHICS QUALITY & BRIGHTNESS SETTINGS MODAL [G] */}
       <SettingsModal
@@ -662,12 +740,40 @@ export default function ForestWorld3D({
         isOpen={isJournalOpen}
         quests={quests}
         activeQuestId={activeQuestId}
+        storyState={storyState}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={(id) => {
           onSelectActiveQuest(id)
           setIsJournalOpen(false)
         }}
+        onReplayCinematic={(cid) => {
+          if (cid === 'opening_prologue' || cid === 'forest_return_epilogue') {
+            onStartCinematic?.(cid)
+          }
+        }}
       />
+
+      {/* CONTEXTUAL EXPLORER DIALOGUE */}
+      {!isCinematicActive && (
+        <ContextualDialogueBanner
+          dialogue={activeDialogue}
+          subtitleSize={audioPrefs.subtitleSize}
+          onDismiss={() => setActiveDialogue(null)}
+        />
+      )}
+
+      {/* CINEMATIC OVERLAY (LETTERBOX, SUBTITLES, TITLE CARDS, SKIP) */}
+      {isCinematicActive && (
+        <CinematicOverlay
+          sequence={activeSequence}
+          uiState={cinematicUIState}
+          paused={cinematicPaused}
+          subtitleSize={audioPrefs.subtitleSize}
+          reducedMotion={audioPrefs.reducedMotion}
+          onTogglePause={() => setCinematicPaused((p) => !p)}
+          onSkip={finishCinematic}
+        />
+      )}
     </div>
   )
 }

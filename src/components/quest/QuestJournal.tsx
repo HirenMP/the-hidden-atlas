@@ -1,14 +1,38 @@
 import { useEffect, useState } from 'react'
 import type { Quest, QuestState } from '../../game/quests/questTypes'
+import {
+  CODEX_ENTRIES,
+  RELIC_MEMORIES,
+  STORY_CHAPTERS,
+} from '../../game/story/storyData'
+import {
+  createInitialStoryState,
+  getChapterStatusLabel,
+} from '../../game/story/storyManager'
+import type {
+  CinematicId,
+  CodexCategory,
+  StoryProgressState,
+} from '../../game/story/storyTypes'
 import './Quest.css'
 
 interface QuestJournalProps {
   isOpen: boolean
   quests: Quest[]
   activeQuestId: string | null
+  storyState?: StoryProgressState
   onClose: () => void
   onSelectActiveQuest: (questId: string) => void
+  onReplayCinematic?: (cinematicId: CinematicId) => void
 }
+
+type JournalSection =
+  | 'quests'
+  | 'story'
+  | 'discovery'
+  | 'inscription'
+  | 'relic'
+  | 'history'
 
 type JournalFilter = 'all' | 'active' | 'available' | 'completed'
 
@@ -16,12 +40,16 @@ export default function QuestJournal({
   isOpen,
   quests,
   activeQuestId,
+  storyState,
   onClose,
   onSelectActiveQuest,
+  onReplayCinematic,
 }: QuestJournalProps) {
+  const [section, setSection] = useState<JournalSection>('quests')
   const [filter, setFilter] = useState<JournalFilter>('all')
   const [userSelectedQuestId, setUserSelectedQuestId] = useState<string | null>(null)
 
+  const resolvedStory = storyState ?? createInitialStoryState()
   const selectedQuestId = userSelectedQuestId || activeQuestId || quests[0]?.id || ''
 
   // Hotkey Escape or J to close
@@ -92,7 +120,7 @@ export default function QuestJournal({
         {/* HEADER */}
         <div className="journal-header">
           <div className="journal-header-titles">
-            <span className="journal-eyebrow">FIELD EXPEDITION LOG</span>
+            <span className="journal-eyebrow">TIDELINE — FIELD EXPEDITION LOG</span>
             <h2 className="journal-title">Explorer’s Ancient Journal</h2>
           </div>
 
@@ -107,39 +135,189 @@ export default function QuestJournal({
           </button>
         </div>
 
-        {/* TABS */}
-        <div className="journal-tabs-bar">
-          <button
-            type="button"
-            className={`journal-tab-btn ${filter === 'all' ? 'journal-tab-active' : ''}`}
-            onClick={() => setFilter('all')}
-          >
-            All Missions ({quests.length})
-          </button>
-          <button
-            type="button"
-            className={`journal-tab-btn ${filter === 'active' ? 'journal-tab-active' : ''}`}
-            onClick={() => setFilter('active')}
-          >
-            Active ({quests.filter((q) => q.state === 'active').length})
-          </button>
-          <button
-            type="button"
-            className={`journal-tab-btn ${filter === 'available' ? 'journal-tab-active' : ''}`}
-            onClick={() => setFilter('available')}
-          >
-            Available ({quests.filter((q) => q.state === 'available' || q.state === 'discovered').length})
-          </button>
-          <button
-            type="button"
-            className={`journal-tab-btn ${filter === 'completed' ? 'journal-tab-active' : ''}`}
-            onClick={() => setFilter('completed')}
-          >
-            Completed ({quests.filter((q) => q.state === 'completed').length})
-          </button>
+        {/* PRIMARY CODEX & JOURNAL SECTIONS */}
+        <div className="journal-sections-bar" role="tablist" aria-label="Journal Sections">
+          {(
+            [
+              { id: 'quests', label: 'Quests' },
+              { id: 'story', label: 'Story' },
+              { id: 'discovery', label: 'Discoveries' },
+              { id: 'inscription', label: 'Inscriptions' },
+              { id: 'relic', label: 'Relics' },
+              { id: 'history', label: 'Civilization History' },
+            ] as { id: JournalSection; label: string }[]
+          ).map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              role="tab"
+              aria-selected={section === sec.id}
+              className={`journal-section-pill ${
+                section === sec.id ? 'journal-section-active' : ''
+              }`}
+              onClick={() => setSection(sec.id)}
+            >
+              {sec.label}
+            </button>
+          ))}
         </div>
 
-        {/* BODY SPLIT VIEW */}
+        {/* QUEST FILTER TABS (shown in Quests section) */}
+        {section === 'quests' && (
+          <div className="journal-tabs-bar">
+            <button
+              type="button"
+              className={`journal-tab-btn ${filter === 'all' ? 'journal-tab-active' : ''}`}
+              onClick={() => setFilter('all')}
+            >
+              All Missions ({quests.length})
+            </button>
+            <button
+              type="button"
+              className={`journal-tab-btn ${filter === 'active' ? 'journal-tab-active' : ''}`}
+              onClick={() => setFilter('active')}
+            >
+              Active ({quests.filter((q) => q.state === 'active').length})
+            </button>
+            <button
+              type="button"
+              className={`journal-tab-btn ${filter === 'available' ? 'journal-tab-active' : ''}`}
+              onClick={() => setFilter('available')}
+            >
+              Available ({quests.filter((q) => q.state === 'available' || q.state === 'discovered').length})
+            </button>
+            <button
+              type="button"
+              className={`journal-tab-btn ${filter === 'completed' ? 'journal-tab-active' : ''}`}
+              onClick={() => setFilter('completed')}
+            >
+              Completed ({quests.filter((q) => q.state === 'completed').length})
+            </button>
+          </div>
+        )}
+
+        {/* STORY CHAPTERS & CINEMATIC REPLAY */}
+        {section === 'story' && (
+          <div className="journal-codex-scroll">
+            <div className="codex-grid">
+              {STORY_CHAPTERS.map((chap) => {
+                const st = resolvedStory.chapters[chap.id]
+                const isLocked = st === 'locked'
+                return (
+                  <article
+                    key={chap.id}
+                    className={`codex-parchment-card ${isLocked ? 'codex-card-locked' : ''}`}
+                  >
+                    <div className="codex-card-top">
+                      <span className="codex-eyebrow">{chap.numberLabel}</span>
+                      <span className={`quest-state-indicator state-${st === 'completed' ? 'completed' : st === 'in_progress' || st === 'started' ? 'active' : st === 'available' ? 'discovered' : 'locked'}`}>
+                        {getChapterStatusLabel(st)}
+                      </span>
+                    </div>
+                    <h3>{isLocked ? 'Locked Chapter' : chap.title}</h3>
+                    <p className="codex-sub">{isLocked ? 'Continue your expedition to unlock.' : chap.subtitle}</p>
+                    {!isLocked && <p className="codex-desc">{chap.summary}</p>}
+                    {!isLocked && onReplayCinematic && chap.id === 'prologue' && (
+                      <button
+                        type="button"
+                        className="codex-replay-btn"
+                        onClick={() => {
+                          onClose()
+                          onReplayCinematic('opening_prologue')
+                        }}
+                      >
+                        ▶ Replay Opening Cinematic
+                      </button>
+                    )}
+                    {!isLocked && onReplayCinematic && chap.id === 'chapter_1' && resolvedStory.viewedCinematics.includes('forest_return_epilogue') && (
+                      <button
+                        type="button"
+                        className="codex-replay-btn"
+                        onClick={() => {
+                          onClose()
+                          onReplayCinematic('forest_return_epilogue')
+                        }}
+                      >
+                        ▶ Replay Chapter 1 Finale
+                      </button>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ARCHAEOLOGICAL CODEX SECTIONS (Discoveries / Inscriptions / Relics / History) */}
+        {section !== 'quests' && section !== 'story' && (
+          <div className="journal-codex-scroll">
+            <div className="codex-grid">
+              {CODEX_ENTRIES.filter((e) => e.category === (section as CodexCategory)).map((entry) => {
+                const unlocked = resolvedStory.unlockedCodexIds.includes(entry.id)
+                const linkedMemory =
+                  section === 'relic'
+                    ? RELIC_MEMORIES.find((m) => m.relicName === entry.title)
+                    : undefined
+                const memoryUnlocked =
+                  linkedMemory && resolvedStory.unlockedMemories.includes(linkedMemory.id)
+
+                if (!unlocked) {
+                  return (
+                    <article key={entry.id} className="codex-parchment-card codex-card-locked">
+                      <div className="codex-card-top">
+                        <span className="codex-eyebrow">UNKNOWN RECORD</span>
+                        <span className="quest-state-indicator state-locked">🔒 UNDISCOVERED</span>
+                      </div>
+                      <h3>Uncharted Aqualith Entry</h3>
+                      <p className="codex-desc">
+                        Explore ancient ruins, inspect stelae, and restore hydraulic conduits to uncover this record.
+                      </p>
+                    </article>
+                  )
+                }
+
+                return (
+                  <article key={entry.id} className="codex-parchment-card">
+                    <div className="codex-card-top">
+                      <span className="codex-eyebrow">
+                        {entry.symbol ? `${entry.symbol} ` : ''}
+                        {entry.location}
+                      </span>
+                      <span className="quest-state-indicator state-completed">✦ RECORDED</span>
+                    </div>
+                    <h3>{entry.title}</h3>
+                    <p className="codex-desc">{entry.description}</p>
+                    <div className="codex-significance">
+                      <strong>HISTORICAL SIGNIFICANCE</strong>
+                      <p>{entry.historicalSignificance}</p>
+                    </div>
+                    {memoryUnlocked && linkedMemory && (
+                      <div className="codex-memory-box">
+                        <strong>{linkedMemory.symbol} RELIC MEMORY: {linkedMemory.title}</strong>
+                        <p>{linkedMemory.clue}</p>
+                        {onReplayCinematic && (
+                          <button
+                            type="button"
+                            className="codex-replay-btn"
+                            onClick={() => {
+                              onClose()
+                              onReplayCinematic(linkedMemory.cinematicId)
+                            }}
+                          >
+                            ▶ Replay Relic Memory
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* BODY SPLIT VIEW (Quests Section) */}
+        {section === 'quests' && (
         <div className="journal-body-split">
           {/* LEFT: QUEST LIST */}
           <div className="journal-quest-list" role="tablist">
@@ -276,6 +454,7 @@ export default function QuestJournal({
             <div style={{ padding: '40px', color: '#64748b' }}>Select a mission to inspect details.</div>
           )}
         </div>
+        )}
       </div>
     </div>
   )

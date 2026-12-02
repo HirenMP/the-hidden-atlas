@@ -1,4 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  getAudioPreferences,
+  saveAudioPreferences,
+  type AudioPreferences,
+} from '../../game/audioSynth'
 import {
   GRAPHICS_PRESETS,
   type GraphicsQuality,
@@ -31,6 +36,13 @@ export default function SettingsModal({
   onRecoverPosition,
   onClose,
 }: SettingsModalProps) {
+  const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => getAudioPreferences())
+
+  const updateAudioPref = (patch: Partial<AudioPreferences>) => {
+    const next = saveAudioPreferences({ ...audioPrefs, ...patch })
+    setAudioPrefs(next)
+  }
+
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -151,6 +163,62 @@ export default function SettingsModal({
               {metrics.p95FrameTimeMs} ms p95
             </div>
           )}
+        </section>
+
+        {/* Audio Volume & Cinematic Accessibility */}
+        <section className="settings-section">
+          <div className="settings-section-head">
+            <h3>Audio & Cinematics</h3>
+            <span className="settings-rec-tag">Subtitles: {audioPrefs.subtitleSize.toUpperCase()}</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
+            {(
+              [
+                { key: 'masterVolume', label: 'Master Volume' },
+                { key: 'musicVolume', label: 'Music Theme' },
+                { key: 'ambientVolume', label: 'World Ambience' },
+                { key: 'sfxVolume', label: 'Sound Effects' },
+              ] as { key: keyof Pick<AudioPreferences, 'masterVolume' | 'musicVolume' | 'ambientVolume' | 'sfxVolume'>; label: string }[]
+            ).map((ch) => (
+              <label key={ch.key} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: '#cbd5e1' }}>
+                <span>
+                  {ch.label}: <strong>{Math.round(audioPrefs[ch.key] * 100)}%</strong>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={audioPrefs[ch.key]}
+                  onChange={(e) => updateAudioPref({ [ch.key]: Number(e.target.value) })}
+                  className="settings-slider"
+                />
+              </label>
+            ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#cbd5e1' }}>
+              <span>Subtitle Size:</span>
+              {(['small', 'medium', 'large'] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={`renderer-pill ${audioPrefs.subtitleSize === sz ? 'pill-active' : ''}`}
+                  onClick={() => updateAudioPref({ subtitleSize: sz })}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+            <label className="settings-toggle-item">
+              <input
+                type="checkbox"
+                checked={audioPrefs.reducedMotion}
+                onChange={(e) => updateAudioPref({ reducedMotion: e.target.checked })}
+              />
+              <span>Reduced Cinematic Motion</span>
+            </label>
+          </div>
         </section>
 
         <section className="settings-section settings-footer-actions">

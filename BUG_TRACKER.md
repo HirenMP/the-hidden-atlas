@@ -183,6 +183,22 @@ Zeroed the child group offset to `[0, 0, 0]`, added a `CylinderCollider` to the 
 
 ---
 
+### BUG-010 · Phase 5 HUD Onboarding Timer vs Opening Cinematic Timing
+| Field | Value |
+|-------|-------|
+| **Severity** | Low |
+| **Category** | UI / Test Harness |
+| **Status** | ✅ Fixed in Phase 5 |
+| **File** | `scratch/qa-suite/test-e-gameplay.mjs`, `scratch/qa-suite/test-f-performance.mjs` |
+
+**Symptoms**  
+`Test-E` expected the bottom controls bar to auto-hide 8s after page load, before accounting for `WorldHUD` mounting after the opening cinematic skip. `Test-F` also raced `.cinematic-skip-btn` detachment when the 5.2s epilogue finished naturally.
+
+**Fix applied**  
+Updated `Test-E` and `Test-F` to follow the Phase 4/5 3D temple console flow, wait 8.3s after gameplay HUD mount for auto-hide verification, and use `[ESC]` for safe cinematic skipping.
+
+---
+
 ## Closed / Not-A-Bug
 
 | ID | Title | Resolution |

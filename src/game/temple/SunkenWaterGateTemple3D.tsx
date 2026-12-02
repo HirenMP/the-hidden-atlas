@@ -12,11 +12,27 @@ import {
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
 import {
+  getAudioPreferences,
   playAnomalyChime,
   playHydraulicActivationSound,
+  playInscriptionSound,
+  playRelicHarmonicSound,
   playStoneGateGrindSound,
   playWaterSurgeChime,
 } from '../audioSynth.ts'
+import { CINEMATIC_SEQUENCES } from '../cinematics/cinematicData.ts'
+import { CinematicCamera, type CinematicUIState } from '../cinematics/CinematicCamera.tsx'
+import {
+  CinematicOverlay,
+  ContextualDialogueBanner,
+} from '../cinematics/CinematicOverlay.tsx'
+import { CONTEXTUAL_DIALOGUES } from '../story/storyData.ts'
+import type {
+  CinematicId,
+  ContextualDialogue,
+  StoryEventId,
+  StoryProgressState,
+} from '../story/storyTypes.ts'
 import { PlayerController } from '../player/PlayerController.tsx'
 import type { CameraControlState, PlayerRuntimeState } from '../player/PlayerController.tsx'
 import { ThirdPersonCamera } from '../player/ThirdPersonCamera.tsx'
@@ -90,6 +106,12 @@ interface SunkenWaterGateTemple3DProps {
   playerState: PlayerExplorerState
   quests: Quest[]
   activeQuestId: string | null
+  storyState?: StoryProgressState
+  onTriggerStoryEvent?: (
+    eventId: StoryEventId,
+    payload?: { inscriptionId?: string; codexId?: string; memoryId?: string }
+  ) => void
+  onMarkCinematicViewed?: (cinematicId: CinematicId) => void
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onCompleteQuest: () => void
   onReturnToForest: () => void
@@ -347,6 +369,9 @@ export default memo(function SunkenWaterGateTemple3D({
   playerState,
   quests,
   activeQuestId,
+  storyState,
+  onTriggerStoryEvent,
+  onMarkCinematicViewed,
   onUpdatePlayerState,
   onCompleteQuest,
   onReturnToForest,
@@ -364,6 +389,37 @@ export default memo(function SunkenWaterGateTemple3D({
   const [isJournalOpen, setIsJournalOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [relicModalOpen, setRelicModalOpen] = useState(false)
+  const [activeCinematicId, setActiveCinematicId] = useState<CinematicId | null>(() =>
+    storyState && !storyState.triggeredEvents.includes('temple_entered')
+      ? 'temple_entrance'
+      : null
+  )
+  const [cinematicPaused, setCinematicPaused] = useState(false)
+  const [cinematicUIState, setCinematicUIState] = useState<CinematicUIState | null>(null)
+  const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
+  const audioPrefs = getAudioPreferences()
+  const activeSequence = activeCinematicId ? CINEMATIC_SEQUENCES[activeCinematicId] : null
+  const isCinematicActive = Boolean(activeSequence)
+
+  useEffect(() => {
+    if (!activeDialogue) return
+    const timer = setTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
+    return () => clearTimeout(timer)
+  }, [activeDialogue])
+
+  const finishCinematic = useCallback(() => {
+    if (!activeCinematicId) return
+    const finishedId = activeCinematicId
+    setActiveCinematicId(null)
+    setCinematicPaused(false)
+    setCinematicUIState(null)
+    onMarkCinematicViewed?.(finishedId)
+    if (finishedId === 'temple_entrance') {
+      onTriggerStoryEvent?.('temple_entered')
+    } else if (finishedId === 'sanctum_relic_memory') {
+      setRelicModalOpen(true)
+    }
+  }, [activeCinematicId, onMarkCinematicViewed, onTriggerStoryEvent])
   const [interactionPrompt, setInteractionPrompt] = useState<{
     text: string
     action: () => void
@@ -544,7 +600,14 @@ export default memo(function SunkenWaterGateTemple3D({
       if (dStela1 < 3.2) {
         setInteractionPrompt({
           text: 'Read Chronicles of High Tide [E]',
-          action: () => setActiveInscription(INSCRIPTIONS.stela_chronicles),
+          action: () => {
+            playInscriptionSound()
+            onTriggerStoryEvent?.('archaeological_inscription_read', {
+              inscriptionId: 'stela_chronicles',
+            })
+            setActiveDialogue(CONTEXTUAL_DIALOGUES.inscription_read)
+            setActiveInscription(INSCRIPTIONS.stela_chronicles)
+          },
         })
         return
       }
@@ -554,7 +617,14 @@ export default memo(function SunkenWaterGateTemple3D({
       if (dStela2 < 3.2) {
         setInteractionPrompt({
           text: 'Read Hydrostatic Seal Glyphs [E]',
-          action: () => setActiveInscription(INSCRIPTIONS.stela_seal),
+          action: () => {
+            playInscriptionSound()
+            onTriggerStoryEvent?.('archaeological_inscription_read', {
+              inscriptionId: 'stela_seal',
+            })
+            setActiveDialogue(CONTEXTUAL_DIALOGUES.inscription_read)
+            setActiveInscription(INSCRIPTIONS.stela_seal)
+          },
         })
         return
       }
@@ -568,6 +638,10 @@ export default memo(function SunkenWaterGateTemple3D({
             : 'Operate Hydraulic Console [E]',
           action: () => {
             playHydraulicActivationSound()
+            onTriggerStoryEvent?.('hydraulic_mechanism_activated')
+            if (!isGateRestored) {
+              setActiveDialogue(CONTEXTUAL_DIALOGUES.hydraulic_console)
+            }
             setIsPuzzleOpen(true)
           },
         })
@@ -581,8 +655,19 @@ export default memo(function SunkenWaterGateTemple3D({
           setInteractionPrompt({
             text: 'Examine Verdant Sluice Talisman [E]',
             action: () => {
-              playAnomalyChime()
-              setRelicModalOpen(true)
+              const firstMemory =
+                storyState && !storyState.unlockedMemories.includes('memory_verdant_sluice')
+              onTriggerStoryEvent?.('relic_collected', {
+                memoryId: 'memory_verdant_sluice',
+                codexId: 'relic_verdant_sluice_talisman',
+              })
+              if (firstMemory) {
+                setActiveCinematicId('sanctum_relic_memory')
+              } else {
+                playRelicHarmonicSound()
+                playAnomalyChime()
+                setRelicModalOpen(true)
+              }
             },
           })
           return
@@ -591,7 +676,14 @@ export default memo(function SunkenWaterGateTemple3D({
 
       setInteractionPrompt(null)
     },
-    [isGateRestored, restoreProgress, onReturnToForest, onUpdatePlayerState]
+    [
+      isGateRestored,
+      restoreProgress,
+      onReturnToForest,
+      onUpdatePlayerState,
+      onTriggerStoryEvent,
+      storyState,
+    ]
   )
 
   // Hotkeys: [E] Interact, [J] Journal, [G] Settings, [H] Unstuck
@@ -624,8 +716,12 @@ export default memo(function SunkenWaterGateTemple3D({
     playWaterSurgeChime()
     playStoneGateGrindSound()
 
-    // Award quest completion & update player state
+    // Award quest completion & update player state (idempotent)
     onCompleteQuest()
+    onTriggerStoryEvent?.('water_puzzle_solved')
+    onTriggerStoryEvent?.('gate_opened')
+    setActiveCinematicId('temple_restoration')
+    setActiveDialogue(CONTEXTUAL_DIALOGUES.water_restored)
 
     // Smoothly animate water rising and gate opening over 4 seconds
     const startTime = Date.now()
@@ -680,7 +776,12 @@ export default memo(function SunkenWaterGateTemple3D({
             initialPos3D={{ x: 0, y: 3.4, z: 16.5 }}
             cameraControlRef={cameraControlRef}
             runtimeRef={runtimeRef}
-            controlsLocked={isPuzzleOpen || Boolean(activeInscription) || relicModalOpen}
+            controlsLocked={
+              isCinematicActive ||
+              isPuzzleOpen ||
+              Boolean(activeInscription) ||
+              relicModalOpen
+            }
             isUnderground={true}
             footstepType="stone"
             lanternIntensity={2.2}
@@ -690,9 +791,25 @@ export default memo(function SunkenWaterGateTemple3D({
           <ThirdPersonCamera
             runtimeRef={runtimeRef}
             cameraControlRef={cameraControlRef}
-            controlsLocked={isPuzzleOpen || Boolean(activeInscription) || relicModalOpen}
+            controlsLocked={
+              isCinematicActive ||
+              isPuzzleOpen ||
+              Boolean(activeInscription) ||
+              relicModalOpen
+            }
+            disabled={isCinematicActive}
             isUnderground={true}
           />
+
+          {isCinematicActive && activeSequence && (
+            <CinematicCamera
+              sequence={activeSequence}
+              paused={cinematicPaused}
+              reducedMotion={audioPrefs.reducedMotion}
+              onUIStateChange={setCinematicUIState}
+              onComplete={finishCinematic}
+            />
+          )}
 
           {/* TEMPLE ARCHITECTURE & COLLIDERS */}
           {cloned && (
@@ -1206,9 +1323,41 @@ export default memo(function SunkenWaterGateTemple3D({
         isOpen={isJournalOpen}
         quests={quests}
         activeQuestId={activeQuestId}
+        storyState={storyState}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={() => setIsJournalOpen(false)}
+        onReplayCinematic={(cid) => {
+          if (
+            cid === 'temple_entrance' ||
+            cid === 'temple_restoration' ||
+            cid === 'sanctum_relic_memory'
+          ) {
+            setActiveCinematicId(cid)
+          }
+        }}
       />
+
+      {/* CONTEXTUAL EXPLORER DIALOGUE */}
+      {!isCinematicActive && (
+        <ContextualDialogueBanner
+          dialogue={activeDialogue}
+          subtitleSize={audioPrefs.subtitleSize}
+          onDismiss={() => setActiveDialogue(null)}
+        />
+      )}
+
+      {/* TEMPLE CINEMATIC OVERLAY */}
+      {isCinematicActive && (
+        <CinematicOverlay
+          sequence={activeSequence}
+          uiState={cinematicUIState}
+          paused={cinematicPaused}
+          subtitleSize={audioPrefs.subtitleSize}
+          reducedMotion={audioPrefs.reducedMotion}
+          onTogglePause={() => setCinematicPaused((p) => !p)}
+          onSkip={finishCinematic}
+        />
+      )}
 
       {/* SETTINGS MODAL [G] */}
       <SettingsModal

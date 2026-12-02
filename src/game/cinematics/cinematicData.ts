@@ -1,0 +1,326 @@
+import { CAMP_POS_3D, SUNKEN_GATE_POS_3D } from '../engine/WorldCoords.ts'
+import type { CinematicSequence } from './cinematicTypes.ts'
+import type { CinematicId } from '../story/storyTypes.ts'
+
+// Camp is (-100.8, -100.8); Sunken Gate is (-58.8, -114.8)
+export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
+  opening_prologue: {
+    id: 'opening_prologue',
+    name: 'Prologue — Into the Unknown',
+    durationSec: 19.0,
+    fadeInSec: 1.4,
+    fadeOutSec: 1.0,
+    skippable: true,
+    keyframes: [
+      // Scene 1: Elevated forest canopy overlook
+      {
+        timeSec: 0.0,
+        position: { x: -124, y: 26, z: -64 },
+        target: { x: -86, y: 6, z: -102 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.0,
+        position: { x: -112, y: 18, z: -82 },
+        target: { x: CAMP_POS_3D.x, y: 5.5, z: CAMP_POS_3D.z },
+        easing: 'easeInOut',
+      },
+      // Scene 2: Descending toward camp map, notes & Aquifer Crystal
+      {
+        timeSec: 9.5,
+        position: { x: CAMP_POS_3D.x - 6.5, y: 8.5, z: CAMP_POS_3D.z + 8.5 },
+        target: { x: CAMP_POS_3D.x, y: 4.0, z: CAMP_POS_3D.z },
+        easing: 'easeInOut',
+      },
+      // Scene 3: Explorer campsite & crystal cyan illumination
+      {
+        timeSec: 13.5,
+        position: { x: CAMP_POS_3D.x - 4.2, y: 5.6, z: CAMP_POS_3D.z + 5.8 },
+        target: { x: CAMP_POS_3D.x + 2.0, y: 4.5, z: CAMP_POS_3D.z - 2.0 },
+        easing: 'easeInOut',
+      },
+      // Scene 4: Distant Sunken Water Gate ruins -> smoothly settling toward explorer
+      {
+        timeSec: 16.5,
+        position: { x: CAMP_POS_3D.x - 10, y: 9.0, z: CAMP_POS_3D.z + 6 },
+        target: { x: SUNKEN_GATE_POS_3D.x, y: 4.5, z: SUNKEN_GATE_POS_3D.z },
+        easing: 'easeOut',
+      },
+      {
+        timeSec: 19.0,
+        position: { x: CAMP_POS_3D.x - 6.2, y: 5.8, z: CAMP_POS_3D.z + 2.5 },
+        target: { x: CAMP_POS_3D.x, y: 4.6, z: CAMP_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'open_sub_1',
+        startSec: 0.8,
+        endSec: 4.4,
+        text: 'For centuries, the forest has guarded a secret.',
+      },
+      {
+        id: 'open_sub_2',
+        startSec: 4.7,
+        endSec: 8.4,
+        text: 'A civilization vanished. Its cities were buried. Its rivers fell silent.',
+      },
+      {
+        id: 'open_sub_3',
+        startSec: 8.8,
+        endSec: 11.8,
+        text: 'But some things were never meant to remain forgotten.',
+      },
+      {
+        id: 'open_sub_4',
+        startSec: 12.1,
+        endSec: 15.2,
+        text: 'Every river remembers its origin. Every ruin remembers its people.',
+      },
+      {
+        id: 'open_sub_5',
+        startSec: 15.5,
+        endSec: 18.6,
+        text: 'And somewhere beneath these trees, something is waiting to awaken.',
+      },
+    ],
+    audioCues: [
+      { id: 'open_aud_1', atSec: 0.1, action: 'opening_theme' },
+      { id: 'open_aud_2', atSec: 0.4, action: 'wind_gust' },
+      { id: 'open_aud_3', atSec: 9.8, action: 'crystal_chime' },
+      { id: 'open_aud_4', atSec: 15.6, action: 'discovery' },
+    ],
+    animationEvents: [
+      { id: 'open_ev_notes_on', atSec: 5.2, event: 'show_expedition_notes' },
+      { id: 'open_ev_crystal', atSec: 9.6, event: 'activate_crystal_glow' },
+      { id: 'open_ev_notes_off', atSec: 11.4, event: 'hide_expedition_notes' },
+      { id: 'open_ev_title_on', atSec: 14.8, event: 'show_title_card' },
+      { id: 'open_ev_title_off', atSec: 18.3, event: 'hide_title_card' },
+    ],
+    titleBanners: [
+      {
+        startSec: 0.6,
+        endSec: 4.2,
+        eyebrow: 'PROLOGUE',
+        title: 'Into the Unknown',
+        subtitle: 'The Verdant Woods · Valley of the Aqualiths',
+      },
+      {
+        startSec: 14.8,
+        endSec: 18.4,
+        eyebrow: 'EVERY RIVER REMEMBERS',
+        title: 'TIDELINE — THE LOST CIVILIZATION',
+        subtitle: 'Chapter 1: The Awakening of the Sluice',
+      },
+    ],
+  },
+
+  temple_entrance: {
+    id: 'temple_entrance',
+    name: 'Chapter 1 — The Sunken Water Gate',
+    durationSec: 5.5,
+    fadeInSec: 0.7,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: 0, y: 6.2, z: 16.0 },
+        target: { x: 0, y: 1.8, z: -10.0 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.0,
+        position: { x: 4.2, y: 4.5, z: 6.0 },
+        target: { x: 0, y: 2.2, z: -15.5 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: 0, y: 4.8, z: 19.5 },
+        target: { x: 0, y: 3.4, z: 14.0 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 't_ent_1',
+        startSec: 0.6,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'These vaulted sluice halls are intact beneath the roots... the Aqualith stonework still holds.',
+      },
+    ],
+    audioCues: [
+      { id: 't_ent_aud_1', atSec: 0.1, action: 'underground_suspense' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.2,
+        eyebrow: 'SUBTERRANEAN ARCHIVE',
+        title: 'The Sunken Water Gate',
+        subtitle: 'Depth: Level -1 · Aqualith Intake Vault',
+      },
+    ],
+  },
+
+  temple_restoration: {
+    id: 'temple_restoration',
+    name: 'Restoration of the Sluice',
+    durationSec: 4.0,
+    fadeInSec: 0.25,
+    fadeOutSec: 0.4,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: 2.8, y: 2.6, z: -4.2 },
+        target: { x: 0, y: 1.2, z: -8.0 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 1.8,
+        position: { x: 3.4, y: 3.4, z: -5.5 },
+        target: { x: 0, y: 1.8, z: -15.5 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 4.0,
+        position: { x: 0, y: 3.6, z: -7.5 },
+        target: { x: 0, y: 2.4, z: -18.5 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 't_res_1',
+        startSec: 0.4,
+        endSec: 3.6,
+        speaker: 'Explorer',
+        text: 'After centuries of silence, the water is moving again—the Great Water Gate is opening!',
+      },
+    ],
+    audioCues: [
+      { id: 't_res_aud_1', atSec: 0.1, action: 'water_restoration' },
+      { id: 't_res_aud_2', atSec: 0.4, action: 'stone_gate' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'HYDROSTATIC EQUILIBRIUM RESTORED',
+        title: 'The Sluice Awakens',
+      },
+    ],
+  },
+
+  sanctum_relic_memory: {
+    id: 'sanctum_relic_memory',
+    name: 'Echo of the First Current',
+    durationSec: 6.0,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: 3.2, y: 2.6, z: -19.2 },
+        target: { x: 0, y: 1.8, z: -23.5 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.2,
+        position: { x: -3.2, y: 3.2, z: -19.8 },
+        target: { x: 0, y: 1.9, z: -23.5 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 6.0,
+        position: { x: 0, y: 3.0, z: -17.5 },
+        target: { x: 0, y: 1.8, z: -23.5 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 't_mem_1',
+        startSec: 0.5,
+        endSec: 5.4,
+        speaker: 'Relic Memory',
+        text: 'Hundreds of glowing aqueducts pulse beneath the forest—yet the deeper sanctuary remains sealed.',
+      },
+    ],
+    audioCues: [
+      { id: 't_mem_aud_1', atSec: 0.1, action: 'relic_harmonic' },
+    ],
+    animationEvents: [
+      { id: 't_mem_card_on', atSec: 0.6, event: 'show_relic_memory_card' },
+      { id: 't_mem_card_off', atSec: 5.5, event: 'hide_relic_memory_card' },
+    ],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.2,
+        eyebrow: 'ANCIENT RELIC MEMORY',
+        title: 'Echo of the First Current',
+        subtitle: 'Verdant Sluice Talisman',
+      },
+    ],
+  },
+
+  forest_return_epilogue: {
+    id: 'forest_return_epilogue',
+    name: 'Chapter 1 Completed',
+    durationSec: 5.2,
+    fadeInSec: 0.6,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: SUNKEN_GATE_POS_3D.x - 7, y: 7.5, z: SUNKEN_GATE_POS_3D.z + 11 },
+        target: { x: SUNKEN_GATE_POS_3D.x, y: 2.8, z: SUNKEN_GATE_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 2.8,
+        position: { x: SUNKEN_GATE_POS_3D.x + 5, y: 8.5, z: SUNKEN_GATE_POS_3D.z + 12 },
+        target: { x: SUNKEN_GATE_POS_3D.x + 12, y: 3.5, z: SUNKEN_GATE_POS_3D.z + 6 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 5.2,
+        position: { x: SUNKEN_GATE_POS_3D.x - 4, y: 5.8, z: SUNKEN_GATE_POS_3D.z + 9 },
+        target: { x: SUNKEN_GATE_POS_3D.x - 2, y: 2.5, z: SUNKEN_GATE_POS_3D.z + 3 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'f_ret_1',
+        startSec: 0.6,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'The river is flowing again—and the talisman is picking up a faint signal northeast toward the Whispering Aqueduct.',
+      },
+    ],
+    audioCues: [
+      { id: 'f_ret_aud_1', atSec: 0.1, action: 'chapter_complete' },
+      { id: 'f_ret_aud_2', atSec: 0.4, action: 'forest_mystery' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.4,
+        eyebrow: 'CHAPTER 1 COMPLETE',
+        title: 'The Awakening of the Sluice',
+        subtitle: 'Next Signal: Chapter 2 — Whispers Across the Chasm',
+      },
+    ],
+  },
+}

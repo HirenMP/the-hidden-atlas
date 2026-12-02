@@ -31,12 +31,15 @@ Hardware measurements sampled across 120 continuous animation frames per state w
 
 ---
 
-## 2. Phase 4: Subterranean Temple Benchmark (The Sunken Water Gate)
+## 2. Phase 4 & 5: Subterranean Temple & Forest Cinematic Benchmarks
 
-Sampled across 120 continuous frames inside the underground 3D temple (`SunkenWaterGateTemple3D.tsx`) with dynamic lantern lighting, point lights, caustic water animation, and Rapier 3D physics:
+Sampled across 120 continuous frames on **AMD Radeon 740M Integrated Graphics** at **1280 × 720**:
 
 | Environment | Avg FPS | Avg Frame Time | 95th Percentile | Max Frame Time | 1% Low FPS | Memory (Heap) | Status |
 |---|---|---|---|---|---|---|---|
+| **Forest Post-Cinematic (Medium, Video On)** | **30 FPS** | 32.94 ms | 66.6 ms | 116.8 ms | **15 FPS** | 164 MB | **Meets ≥ 30 FPS target** |
+| **Forest Interior (Low, Benchmark)** | **49 FPS** | 20.26 ms | 49.7 ms | 49.9 ms | **20 FPS** | 327 MB | **Smooth baseline** |
+| **Forest Interior (Medium, Benchmark)** | **32 FPS** | 30.99 ms | 83.3 ms | 100.1 ms | **10 FPS** | 222 MB | **Target met** |
 | **Subterranean Sluice Hall & Inner Sanctum** | **60 FPS** | **16.55 ms** | **17.0 ms** | **17.7 ms** | **58 FPS** | 193 MB | **Rock solid AAA baseline** |
 
 ---

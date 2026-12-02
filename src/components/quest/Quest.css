@@ -260,6 +260,145 @@
   box-shadow: 0 0 14px rgba(16, 185, 129, 0.12);
 }
 
+.journal-sections-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px 0;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+  background: rgba(6, 18, 13, 0.6);
+}
+
+.journal-section-pill {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 8px 12px 10px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.journal-section-pill:hover {
+  color: #fef3c7;
+}
+
+.journal-section-active {
+  color: #fde68a;
+  border-bottom-color: #d4af37;
+}
+
+.journal-codex-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+.codex-parchment-card {
+  background: linear-gradient(155deg, rgba(16, 34, 24, 0.92), rgba(10, 22, 18, 0.95));
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.codex-card-locked {
+  opacity: 0.62;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.codex-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.codex-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #67e8f9;
+}
+
+.codex-parchment-card h3 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  color: #fef3c7;
+}
+
+.codex-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #34d399;
+}
+
+.codex-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.codex-significance,
+.codex-memory-box {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(8, 18, 15, 0.7);
+  border-left: 3px solid #d4af37;
+}
+
+.codex-memory-box {
+  border-left-color: #34d399;
+}
+
+.codex-significance strong,
+.codex-memory-box strong {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  color: #fde68a;
+  margin-bottom: 3px;
+}
+
+.codex-significance p,
+.codex-memory-box p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.codex-replay-btn {
+  margin-top: 8px;
+  align-self: flex-start;
+  background: rgba(14, 116, 144, 0.28);
+  border: 1px solid rgba(103, 232, 249, 0.5);
+  color: #a5f3fc;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.codex-replay-btn:hover {
+  background: rgba(14, 116, 144, 0.48);
+}
+
 /* Journal Body: Split View (List & Details) */
 
 .journal-body-split {

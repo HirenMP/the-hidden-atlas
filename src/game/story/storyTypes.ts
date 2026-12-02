@@ -1,0 +1,88 @@
+export type ChapterId =
+  | 'prologue'
+  | 'chapter_1'
+  | 'chapter_2'
+  | 'chapter_3'
+  | 'chapter_4'
+  | 'chapter_5'
+  | 'final_chapter'
+
+export type ChapterState =
+  | 'locked'
+  | 'available'
+  | 'started'
+  | 'in_progress'
+  | 'completed'
+
+export type StoryEventId =
+  | 'intro_cinematic_completed'
+  | 'first_crystal_activation'
+  | 'ancient_site_discovered'
+  | 'archaeological_inscription_read'
+  | 'temple_entered'
+  | 'hydraulic_mechanism_activated'
+  | 'water_puzzle_solved'
+  | 'gate_opened'
+  | 'relic_collected'
+  | 'returned_to_forest'
+
+export type CodexCategory = 'discovery' | 'inscription' | 'relic' | 'history'
+
+export type CinematicId =
+  | 'opening_prologue'
+  | 'temple_entrance'
+  | 'temple_restoration'
+  | 'sanctum_relic_memory'
+  | 'forest_return_epilogue'
+
+export interface StoryChapter {
+  id: ChapterId
+  numberLabel: string
+  title: string
+  subtitle: string
+  summary: string
+  state: ChapterState
+  implementedInPhase5: boolean
+}
+
+export interface CodexEntry {
+  id: string
+  category: CodexCategory
+  title: string
+  location: string
+  description: string
+  historicalSignificance: string
+  symbol?: string
+  chapterId: ChapterId
+  unlockedByDefault?: boolean
+}
+
+export interface RelicMemory {
+  id: string
+  relicName: string
+  title: string
+  chapterId: ChapterId
+  symbol: string
+  fragments: string[]
+  clue: string
+  cinematicId: CinematicId
+}
+
+export interface ContextualDialogue {
+  id: string
+  triggerKey: string
+  speaker: string
+  line: string
+  durationMs: number
+}
+
+export interface StoryProgressState {
+  currentChapterId: ChapterId
+  chapters: Record<ChapterId, ChapterState>
+  triggeredEvents: StoryEventId[]
+  discoveredInscriptions: string[]
+  unlockedCodexIds: string[]
+  viewedCinematics: CinematicId[]
+  unlockedMemories: string[]
+  openingCinematicCompleted: boolean
+}

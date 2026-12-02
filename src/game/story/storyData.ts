@@ -1,0 +1,287 @@
+import type {
+  ChapterId,
+  ChapterState,
+  CodexEntry,
+  ContextualDialogue,
+  RelicMemory,
+  StoryChapter,
+} from './storyTypes.ts'
+
+export const GAME_TITLE = 'TIDELINE — THE LOST CIVILIZATION'
+export const GAME_TAGLINE = 'Every river remembers.'
+
+export const STORY_CHAPTERS: Omit<StoryChapter, 'state'>[] = [
+  {
+    id: 'prologue',
+    numberLabel: 'Prologue',
+    title: 'Into the Unknown',
+    subtitle: 'The Aquifer Crystal Awakens',
+    summary:
+      'Guided by a resonant crystal fragment and fragmented expedition notes, you enter the Verdant Woods where an ancient civilization once tamed the valley waters.',
+    implementedInPhase5: true,
+  },
+  {
+    id: 'chapter_1',
+    numberLabel: 'Chapter 1',
+    title: 'The Awakening of the Sluice',
+    subtitle: 'The Sunken Water Gate',
+    summary:
+      'Beneath overgrown megalithic arches lies a dormant subterranean sluice. Restoring its conduits awakens the first node of the Aqualith water network.',
+    implementedInPhase5: true,
+  },
+  {
+    id: 'chapter_2',
+    numberLabel: 'Chapter 2',
+    title: 'Whispers Across the Chasm',
+    subtitle: 'The Whispering Aqueduct',
+    summary:
+      'A rhythmic hydraulic signal pulses northeast toward a broken skyway aqueduct high above the Shadow Thicket.',
+    implementedInPhase5: false,
+  },
+  {
+    id: 'chapter_3',
+    numberLabel: 'Chapter 3',
+    title: 'Heart of the Primeval Cistern',
+    subtitle: 'The Silent Reservoir',
+    summary:
+      'Deep beneath the Forgotten Ruins rests the central pressure vault that once balanced every tributary in the basin.',
+    implementedInPhase5: false,
+  },
+  {
+    id: 'chapter_4',
+    numberLabel: 'Chapter 4',
+    title: 'Beyond the Forbidden Forest',
+    subtitle: 'Uncharted Tributaries',
+    summary:
+      'Records hint at outer sentinel gates beyond the ridge where the Aqualiths diverted the mountain meltwater.',
+    implementedInPhase5: false,
+  },
+  {
+    id: 'chapter_5',
+    numberLabel: 'Chapter 5',
+    title: 'The Last Sanctuary',
+    subtitle: 'The Sealed Core',
+    summary:
+      'Ancient warnings speak of a sealed sanctuary built during the final days before the Great Silence.',
+    implementedInPhase5: false,
+  },
+  {
+    id: 'final_chapter',
+    numberLabel: 'Final Chapter',
+    title: 'The Return of the Tide',
+    subtitle: 'Convergence of the Basin',
+    summary:
+      'When every buried sluice answers in harmony, the true fate of the Aqualiths will surface at last.',
+    implementedInPhase5: false,
+  },
+]
+
+export const INITIAL_CHAPTER_STATES: Record<ChapterId, ChapterState> = {
+  prologue: 'available',
+  chapter_1: 'available',
+  chapter_2: 'locked',
+  chapter_3: 'locked',
+  chapter_4: 'locked',
+  chapter_5: 'locked',
+  final_chapter: 'locked',
+}
+
+export const CODEX_ENTRIES: CodexEntry[] = [
+  // Discoveries
+  {
+    id: 'codex_camp_crystal',
+    category: 'discovery',
+    title: 'The Resonant Aquifer Crystal',
+    location: 'Explorer Base Camp · The Verdant Woods',
+    description:
+      'A translucent cyan mineral prism recovered from the valley rim. It pulses faintly whenever oriented toward buried Aqualith stonework.',
+    historicalSignificance:
+      'Suggests the Aqualiths embedded harmonic mineral beacons into their hydraulic architecture to guide stewards across dense canopy.',
+    symbol: '◈',
+    chapterId: 'prologue',
+  },
+  {
+    id: 'codex_sunken_gate_site',
+    category: 'discovery',
+    title: 'The Sunken Water Gate',
+    location: 'Grid α-14 · Northern Riverbank',
+    description:
+      'A moss-draped megalithic archway descending into a vaulted subterranean sluice hall carved straight into living bedrock.',
+    historicalSignificance:
+      'Served as the western intake valve regulating spring runoff between the upper valley and the forest root basins.',
+    symbol: '⛩',
+    chapterId: 'chapter_1',
+  },
+  {
+    id: 'codex_twin_channels',
+    category: 'discovery',
+    title: 'Twin Subterranean Sluice Channels',
+    location: 'Sunken Water Gate · Hypostyle Hall',
+    description:
+      'Symmetrical stone aqueducts flanking a central processional walkway, engineered with precision granite counterweights.',
+    historicalSignificance:
+      'Demonstrates that Aqualith temples functioned simultaneously as civic waterworks and sacred ceremonial halls.',
+    symbol: '≈',
+    chapterId: 'chapter_1',
+  },
+
+  // Inscriptions
+  {
+    id: 'stela_chronicles',
+    category: 'inscription',
+    title: 'Chronicles of the High Tide Sluice',
+    location: 'Sunken Water Gate · Vestibule Arch',
+    description:
+      '“Carved from the living bedrock of Sylva Prima, this vaulted sluice channeled mountain runoff through subterranean veins to nourish the Great Elder Pines during the Great Drought.”',
+    historicalSignificance:
+      'Establishes the Aqualith founding covenant: water engineering was treated as a living pact between city and forest.',
+    symbol: '⌘',
+    chapterId: 'chapter_1',
+  },
+  {
+    id: 'stela_seal',
+    category: 'inscription',
+    title: 'The Seal of Hydrostatic Equilibrium',
+    location: 'Sunken Water Gate · Central Colonnade',
+    description:
+      '“The Great Water Gate remains sealed by counterweights forged of granite and lead. The gates shall answer only when the quadrant conduits unite in continuous alignment.”',
+    historicalSignificance:
+      'Explains the fail-safe locking mechanism designed to preserve underground pressure during centuries of abandonment.',
+    symbol: '⟐',
+    chapterId: 'chapter_1',
+  },
+  {
+    id: 'stela_sanctum',
+    category: 'inscription',
+    title: 'Sanctuary of the Verdant Sluice',
+    location: 'Sunken Water Gate · Inner Chamber',
+    description:
+      '“To the steward who harmonizes the veins of the earth, the Verdant Sluice Talisman is bestowed — yet heed the sealed sanctuary beyond the deep cistern.”',
+    historicalSignificance:
+      'First recorded warning referencing a sealed inner sanctuary and hinting at deliberate containment before the Aqualiths vanished.',
+    symbol: '✦',
+    chapterId: 'chapter_1',
+  },
+
+  // Relics
+  {
+    id: 'relic_verdant_sluice_talisman',
+    category: 'relic',
+    title: 'Verdant Sluice Talisman',
+    location: 'Sunken Water Gate · Inner Sanctum',
+    description:
+      'A petrified jade disk intricately etched with sacred water-flow vectors. It hums with pristine hydrostatic resonance.',
+    historicalSignificance:
+      'Acts as a hydraulic key attuning the bearer to the valley aquifer network and awakening dormant downstream signals.',
+    symbol: '💠',
+    chapterId: 'chapter_1',
+  },
+
+  // Civilization History
+  {
+    id: 'history_aqualith_founding',
+    category: 'history',
+    title: 'The Founding of the Aqualiths',
+    location: 'Expedition Archive · Preliminary Notes',
+    description:
+      'Millennia before modern settlements, the Aqualiths raised stone sanctuaries harmonized with subterranean rivers beneath the primeval forest.',
+    historicalSignificance:
+      'Rather than clearing the wilderness, they routed aqueducts beneath root systems, sustaining colossal trees and thriving subterranean halls.',
+    symbol: '🌿',
+    chapterId: 'prologue',
+    unlockedByDefault: true,
+  },
+  {
+    id: 'history_sacred_water',
+    category: 'history',
+    title: 'The Importance of Living Water',
+    location: 'Aqualith Epigraphy · Synthesis',
+    description:
+      'In Aqualith doctrine, stagnant water signified severing the memory of the land. Every temple recorded seasonal tides in stone conduits.',
+    historicalSignificance:
+      'Explains why the Aqualiths built interconnected sluices, elevated flumes, and deep cisterns across the entire basin.',
+    symbol: '💧',
+    chapterId: 'chapter_1',
+  },
+  {
+    id: 'history_great_silence',
+    category: 'history',
+    title: 'The Great Silence (Unresolved Mystery)',
+    location: 'Aqualith Epigraphy · Fragmentary Record',
+    description:
+      'All recorded inscriptions abruptly cease around the era termed the Great Silence. No signs of warfare or siege appear on the outer gates.',
+    historicalSignificance:
+      'Why an advanced hydraulic civilization vanished overnight — and why their deepest sanctuary was sealed from within — remains unknown.',
+    symbol: '❓',
+    chapterId: 'chapter_1',
+  },
+]
+
+export const RELIC_MEMORIES: RelicMemory[] = [
+  {
+    id: 'memory_verdant_sluice',
+    relicName: 'Verdant Sluice Talisman',
+    title: 'Echo of the First Current',
+    chapterId: 'chapter_1',
+    symbol: '💠',
+    fragments: [
+      'As your fingers brush the jade lattice, cool light ripples outward through the chamber.',
+      'A fleeting vision surfaces: hundreds of glowing aqueducts branching far beneath the forest floor, linking distant temples into one living pulse.',
+      'Then the resonance fades — leaving only an unanswered question of why the stewards sealed the deep sanctuary and vanished.',
+    ],
+    clue: 'Clue Discovered: The Sunken Water Gate is only one intake of a vast interconnected underground network stretching northeast toward the Whispering Aqueduct.',
+    cinematicId: 'sanctum_relic_memory',
+  },
+]
+
+export const CONTEXTUAL_DIALOGUES: Record<string, ContextualDialogue> = {
+  campsite_crystal: {
+    id: 'dlg_campsite_crystal',
+    triggerKey: 'first_crystal_activation',
+    speaker: 'Explorer',
+    line: 'The crystal is reacting to something nearby... there is buried stonework along the northern river.',
+    durationMs: 5200,
+  },
+  temple_entrance: {
+    id: 'dlg_temple_entrance',
+    triggerKey: 'ancient_site_discovered',
+    speaker: 'Explorer',
+    line: 'These ruins are older than anything recorded in my expedition notes.',
+    durationMs: 4800,
+  },
+  inscription_read: {
+    id: 'dlg_inscription_read',
+    triggerKey: 'archaeological_inscription_read',
+    speaker: 'Explorer',
+    line: "They didn't just build channels. They connected entire cities through water.",
+    durationMs: 5200,
+  },
+  hydraulic_console: {
+    id: 'dlg_hydraulic_console',
+    triggerKey: 'hydraulic_mechanism_activated',
+    speaker: 'Explorer',
+    line: 'This mechanism is still intact. If I can restore its flow, the gate might open.',
+    durationMs: 4800,
+  },
+  water_restored: {
+    id: 'dlg_water_restored',
+    triggerKey: 'water_puzzle_solved',
+    speaker: 'Explorer',
+    line: 'After centuries of silence, the water is moving again.',
+    durationMs: 4500,
+  },
+  approaching_relic: {
+    id: 'dlg_approaching_relic',
+    triggerKey: 'relic_collected',
+    speaker: 'Explorer',
+    line: 'Something about this crystal feels familiar... the network is waking up.',
+    durationMs: 5000,
+  },
+  forest_return: {
+    id: 'dlg_forest_return',
+    triggerKey: 'returned_to_forest',
+    speaker: 'Explorer',
+    line: 'The river is flowing again—and the talisman is picking up a faint pulse from the northeast aqueduct.',
+    durationMs: 5400,
+  },
+}

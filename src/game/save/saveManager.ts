@@ -1,7 +1,9 @@
 import type { QuestState } from '../quests/questTypes.ts'
+import type { StoryProgressState } from '../story/storyTypes.ts'
+import { sanitizeStoryState } from '../story/storyPersistence.ts'
 
 export const SAVE_KEY = 'tideline_forest_save_v2'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 export interface TidelineSaveData {
   version: number
@@ -21,6 +23,7 @@ export interface TidelineSaveData {
   }
   discoveredSiteIds: string[]
   unlockedLocationIds: number[]
+  story?: StoryProgressState
 }
 
 /**
@@ -76,7 +79,11 @@ export function loadGame(): TidelineSaveData | null {
 
     const parsed: unknown = JSON.parse(raw)
     if (isValidSaveData(parsed)) {
-      return parsed
+      return {
+        ...parsed,
+        version: SAVE_VERSION,
+        story: sanitizeStoryState(parsed.story),
+      }
     }
 
     console.warn('[Tideline SaveSystem] Saved state failed validation. Starting fresh.')

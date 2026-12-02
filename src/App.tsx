@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
 import HomeScreen from './components/HomeScreen'
@@ -20,6 +20,17 @@ import {
   createInitialQuests,
   discoverQuest,
 } from './game/quests/questManager'
+import {
+  createInitialStoryState,
+  markCinematicViewed,
+  reconcileStoryWithPhase4Progress,
+  triggerStoryEvent,
+} from './game/story/storyManager'
+import type {
+  CinematicId,
+  StoryEventId,
+  StoryProgressState,
+} from './game/story/storyTypes'
 import type { Quest, QuestState } from './game/quests/questTypes'
 import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/game'
 
@@ -95,6 +106,35 @@ function App() {
     initialSave?.discoveredSiteIds ?? []
   )
 
+  const [storyState, setStoryState] = useState<StoryProgressState>(() => {
+    const base = initialSave?.story ?? createInitialStoryState()
+    return reconcileStoryWithPhase4Progress(
+      base,
+      initialSave?.quests.completedQuestIds ?? [],
+      initialSave?.player.relics ?? [],
+      createInitialQuests(initialSave?.quests.states)
+    )
+  })
+
+  // Play opening cinematic automatically ONLY for brand-new 3D games
+  const [activeForestCinematic, setActiveForestCinematic] = useState<CinematicId | null>(() =>
+    !initialSave && rendererMode === '3d' ? 'opening_prologue' : null
+  )
+
+  const handleTriggerStoryEvent = useCallback(
+    (
+      eventId: StoryEventId,
+      payload?: { inscriptionId?: string; codexId?: string; memoryId?: string }
+    ) => {
+      setStoryState((prev) => triggerStoryEvent(prev, eventId, payload).nextState)
+    },
+    []
+  )
+
+  const handleMarkCinematicViewed = useCallback((cinematicId: CinematicId) => {
+    setStoryState((prev) => markCinematicViewed(prev, cinematicId))
+  }, [])
+
   const [completionToast, setCompletionToast] = useState<{
     title: string
     xp: number
@@ -133,8 +173,9 @@ function App() {
       },
       discoveredSiteIds,
       unlockedLocationIds: locationsList.filter((l) => l.unlocked).map((l) => l.id),
+      story: storyState,
     })
-  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList])
+  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState])
 
   // Select the level matching the selected location
   const currentPuzzle =
@@ -209,6 +250,14 @@ function App() {
 
   // Seamless return from underground temple to the forest surface at Sunken Gate courtyard
   const handleReturnFromTemple = () => {
+    const gateCompleted = playerState.completedSiteIds.includes('site_sunken_gate')
+    const alreadyPlayedReturn = storyState.viewedCinematics.includes('forest_return_epilogue')
+    if (gateCompleted) {
+      handleTriggerStoryEvent('returned_to_forest')
+      if (!alreadyPlayedReturn) {
+        setActiveForestCinematic('forest_return_epilogue')
+      }
+    }
     setPlayerState((prev) => ({
       ...prev,
       x: 765,
@@ -330,11 +379,23 @@ function App() {
             playerState={playerState}
             quests={quests}
             activeQuestId={activeQuestId}
+            storyState={storyState}
+            activeCinematicId={activeForestCinematic}
             isActive={screen === 'world'}
             onUpdatePlayerState={setPlayerState}
             onLaunchMission={handleLaunchMissionFromWorld}
             onDiscoverQuest={handleDiscoverQuest}
             onSelectActiveQuest={handleSelectActiveQuest}
+            onTriggerStoryEvent={handleTriggerStoryEvent}
+            onStartCinematic={setActiveForestCinematic}
+            onCompleteCinematic={(cid) => {
+              handleMarkCinematicViewed(cid)
+              if (cid === 'opening_prologue') {
+                handleTriggerStoryEvent('intro_cinematic_completed')
+                handleTriggerStoryEvent('first_crystal_activation')
+              }
+              setActiveForestCinematic(null)
+            }}
             onExitToMenu={() => setScreen('home')}
             onOpenMap={() => setScreen('map')}
             onSwitchTo2D={() => switchRendererMode('2d')}
@@ -371,6 +432,9 @@ function App() {
           playerState={playerState}
           quests={quests}
           activeQuestId={activeQuestId}
+          storyState={storyState}
+          onTriggerStoryEvent={handleTriggerStoryEvent}
+          onMarkCinematicViewed={handleMarkCinematicViewed}
           onUpdatePlayerState={setPlayerState}
           onCompleteQuest={handleCompleteSunkenGateTemple}
           onReturnToForest={handleReturnFromTemple}
