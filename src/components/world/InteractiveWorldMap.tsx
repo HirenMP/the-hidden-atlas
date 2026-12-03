@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
+  ASCENDING_WILDS_POS_3D,
+  BRIDGE_OF_WINDS_POS_3D,
   CAMP_POS_3D,
+  CELESTIAL_OBSERVATORY_POS_3D,
+  CROWN_OF_CLOUDSPIRE_POS_3D,
   DROWNED_BRIDGE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
@@ -13,11 +17,13 @@ import {
   GIANT_ROOT_TUNNEL_POS_3D,
   GUARDIANS_HALL_POS_3D,
   HIDDEN_CAVE_POS_3D,
+  HOLLOW_PEAK_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
   PLAYABLE_HALF_EXTENT_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SHADOW_THICKET_ENTRANCE_POS_3D,
+  SKYFALL_CASCADE_POS_3D,
   SUNKEN_GATE_POS_3D,
   TEMPLE_CURRENTS_POS_3D,
   TERRAIN_SIZE_3D,
@@ -234,6 +240,10 @@ export default function InteractiveWorldMap({
       drawPin(FORGOTTEN_STREETS_POS_3D.x, FORGOTTEN_STREETS_POS_3D.z, '#a7f3d0', 'Forgotten Streets')
       drawPin(GUARDIANS_HALL_POS_3D.x, GUARDIANS_HALL_POS_3D.z, '#10b981', 'Hall of Guardians')
       drawPin(TEMPLE_CURRENTS_POS_3D.x, TEMPLE_CURRENTS_POS_3D.z, '#38bdf8', 'Temple of Currents')
+      drawPin(BRIDGE_OF_WINDS_POS_3D.x, BRIDGE_OF_WINDS_POS_3D.z, '#94a3b8', 'Bridge of Winds')
+      drawPin(SKYFALL_CASCADE_POS_3D.x, SKYFALL_CASCADE_POS_3D.z, '#22d3ee', 'Skyfall Cascade')
+      drawPin(HOLLOW_PEAK_POS_3D.x, HOLLOW_PEAK_POS_3D.z, '#f59e0b', 'Hollow Peak')
+      drawPin(CELESTIAL_OBSERVATORY_POS_3D.x, CELESTIAL_OBSERVATORY_POS_3D.z, '#a7f3d0', 'Observatory')
     }
 
     // 5. Mission Sites
@@ -278,6 +288,8 @@ export default function InteractiveWorldMap({
         { id: 'viewpoint_shadow_thicket_entrance', label: 'Shadow Thicket', pos: SHADOW_THICKET_ENTRANCE_POS_3D },
         { id: 'viewpoint_aqueduct_overlook', label: 'Aqueduct Overlook', pos: AQUEDUCT_OVERLOOK_POS_3D },
         { id: 'viewpoint_lost_city_overlook', label: 'Lost City Overlook', pos: LOST_CITY_OVERLOOK_POS_3D },
+        { id: 'viewpoint_ascending_wilds', label: 'Ascending Wilds', pos: ASCENDING_WILDS_POS_3D },
+        { id: 'viewpoint_crown_of_cloudspire', label: 'Crown of Cloudspire', pos: CROWN_OF_CLOUDSPIRE_POS_3D },
       ]
       for (const vp of vps) {
         if (!discoveredViewpoints.includes(vp.id) && !exploredSet.has(getFogCellKey3D(vp.pos.x, vp.pos.z))) {

@@ -221,6 +221,78 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     chapterId: 'chapter_3',
   },
   {
+    id: 'codex_ascending_wilds',
+    category: 'discovery',
+    title: 'The Ascending Wilds',
+    location: 'Cloudspire Ridge · Lower Switchbacks',
+    description:
+      'A winding alpine forest trail climbing past tall firs, exposed roots, and mossy cairns into the northern mountains.',
+    historicalSignificance:
+      'Formed the ancient pilgrimage route linking the Verdant Woods to the high-altitude Aqualith observatories.',
+    symbol: '⛰',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_bridge_of_winds',
+    category: 'discovery',
+    title: 'The Bridge of Winds',
+    location: 'Cloudspire Ridge · Mountain Ravine',
+    description:
+      'A weathered rope-and-timber suspension bridge anchored between stone piers above a rushing mountain stream.',
+    historicalSignificance:
+      'Engineered to withstand alpine gusts while carrying surveyors across the Skyfall runoff gorge.',
+    symbol: '🌉',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_skyfall_cascade',
+    category: 'discovery',
+    title: 'The Skyfall Cascade',
+    location: 'Cloudspire Ridge · High Cliffs',
+    description:
+      'A towering mountain waterfall plunging down sheer granite cliffs into an emerald plunge pool.',
+    historicalSignificance:
+      'Primary alpine meltwater source feeding the northern tributaries of the Forgotten Basin.',
+    symbol: '💦',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_hollow_peak',
+    category: 'discovery',
+    title: 'The Hollow Peak',
+    location: 'Cloudspire Ridge · Eastern Grotto',
+    description:
+      'A lantern-lit cavern carved beneath the upper ridge, preserving weather-worn Aqualith sky-charts.',
+    historicalSignificance:
+      'Sheltered mountain astronomers during severe monsoon storms.',
+    symbol: '🕯',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_celestial_observatory',
+    category: 'discovery',
+    title: 'The Celestial Observatory',
+    location: 'Cloudspire Ridge · Upper Terrace',
+    description:
+      'A circular colonnade surrounding a bronze-and-stone armillary alignment mechanism.',
+    historicalSignificance:
+      'Aqualith scholars tracked lunar and solar cycles here to forecast seasonal rainfall and regulate valley reservoirs.',
+    symbol: '✨',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_crown_of_cloudspire',
+    category: 'discovery',
+    title: 'The Crown of Cloudspire',
+    location: 'Cloudspire Ridge · Highest Summit',
+    description:
+      'The highest vantage point in the Forgotten Basin, commanding a panoramic view over every forest, ruin, and river below.',
+    historicalSignificance:
+      'Reveals the unified geographic design of the Aqualith civilization across the entire watershed.',
+    symbol: '🏔',
+    chapterId: 'chapter_4',
+  },
+  {
     id: 'codex_flooded_settlement',
     category: 'discovery',
     title: 'The Flooded Aqualith Settlement',
@@ -279,78 +351,6 @@ export const CODEX_ENTRIES: CodexEntry[] = [
       'Served as a natural headwater shrine where Aqualith hydrologists monitored spring flow into the aqueduct.',
     symbol: '🕯',
     chapterId: 'chapter_2',
-  },
-  {
-    id: 'codex_gateway_ancients',
-    category: 'discovery',
-    title: 'Gateway of Ancients',
-    location: 'The Forgotten Ruins · Northern Threshold',
-    description:
-      'A monumental double-archway flanked by weathered stone pillars and lantern plinths marking the entrance to the abandoned Aqualith city.',
-    historicalSignificance:
-      'Served as the ceremonial threshold where pilgrims and hydraulic engineers entered the lower cistern district.',
-    symbol: '⛩',
-    chapterId: 'chapter_3',
-  },
-  {
-    id: 'codex_forgotten_streets',
-    category: 'discovery',
-    title: 'The Forgotten Streets',
-    location: 'The Forgotten Ruins · Central Avenue',
-    description:
-      'Paved stone avenues lined with collapsed residences, overgrown courtyards, and broken staircases reclaimed by roots.',
-    historicalSignificance:
-      'Reveals an organized urban settlement built directly around subterranean water distribution corridors.',
-    symbol: '🏘',
-    chapterId: 'chapter_3',
-  },
-  {
-    id: 'codex_guardians_hall',
-    category: 'discovery',
-    title: 'Hall of Ancient Guardians',
-    location: 'The Forgotten Ruins · Western Courtyard',
-    description:
-      'A ceremonial circular plaza ringed by towering stone monoliths and fallen pillars, bathed in filtered forest light.',
-    historicalSignificance:
-      'Honored the early Aqualith stewards who maintained harmony between the surface forest and deep bedrock cisterns.',
-    symbol: '🗿',
-    chapterId: 'chapter_3',
-  },
-  {
-    id: 'codex_temple_currents',
-    category: 'discovery',
-    title: 'Temple of Currents',
-    location: 'The Forgotten Ruins · Eastern Hydraulic Wing',
-    description:
-      'A stone water-distribution sanctuary spanned by an arched footbridge above carved bedrock channels.',
-    historicalSignificance:
-      'Regulated seasonal overflow between the Silent Reservoir and southern basin tributaries.',
-    symbol: '💧',
-    chapterId: 'chapter_3',
-  },
-  {
-    id: 'codex_silent_reservoir_portal',
-    category: 'discovery',
-    title: 'The Silent Reservoir Entrance',
-    location: 'The Forgotten Ruins · Central Cistern',
-    description:
-      'A grand staircase descending into a ringed stone cistern and sealed subterranean vault.',
-    historicalSignificance:
-      'Houses the master pressure conduits of the lower basin; its inner chamber remains sealed awaiting investigation.',
-    symbol: '🏛',
-    chapterId: 'chapter_3',
-  },
-  {
-    id: 'codex_lost_city_overlook',
-    category: 'discovery',
-    title: 'Lost City Overlook',
-    location: 'The Forgotten Ruins · Southern Ridge',
-    description:
-      'An elevated stone terrace commanding a sweeping panorama over the reclaimed Aqualith city and Verdant Woods canopy.',
-    historicalSignificance:
-      'Used by Aqualith surveyors to inspect the entire urban water grid from a single vantage point.',
-    symbol: '🔭',
-    chapterId: 'chapter_3',
   },
 
   // Inscriptions

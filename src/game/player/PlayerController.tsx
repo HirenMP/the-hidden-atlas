@@ -274,12 +274,14 @@ export function PlayerController({
     }
     jumpBufferRef.current = Math.max(0, jumpBufferRef.current - dt)
 
-    // Local terrain slope calculation (only in outdoor terrain)
+    // Local terrain slope calculation (only when on outdoor terrain, not on elevated bridges/platforms)
     let slopeAngle = 0
     let gradX = 0
     let gradZ = 0
     let gradLen = 0
-    if (!isUnderground) {
+    const onElevatedStructure =
+      !isUnderground && grounded && groundHit.groundY > getTerrainHeight3D(pos.x, pos.z) + 0.35
+    if (!isUnderground && !onElevatedStructure) {
       const hL = getTerrainHeight3D(pos.x - 0.5, pos.z)
       const hR = getTerrainHeight3D(pos.x + 0.5, pos.z)
       const hD = getTerrainHeight3D(pos.x, pos.z - 0.5)

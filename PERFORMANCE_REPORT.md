@@ -99,3 +99,22 @@ Measured on **AMD Radeon 740M Integrated Graphics** at **1280 × 720** after add
 | **Forest Interior (Low, Test-F)** | **58 FPS** | 17.22 ms | 19.8 ms | 33.6 ms | **30 FPS** | 243 MB |
 | **Drowned Valley Showcase (Test-Stage2)** | **34 FPS** | 29.36 ms | 33.4 ms | 36.7 ms | **30 FPS** | 253 MB |
 | **Forgotten Ruins Ancient City (Medium, No Video)** | **31 FPS** | 32.69 ms | 50.0 ms | 66.8 ms | **15 FPS** | 258 MB |
+
+---
+
+## Stage 4C Global & Cloudspire Ridge Benchmarks (AMD Radeon 740M, 1280×720)
+
+Updated `medium` preset (`dpr: [1.0, 1.0]`, `treeDensity: 0.56`, `grassCount: 650`, `rockCount: 130`) and `ForestVegetation.tsx` LOD/shadow culling (`useHero <= 78m`, `inShadow <= 72m`).
+
+| Scenario / Region | Avg FPS | Avg Frame | p95 Frame | Max Frame | 1% Low FPS | Draw Calls | Heap Used |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Cloudspire Ridge Exploration (Medium, No Video, `test-l`)** | **36 FPS** | 28.10 ms | 83.2 ms | 100.2 ms | **12 FPS** | 234–395 | 295 MB |
+| **Cloudspire Ridge Exploration (Medium, `--video`, `test-l`)** | **35 FPS** | 28.95 ms | 50.1 ms | 67.3 ms | **15 FPS** | 234–395 | 263 MB |
+| **Drowned Valley Traverse (`test-i`, Medium, No Video)** | **48 FPS** | 20.65 ms | 33.4 ms | 49.9 ms | **28 FPS** | 249–309 | 253 MB |
+| **Shadow Thicket (`bench-stage4c`, Medium, No Video)** | **27 FPS** | 36.98 ms | 83.2 ms | 133.5 ms | **10 FPS** | 308 | 237 MB |
+| **Drowned Valley (`bench-stage4c`, Medium, No Video)** | **31 FPS** | 32.47 ms | 66.7 ms | 83.4 ms | **12 FPS** | 309 | 206 MB |
+| **Forgotten Ruins (`bench-stage4c`, Medium, No Video)** | **16 FPS** | 63.46 ms | 99.9 ms | 116.5 ms | **9 FPS** | 382 | 234 MB |
+| **Cloudspire 60s Active Steering (`bench-stage4c`, Medium)** | **15 FPS** | 66.75 ms | 99.9 ms | 216.6 ms | **10 FPS** | 264 | 211 MB |
+| **Underground Sunken Water Gate (`test-h`, Medium)** | **60 FPS** | 16.53 ms | 16.8 ms | 17.0 ms | **59 FPS** | — | 284 MB |
+| **Test-F Camp / Forest Low (`test-f`, No Video)** | **35 / 36 FPS** | 28.85 / 28.02 ms | 66.6 / 83.2 ms | 99.9 / 116.7 ms | **10 / 12 FPS** | 301 / 180 | 216 / 347 MB |
+| **Test-F Puzzle-Return Settled (`test-f`, Medium)** | **24 FPS** | 41.17 ms | 99.8 ms | 133.4 ms | **10 FPS** | 512 | 257 MB |

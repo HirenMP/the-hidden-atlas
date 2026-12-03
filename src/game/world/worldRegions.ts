@@ -121,9 +121,9 @@ export const WORLD_REGIONS_PHASE6: WorldRegionConfig[] = [
   {
     id: 'cloudspire_ridge',
     name: 'The Cloudspire Ridge',
-    subtitle: 'Northern Mountain Overlook (Stage 4)',
+    subtitle: 'Alpine Cliffs & Celestial Observatory',
     description:
-      'High alpine trails, rocky silhouettes, and ancient stone observatories overlooking the entire valley.',
+      'High alpine trails, suspension bridges, Skyfall Cascade, and the ancient Celestial Observatory overlooking the entire valley.',
     bounds3D: { minX: -285, maxX: 285, minZ: -285, maxZ: -170 },
     center3D: { x: 0, z: -225 },
     fogColor: '#162c2b',
@@ -131,7 +131,7 @@ export const WORLD_REGIONS_PHASE6: WorldRegionConfig[] = [
     ambientColor: '#486a68',
     treeWeights: { oak: 0.12, broadleaf: 0.14, fir: 0.42, pine: 0.32 },
     connectedRegions: ['verdant_woods', 'shadow_thicket', 'drowned_valley'],
-    implementedInStage3: false,
+    implementedInStage3: true,
     mapColor: '#2d4f52',
   },
 ]

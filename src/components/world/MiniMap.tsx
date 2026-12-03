@@ -8,6 +8,9 @@ import {
 } from '../../game/engine/forestMap'
 import {
   AQUEDUCT_POS_3D,
+  BRIDGE_OF_WINDS_POS_3D,
+  CELESTIAL_OBSERVATORY_POS_3D,
+  CROWN_OF_CLOUDSPIRE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
   GATEWAY_ANCIENTS_POS_3D,
@@ -15,6 +18,7 @@ import {
   GUARDIANS_HALL_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
   SHADOW_CAVE_POS_3D,
+  SKYFALL_CASCADE_POS_3D,
   TEMPLE_CURRENTS_POS_3D,
   TERRAIN_SIZE_3D,
   to3DCoords,
@@ -132,6 +136,10 @@ export default function MiniMap({
         { pos: GUARDIANS_HALL_POS_3D, color: '#10b981' },
         { pos: TEMPLE_CURRENTS_POS_3D, color: '#38bdf8' },
         { pos: LOST_CITY_OVERLOOK_POS_3D, color: '#fbbf24' },
+        { pos: BRIDGE_OF_WINDS_POS_3D, color: '#94a3b8' },
+        { pos: SKYFALL_CASCADE_POS_3D, color: '#22d3ee' },
+        { pos: CELESTIAL_OBSERVATORY_POS_3D, color: '#a7f3d0' },
+        { pos: CROWN_OF_CLOUDSPIRE_POS_3D, color: '#fde68a' },
       ]
       for (const lm of landmarks) {
         ctx.fillStyle = lm.color

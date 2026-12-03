@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import {
   AQUEDUCT_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  getCloudspireStreamWaypoints3D,
   getForgottenChannelWaypoints3D,
   getShadowStreamWaypoints3D,
   getStreamWaterHeight3D,
@@ -11,6 +12,7 @@ import {
   getTerrainHeight3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
+  SKYFALL_CASCADE_POS_3D,
   SUNKEN_GATE_POS_3D,
   WATERFALL_BASIN_POS_3D,
 } from '../engine/WorldCoords.ts'
@@ -276,6 +278,12 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
     []
   )
 
+  // Stage 4C: Cloudspire Ridge Skyfall Stream flowing beneath Bridge of Winds
+  const cloudspireStreamGeom = useMemo(
+    () => buildRiverRibbonGeometry(getCloudspireStreamWaypoints3D(), 60, -2.45),
+    []
+  )
+
   // Animated waterfall curtain particles ref
   const waterfallFoamRef = useRef<THREE.Points | null>(null)
   const cascadeMistRef = useRef<THREE.Points | null>(null)
@@ -458,6 +466,24 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
       <mesh geometry={shadowStreamGeom} material={riverMaterial} name="shadow-thicket-stream" />
       {/* Stage 4B: Temple of Currents Ancient Water Channel */}
       <mesh geometry={forgottenChannelGeom} material={riverMaterial} name="forgotten-currents-channel" />
+
+      {/* Stage 4C: Cloudspire Ridge Skyfall Cascade Waterfall, Plunge Pool & Stream */}
+      <mesh geometry={cloudspireStreamGeom} material={riverMaterial} name="cloudspire-mountain-stream" />
+      <group
+        position={[
+          SKYFALL_CASCADE_POS_3D.x,
+          getTerrainHeight3D(SKYFALL_CASCADE_POS_3D.x, SKYFALL_CASCADE_POS_3D.z),
+          SKYFALL_CASCADE_POS_3D.z,
+        ]}
+        name="cloudspire-skyfall-cascade"
+      >
+        <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riverMaterial}>
+          <circleGeometry args={[9.8, 32]} />
+        </mesh>
+        <mesh position={[0, 5.8, -7.8]} rotation={[0.24, 0, 0]} material={aqueductWaterMat}>
+          <planeGeometry args={[7.4, 12.6, 8, 16]} />
+        </mesh>
+      </group>
       <mesh
         position={[
           AQUEDUCT_POS_3D.x,

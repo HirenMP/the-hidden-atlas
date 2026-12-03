@@ -87,6 +87,8 @@ export function CinematicCamera({
   const lastUiPushRef = useRef(-1)
   const lastSubIdRef = useRef<string | null>(null)
   const lastBannerTitleRef = useRef<string | null>(null)
+  const lastShowNotesRef = useRef(false)
+  const lastShowMemoryRef = useRef(false)
 
   useEffect(() => {
     elapsedRef.current = 0
@@ -95,12 +97,14 @@ export function CinematicCamera({
     lastUiPushRef.current = -1
     lastSubIdRef.current = null
     lastBannerTitleRef.current = null
+    lastShowNotesRef.current = false
+    lastShowMemoryRef.current = false
   }, [sequence?.id])
 
   useFrame((_, rawDelta) => {
     if (!sequence || completedRef.current) return
     if (!paused) {
-      const dt = Math.min(rawDelta, 0.05)
+      const dt = Math.min(rawDelta, 0.25)
       elapsedRef.current += dt
     }
 
@@ -122,12 +126,17 @@ export function CinematicCamera({
     const bannerTitle = frame.activeBanner?.title ?? null
     const now = performance.now()
     const keyChanged =
-      subId !== lastSubIdRef.current || bannerTitle !== lastBannerTitleRef.current
+      subId !== lastSubIdRef.current ||
+      bannerTitle !== lastBannerTitleRef.current ||
+      frame.showExpeditionNotes !== lastShowNotesRef.current ||
+      frame.showRelicMemoryCard !== lastShowMemoryRef.current
 
     if (keyChanged || now - lastUiPushRef.current >= 90 || frame.finished) {
       lastUiPushRef.current = now
       lastSubIdRef.current = subId
       lastBannerTitleRef.current = bannerTitle
+      lastShowNotesRef.current = frame.showExpeditionNotes
+      lastShowMemoryRef.current = frame.showRelicMemoryCard
       onUIStateChange({
         elapsedSec: Math.min(elapsedRef.current, sequence.durationSec),
         durationSec: sequence.durationSec,

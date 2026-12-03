@@ -1,7 +1,11 @@
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
+  ASCENDING_WILDS_POS_3D,
+  BRIDGE_OF_WINDS_POS_3D,
   CAMP_POS_3D,
+  CELESTIAL_OBSERVATORY_POS_3D,
+  CROWN_OF_CLOUDSPIRE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
@@ -9,10 +13,12 @@ import {
   GATEWAY_ANCIENTS_POS_3D,
   GIANT_ROOT_TUNNEL_POS_3D,
   GUARDIANS_HALL_POS_3D,
+  HOLLOW_PEAK_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SHADOW_THICKET_ENTRANCE_POS_3D,
+  SKYFALL_CASCADE_POS_3D,
   SUNKEN_GATE_POS_3D,
   TEMPLE_CURRENTS_POS_3D,
   WATERFALL_BASIN_POS_3D,
@@ -1024,6 +1030,270 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         eyebrow: 'PANORAMIC VIEWPOINT DISCOVERED',
         title: 'Lost City Overlook',
         subtitle: 'The Forgotten Ruins',
+      },
+    ],
+  },
+
+  viewpoint_ascending_wilds: {
+    id: 'viewpoint_ascending_wilds',
+    name: 'Discovery — The Ascending Wilds',
+    durationSec: 5.2,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: ASCENDING_WILDS_POS_3D.x - 6, y: 11.5, z: ASCENDING_WILDS_POS_3D.z + 8 },
+        target: { x: BRIDGE_OF_WINDS_POS_3D.x, y: 12.0, z: BRIDGE_OF_WINDS_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.2,
+        position: { x: ASCENDING_WILDS_POS_3D.x + 4, y: 12.8, z: ASCENDING_WILDS_POS_3D.z - 5 },
+        target: { x: CELESTIAL_OBSERVATORY_POS_3D.x, y: 18.0, z: CELESTIAL_OBSERVATORY_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_asc_1',
+        startSec: 0.5,
+        endSec: 4.5,
+        speaker: 'Explorer',
+        text: 'The air is cooler up here—the switchback trail climbs straight toward Cloudspire Ridge.',
+      },
+    ],
+    audioCues: [{ id: 'vp_asc_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'REGION DISCOVERED',
+        title: 'The Cloudspire Ridge',
+        subtitle: 'The Ascending Wilds',
+      },
+    ],
+  },
+
+  viewpoint_bridge_of_winds: {
+    id: 'viewpoint_bridge_of_winds',
+    name: 'Discovery — The Bridge of Winds',
+    durationSec: 5.5,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: BRIDGE_OF_WINDS_POS_3D.x - 9, y: 14.5, z: BRIDGE_OF_WINDS_POS_3D.z + 6 },
+        target: { x: BRIDGE_OF_WINDS_POS_3D.x + 4, y: 11.0, z: BRIDGE_OF_WINDS_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.5,
+        position: { x: BRIDGE_OF_WINDS_POS_3D.x + 8, y: 15.2, z: BRIDGE_OF_WINDS_POS_3D.z - 6 },
+        target: { x: SKYFALL_CASCADE_POS_3D.x, y: 13.0, z: SKYFALL_CASCADE_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_brw_1',
+        startSec: 0.5,
+        endSec: 4.8,
+        speaker: 'Explorer',
+        text: 'A suspension bridge strung across the mountain gorge—and I can hear a massive waterfall just ahead.',
+      },
+    ],
+    audioCues: [{ id: 'vp_brw_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'LANDMARK DISCOVERED',
+        title: 'The Bridge of Winds',
+        subtitle: 'Cloudspire Mountain Ravine',
+      },
+    ],
+  },
+
+  viewpoint_skyfall_cascade: {
+    id: 'viewpoint_skyfall_cascade',
+    name: 'Viewpoint — The Skyfall Cascade',
+    durationSec: 6.2,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: SKYFALL_CASCADE_POS_3D.x - 8, y: 14.5, z: SKYFALL_CASCADE_POS_3D.z + 10 },
+        target: { x: SKYFALL_CASCADE_POS_3D.x, y: 15.5, z: SKYFALL_CASCADE_POS_3D.z - 7 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.2,
+        position: { x: SKYFALL_CASCADE_POS_3D.x + 9, y: 18.0, z: SKYFALL_CASCADE_POS_3D.z + 6 },
+        target: { x: SKYFALL_CASCADE_POS_3D.x, y: 13.5, z: SKYFALL_CASCADE_POS_3D.z - 4 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_sky_1',
+        startSec: 0.6,
+        endSec: 5.4,
+        speaker: 'Explorer',
+        text: 'The Skyfall Cascade—alpine meltwater feeding the entire northern river system.',
+      },
+    ],
+    audioCues: [{ id: 'vp_sky_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'NATURAL WONDER DISCOVERED',
+        title: 'The Skyfall Cascade',
+        subtitle: 'Cloudspire Ridge',
+      },
+    ],
+  },
+
+  viewpoint_hollow_peak: {
+    id: 'viewpoint_hollow_peak',
+    name: 'Discovery — The Hollow Peak',
+    durationSec: 5.4,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: HOLLOW_PEAK_POS_3D.x - 5, y: 17.5, z: HOLLOW_PEAK_POS_3D.z + 8 },
+        target: { x: HOLLOW_PEAK_POS_3D.x, y: 15.5, z: HOLLOW_PEAK_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.4,
+        position: { x: HOLLOW_PEAK_POS_3D.x + 4, y: 17.0, z: HOLLOW_PEAK_POS_3D.z + 6 },
+        target: { x: HOLLOW_PEAK_POS_3D.x, y: 15.5, z: HOLLOW_PEAK_POS_3D.z - 2 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_hol_1',
+        startSec: 0.5,
+        endSec: 4.6,
+        speaker: 'Explorer',
+        text: 'A sheltered cave carved into the peak—Aqualith sky-charts are etched into the stela inside.',
+      },
+    ],
+    audioCues: [{ id: 'vp_hol_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'CAVE GROTTO DISCOVERED',
+        title: 'The Hollow Peak',
+        subtitle: 'Eastern Alpine Ridge',
+      },
+    ],
+  },
+
+  viewpoint_celestial_observatory: {
+    id: 'viewpoint_celestial_observatory',
+    name: 'Viewpoint — The Celestial Observatory',
+    durationSec: 6.2,
+    fadeInSec: 0.4,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: CELESTIAL_OBSERVATORY_POS_3D.x - 10, y: 21.5, z: CELESTIAL_OBSERVATORY_POS_3D.z + 10 },
+        target: { x: CELESTIAL_OBSERVATORY_POS_3D.x, y: 18.8, z: CELESTIAL_OBSERVATORY_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 6.2,
+        position: { x: CELESTIAL_OBSERVATORY_POS_3D.x + 9, y: 22.5, z: CELESTIAL_OBSERVATORY_POS_3D.z - 8 },
+        target: { x: CELESTIAL_OBSERVATORY_POS_3D.x, y: 18.5, z: CELESTIAL_OBSERVATORY_POS_3D.z },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_obs_1',
+        startSec: 0.6,
+        endSec: 5.4,
+        speaker: 'Explorer',
+        text: 'An ancient astronomical observatory—the Aqualiths aligned these rings with celestial cycles to predict the monsoon tides.',
+      },
+    ],
+    audioCues: [{ id: 'vp_obs_aud', atSec: 0.1, action: 'discovery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.8,
+        eyebrow: 'ANCIENT MONUMENT DISCOVERED',
+        title: 'The Celestial Observatory',
+        subtitle: 'Cloudspire Summit Terrace',
+      },
+    ],
+  },
+
+  viewpoint_crown_of_cloudspire: {
+    id: 'viewpoint_crown_of_cloudspire',
+    name: 'Panorama — The Crown of Cloudspire',
+    durationSec: 7.5,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: CROWN_OF_CLOUDSPIRE_POS_3D.x - 6, y: 24.5, z: CROWN_OF_CLOUDSPIRE_POS_3D.z - 4 },
+        target: { x: 0, y: 6.0, z: -60 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.8,
+        position: { x: CROWN_OF_CLOUDSPIRE_POS_3D.x + 8, y: 26.5, z: CROWN_OF_CLOUDSPIRE_POS_3D.z - 2 },
+        target: { x: 60, y: 4.0, z: 10 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 7.5,
+        position: { x: CROWN_OF_CLOUDSPIRE_POS_3D.x, y: 24.0, z: CROWN_OF_CLOUDSPIRE_POS_3D.z + 4 },
+        target: { x: -39, y: 4.0, z: 65 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'vp_crn_1',
+        startSec: 0.6,
+        endSec: 6.6,
+        speaker: 'Explorer',
+        text: 'From the Crown of Cloudspire you can see the entire Forgotten Basin—from the Verdant Woods and Shadow Thicket to the Drowned Valley and Forgotten Ruins.',
+      },
+    ],
+    audioCues: [{ id: 'vp_crn_aud', atSec: 0.1, action: 'forest_mystery' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.2,
+        eyebrow: 'SUMMIT PANORAMA DISCOVERED',
+        title: 'The Crown of Cloudspire',
+        subtitle: 'Highest Peak of the Lost Basin',
       },
     ],
   },

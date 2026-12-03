@@ -10,7 +10,11 @@ import {
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
+  ASCENDING_WILDS_POS_3D,
+  BRIDGE_OF_WINDS_POS_3D,
   CAMP_POS_3D,
+  CELESTIAL_OBSERVATORY_POS_3D,
+  CROWN_OF_CLOUDSPIRE_POS_3D,
   DROWNED_BRIDGE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
@@ -22,6 +26,7 @@ import {
   GIANT_ROOT_TUNNEL_POS_3D,
   GUARDIANS_HALL_POS_3D,
   HIDDEN_CAVE_POS_3D,
+  HOLLOW_PEAK_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
@@ -356,6 +361,19 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       resStairs: models.stairs.clone(),
       resChamberDoor: models.wall.clone(),
       overlookCols: [models.column.clone(), models.columnBroken.clone()],
+      // Stage 4C Cloudspire Ridge clones
+      ascendingCol: models.columnBroken.clone(),
+      ascendingLantern: models.lantern.clone(),
+      bridgeWinds: [models.bridgeCenter.clone(), models.bridgeCenter.clone(), models.bridgeCenter.clone()],
+      bridgeWindsPosts: [0, 1, 2, 3].map(() => models.column.clone()),
+      hollowCaveArch: models.caveEntrance.clone(),
+      hollowCaveLantern: models.lantern.clone(),
+      obsCols: [0, 1, 2, 3, 4, 5].map((i) =>
+        (i % 2 === 0 ? models.column : models.columnBroken).clone()
+      ),
+      obsBasin: models.basin.clone(),
+      crownCols: [models.column.clone(), models.columnBroken.clone()],
+      crownLantern: models.lantern.clone(),
     }
   }, [models])
 
@@ -390,6 +408,11 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const guardiansY = getTerrainHeight3D(GUARDIANS_HALL_POS_3D.x, GUARDIANS_HALL_POS_3D.z)
   const currentsY = getTerrainHeight3D(TEMPLE_CURRENTS_POS_3D.x, TEMPLE_CURRENTS_POS_3D.z)
   const cityOverlookY = getTerrainHeight3D(LOST_CITY_OVERLOOK_POS_3D.x, LOST_CITY_OVERLOOK_POS_3D.z)
+  const ascendingY = getTerrainHeight3D(ASCENDING_WILDS_POS_3D.x, ASCENDING_WILDS_POS_3D.z)
+  const bridgeWindsBankY = getTerrainHeight3D(BRIDGE_OF_WINDS_POS_3D.x - 9.0, BRIDGE_OF_WINDS_POS_3D.z)
+  const hollowPeakY = getTerrainHeight3D(HOLLOW_PEAK_POS_3D.x, HOLLOW_PEAK_POS_3D.z)
+  const observatoryY = getTerrainHeight3D(CELESTIAL_OBSERVATORY_POS_3D.x, CELESTIAL_OBSERVATORY_POS_3D.z)
+  const crownY = getTerrainHeight3D(CROWN_OF_CLOUDSPIRE_POS_3D.x, CROWN_OF_CLOUDSPIRE_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -1230,6 +1253,152 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         <primitive object={cloned.overlookCols[0]} position={[-3.6, 0.15, 2.2]} scale={1.15} />
         <primitive object={cloned.overlookCols[1]} position={[3.6, 0.15, 2.2]} scale={1.1} />
         <pointLight position={[0, 2.4, 0]} color="#fde68a" intensity={2.8} distance={14} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 19. STAGE 4C — THE ASCENDING WILDS (Mountain Trailhead Cairn)     */}
+      {/* ================================================================= */}
+      <group
+        position={[ASCENDING_WILDS_POS_3D.x, ascendingY, ASCENDING_WILDS_POS_3D.z]}
+        name="cloudspire-ascending-wilds"
+      >
+        <primitive object={cloned.ascendingCol} position={[-3.8, 0, -2.2]} scale={1.1} />
+        <primitive object={cloned.ascendingLantern} position={[-2.4, 0.1, -1.6]} scale={1.15} />
+        <pointLight position={[-2.4, 1.8, -1.6]} color="#fbbf24" intensity={2.5} distance={12} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 20. STAGE 4C — BRIDGE OF WINDS (Stable Suspension Span)           */}
+      {/* ================================================================= */}
+      <group
+        position={[BRIDGE_OF_WINDS_POS_3D.x, bridgeWindsBankY - 0.14, BRIDGE_OF_WINDS_POS_3D.z]}
+        name="cloudspire-bridge-of-winds"
+      >
+        {/* Stable Walkable Bridge Collider (flush with bank) & Span-Only Safety Railings */}
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[10.5, 0.25, 2.8]} position={[0, -0.16, 0]} />
+          <CuboidCollider args={[10.2, 1.8, 0.15]} position={[0, 1.6, -2.85]} />
+          <CuboidCollider args={[10.2, 1.8, 0.15]} position={[0, 1.6, 2.85]} />
+          <primitive object={cloned.bridgeWinds[0]} position={[-5.2, -0.42, 0]} rotation={[0, Math.PI / 2, 0]} scale={[2.0, 0.9, 2.0]} />
+          <primitive object={cloned.bridgeWinds[1]} position={[0, -0.42, 0]} rotation={[0, Math.PI / 2, 0]} scale={[2.0, 0.9, 2.0]} />
+          <primitive object={cloned.bridgeWinds[2]} position={[5.2, -0.42, 0]} rotation={[0, Math.PI / 2, 0]} scale={[2.0, 0.9, 2.0]} />
+        </RigidBody>
+        {/* Upright Stone Anchor Piers & Suspension Rope Posts */}
+        {[
+          [-8.6, -2.45],
+          [-8.6, 2.45],
+          [8.6, -2.45],
+          [8.6, 2.45],
+        ].map(([bx, bz], idx) => (
+          <primitive key={idx} object={cloned.bridgeWindsPosts[idx]} position={[bx, -0.35, bz]} scale={0.62} />
+        ))}
+        {/* Suspension Rope Cables */}
+        {[-2.1, 2.1].map((rz, idx) => (
+          <mesh key={idx} position={[0, 1.15, rz]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.045, 0.045, 17.4, 6]} />
+            <meshStandardMaterial color="#785a3c" roughness={0.92} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* ================================================================= */}
+      {/* 21. STAGE 4C — THE HOLLOW PEAK (Explorable Mountain Cave)         */}
+      {/* ================================================================= */}
+      <group
+        position={[HOLLOW_PEAK_POS_3D.x, hollowPeakY, HOLLOW_PEAK_POS_3D.z]}
+        rotation={[0, -0.35, 0]}
+        name="cloudspire-hollow-peak"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[-2.0, 2.1, 0]} />
+          <CuboidCollider args={[0.9, 2.3, 1.5]} position={[2.0, 2.1, 0]} />
+          <CuboidCollider args={[2.8, 0.6, 1.5]} position={[0, 4.0, 0]} />
+          <primitive object={cloned.hollowCaveArch} rotation={[0, Math.PI / 2, 0]} scale={[1.75, 1.4, 1.95]} />
+        </RigidBody>
+        <mesh position={[-3.2, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[3.2, 1.8, -2.5]} scale={[1.8, 2.2, 2.4]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.45, 1]} />
+        </mesh>
+        <mesh position={[0, 3.4, -2.6]} scale={[2.6, 1.3, 2.5]} castShadow receiveShadow material={mossyStoneMat}>
+          <dodecahedronGeometry args={[1.4, 1]} />
+        </mesh>
+        <mesh position={[0, 2.0, -2.2]}>
+          <boxGeometry args={[3.4, 3.8, 4.4]} />
+          <meshStandardMaterial color="#070d12" roughness={1} side={THREE.BackSide} />
+        </mesh>
+        {/* Cave Inscription Stela & Lantern */}
+        <group position={[0.2, 1.0, -2.6]} rotation={[0, 0.15, 0]}>
+          <mesh castShadow receiveShadow material={weatheredWallMat}>
+            <boxGeometry args={[0.8, 1.65, 0.24]} />
+          </mesh>
+          <mesh position={[0, 0.05, 0.13]}>
+            <planeGeometry args={[0.58, 1.2]} />
+            <meshStandardMaterial color="#042f2e" emissive="#38bdf8" emissiveIntensity={1.0} />
+          </mesh>
+        </group>
+        <primitive object={cloned.hollowCaveLantern} position={[-2.4, 0.2, 1.5]} scale={1.15} />
+        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.4} distance={12} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 22. STAGE 4C — CELESTIAL OBSERVATORY (Summit Astronomical Ring)   */}
+      {/* ================================================================= */}
+      <group
+        position={[CELESTIAL_OBSERVATORY_POS_3D.x, observatoryY, CELESTIAL_OBSERVATORY_POS_3D.z]}
+        name="cloudspire-celestial-observatory"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.2, 9.6]} position={[0, -0.08, 0]} />
+          <mesh position={[0, 0.04, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[9.4, 9.8, 0.3, 18]} />
+          </mesh>
+        </RigidBody>
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const ang = (i / 6) * Math.PI * 2 + 0.25
+          return (
+            <RigidBody
+              key={i}
+              type="fixed"
+              colliders={false}
+              position={[Math.cos(ang) * 7.8, 0.15, Math.sin(ang) * 7.8]}
+            >
+              <CylinderCollider args={[2.5, 0.75]} position={[0, 2.5, 0]} />
+              <primitive object={cloned.obsCols[i]} scale={1.15} />
+            </RigidBody>
+          )
+        })}
+        {/* Central Celestial Alignment Mechanism */}
+        <primitive object={cloned.obsBasin} position={[0, 0.2, 0]} scale={1.5} />
+        <mesh position={[0, 2.5, 0]} rotation={[0.45, 0.3, 0]}>
+          <torusGeometry args={[1.45, 0.1, 8, 28]} />
+          <meshStandardMaterial color="#d4a373" metalness={0.65} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 2.5, 0]} rotation={[-0.55, 0.8, 0.2]}>
+          <torusGeometry args={[1.05, 0.08, 8, 24]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.85} />
+        </mesh>
+        <pointLight position={[0, 3.0, 0]} color="#38bdf8" intensity={3.0} distance={15} decay={2} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 23. STAGE 4C — THE CROWN OF CLOUDSPIRE (Highest Summit Viewpoint) */}
+      {/* ================================================================= */}
+      <group
+        position={[CROWN_OF_CLOUDSPIRE_POS_3D.x, crownY, CROWN_OF_CLOUDSPIRE_POS_3D.z]}
+        name="cloudspire-crown-summit"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.2, 5.6]} position={[0, -0.08, 0]} />
+          <mesh position={[0, 0.04, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[5.4, 5.8, 0.3, 12]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.crownCols[0]} position={[-3.8, 0.15, -1.8]} scale={1.2} />
+        <primitive object={cloned.crownCols[1]} position={[3.8, 0.15, -1.8]} scale={1.15} />
+        <primitive object={cloned.crownLantern} position={[0, 0.2, -3.2]} scale={1.25} />
+        <pointLight position={[0, 2.6, -2.5]} color="#fde68a" intensity={3.2} distance={14} decay={2} />
       </group>
     </group>
   )

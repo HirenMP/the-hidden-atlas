@@ -176,12 +176,12 @@ const ForestChunkRenderer = memo(function ForestChunkRenderer({
     g.visible = isVis
 
     if (isVis) {
-      const useHero = dist <= 115
+      const useHero = dist <= 78
       if (heroGroupRef.current) heroGroupRef.current.visible = useHero
       if (farLodGroupRef.current) farLodGroupRef.current.visible = !useHero
 
       if (shadowsEnabled) {
-        const inShadow = dist <= 115
+        const inShadow = dist <= 72
         if (wasInShadowRangeRef.current !== inShadow) {
           wasInShadowRangeRef.current = inShadow
           g.traverse((obj) => {

@@ -87,6 +87,14 @@ export const GUARDIANS_HALL_POS_3D = { x: -64, z: 92 }
 export const TEMPLE_CURRENTS_POS_3D = { x: -12, z: 78 }
 export const LOST_CITY_OVERLOOK_POS_3D = { x: -39.2, z: 116 }
 
+// Stage 4C Cloudspire Ridge Mountain Landmarks
+export const ASCENDING_WILDS_POS_3D = { x: -48, z: -178 }
+export const BRIDGE_OF_WINDS_POS_3D = { x: -16, z: -206 }
+export const SKYFALL_CASCADE_POS_3D = { x: 14, z: -206 }
+export const HOLLOW_PEAK_POS_3D = { x: 34, z: -228 }
+export const CELESTIAL_OBSERVATORY_POS_3D = { x: 0, z: -244 }
+export const CROWN_OF_CLOUDSPIRE_POS_3D = { x: 0, z: -262 }
+
 // Stage 2 & 3 Trail Network: Verdant Woods -> Drowned Valley Overlook -> Waterfall Cave -> Bridge -> Flooded Settlement -> Panorama
 const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 24, z: -18, radius: 3.4 },
@@ -172,6 +180,34 @@ export function getForgottenChannelWaypoints3D(): { x: number; z: number; halfWi
   return FORGOTTEN_CHANNEL_3D
 }
 
+// Stage 4C Cloudspire Ridge Switchback Mountain Trail & Ravine Stream
+const CLOUDSPIRE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
+  { x: -64, z: -140, radius: 3.2 },
+  { x: -48, z: -178, radius: 3.4 },
+  { x: -28, z: -202, radius: 3.0 },
+  { x: -16, z: -206, radius: 2.8 },
+  { x: -2, z: -206, radius: 3.0 },
+  { x: 14, z: -200, radius: 3.4 },
+  { x: 26, z: -216, radius: 2.8 },
+  { x: 34, z: -228, radius: 3.2 },
+  { x: 16, z: -238, radius: 3.0 },
+  { x: 0, z: -244, radius: 3.8 },
+  { x: 0, z: -262, radius: 3.6 },
+]
+
+const CLOUDSPIRE_STREAM_3D: { x: number; z: number; halfWidth: number }[] = [
+  { x: 14, z: -206, halfWidth: 4.5 },
+  { x: 4, z: -218, halfWidth: 3.0 },
+  { x: -16, z: -218, halfWidth: 3.2 },
+  { x: -16, z: -206, halfWidth: 3.6 },
+  { x: -16, z: -190, halfWidth: 3.0 },
+  { x: -38, z: -188, halfWidth: 2.6 },
+]
+
+export function getCloudspireStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
+  return CLOUDSPIRE_STREAM_3D
+}
+
 function pointToSegmentDistSq(
   px: number,
   pz: number,
@@ -241,6 +277,15 @@ export function getStreamInfo3D(x: number, z: number): { dist: number; halfWidth
       bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
     }
   }
+  for (let i = 0; i < CLOUDSPIRE_STREAM_3D.length - 1; i++) {
+    const a = CLOUDSPIRE_STREAM_3D[i]
+    const b = CLOUDSPIRE_STREAM_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestHalfW = a.halfWidth + (b.halfWidth - a.halfWidth) * res.t
+    }
+  }
   return { dist: Math.sqrt(bestDistSq), halfWidth: bestHalfW }
 }
 
@@ -282,6 +327,15 @@ export function getPathInfo3D(x: number, z: number): { dist: number; radius: num
   for (let i = 0; i < FORGOTTEN_RUINS_TRAIL_3D.length - 1; i++) {
     const a = FORGOTTEN_RUINS_TRAIL_3D[i]
     const b = FORGOTTEN_RUINS_TRAIL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestR = a.radius + (b.radius - a.radius) * res.t
+    }
+  }
+  for (let i = 0; i < CLOUDSPIRE_TRAIL_3D.length - 1; i++) {
+    const a = CLOUDSPIRE_TRAIL_3D[i]
+    const b = CLOUDSPIRE_TRAIL_3D[i + 1]
     const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
     if (res.distSq < bestDistSq) {
       bestDistSq = res.distSq
@@ -333,16 +387,32 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: GUARDIANS_HALL_POS_3D, flatHeight: 2.2, innerR: 12.0, outerR: 24 },
     { pos: TEMPLE_CURRENTS_POS_3D, flatHeight: 1.5, innerR: 11.0, outerR: 22 },
     { pos: LOST_CITY_OVERLOOK_POS_3D, flatHeight: 7.2, innerR: 8.5, outerR: 24 },
+    { pos: ASCENDING_WILDS_POS_3D, flatHeight: 7.0, innerR: 8.0, outerR: 20 },
+    { pos: BRIDGE_OF_WINDS_POS_3D, flatHeight: 10.5, innerR: 13.5, outerR: 24 },
+    { pos: SKYFALL_CASCADE_POS_3D, flatHeight: 10.2, innerR: 7.5, outerR: 18 },
+    { pos: HOLLOW_PEAK_POS_3D, flatHeight: 13.0, innerR: 7.0, outerR: 24 },
+    { pos: CELESTIAL_OBSERVATORY_POS_3D, flatHeight: 16.5, innerR: 11.5, outerR: 26 },
+    { pos: CROWN_OF_CLOUDSPIRE_POS_3D, flatHeight: 19.2, innerR: 8.5, outerR: 20 },
   ]
 
   // Mossy cliff hill rising behind Shadow Thicket Hidden Forest Cave
   const distShadowCaveCliff = Math.hypot(x - (SHADOW_CAVE_POS_3D.x + 7), z - (SHADOW_CAVE_POS_3D.z - 6))
   h += (1 - smoothstep(4, 20, distShadowCaveCliff)) * 6.4
 
-  // Cloudspire Ridge northern foothills (z < -180)
-  if (z < -180) {
-    h += smoothstep(-180, -265, z) * 14.0
+  // Cloudspire Ridge northern mountain ascent (z < -165)
+  if (z < -165) {
+    h += smoothstep(-165, -265, z) * 16.5
   }
+
+  // Skyfall Cascade Cliff Wall behind z = -215 near x = 14 (bounded in Z so northern trail to Observatory stays open)
+  const skyCliffZ = Math.max(0, -215 - z)
+  const skyCliffNorthFade = 1 - smoothstep(-224, -234, z)
+  const skyCliffXMask = 1 - smoothstep(5, 13, Math.abs(x - 14))
+  h += smoothstep(0, 8, skyCliffZ) * skyCliffNorthFade * skyCliffXMask * 11.5
+
+  // Hollow Peak cliff mound rising behind cave at (34, -234)
+  const distHollowCliff = Math.hypot(x - (HOLLOW_PEAK_POS_3D.x + 3), z - (HOLLOW_PEAK_POS_3D.z - 7))
+  h += (1 - smoothstep(4, 18, distHollowCliff)) * 6.5
 
   // Eastern Waterfall Cliff Wall (steep rock wall behind x = 160 near z = 10, leaving clean plunge face)
   const cliffX = Math.max(0, x - 160)
@@ -367,6 +437,17 @@ function getBaseLandHeight3D(x: number, z: number): number {
   const ravineDist = Math.sqrt(dRavine.distSq)
   if (ravineDist < 12.0) {
     h -= (1 - smoothstep(3.2, 12.0, ravineDist)) * 2.2
+  }
+
+  // Carve Cloudspire Mountain Ravine beneath Bridge of Winds (-16, -206) & Skyfall Plunge Pool (14, -206)
+  const dCloudRavine = pointToSegmentDistSq(x, z, -18, -201, -14, -211)
+  const cloudRavineDist = Math.sqrt(dCloudRavine.distSq)
+  if (cloudRavineDist < 8.5) {
+    h -= (1 - smoothstep(2.5, 8.5, cloudRavineDist)) * 3.4
+  }
+  const dSkyPool = Math.hypot(x - SKYFALL_CASCADE_POS_3D.x, z - SKYFALL_CASCADE_POS_3D.z)
+  if (dSkyPool < 12.0) {
+    h -= (1 - smoothstep(4.5, 12.0, dSkyPool)) * 1.45
   }
 
   return h
@@ -410,6 +491,17 @@ export function getTerrainHeight3D(x: number, z: number): number {
   const ravineDist = Math.sqrt(dRavine.distSq)
   if (ravineDist < 12.0) {
     h -= (1 - smoothstep(3.2, 12.0, ravineDist)) * 2.2
+  }
+
+  // Carve Cloudspire Mountain Ravine beneath Bridge of Winds (-16, -206) & Skyfall Plunge Pool (14, -206)
+  const dCloudRavine = pointToSegmentDistSq(x, z, -18, -201, -14, -211)
+  const cloudRavineDist = Math.sqrt(dCloudRavine.distSq)
+  if (cloudRavineDist < 8.5) {
+    h -= (1 - smoothstep(2.5, 8.5, cloudRavineDist)) * 3.4
+  }
+  const dSkyPool = Math.hypot(x - SKYFALL_CASCADE_POS_3D.x, z - SKYFALL_CASCADE_POS_3D.z)
+  if (dSkyPool < 12.0) {
+    h -= (1 - smoothstep(4.5, 12.0, dSkyPool)) * 1.45
   }
 
   return h

@@ -49,6 +49,12 @@ export type CinematicId =
   | 'viewpoint_temple_currents'
   | 'viewpoint_silent_reservoir'
   | 'viewpoint_lost_city_overlook'
+  | 'viewpoint_ascending_wilds'
+  | 'viewpoint_bridge_of_winds'
+  | 'viewpoint_skyfall_cascade'
+  | 'viewpoint_hollow_peak'
+  | 'viewpoint_celestial_observatory'
+  | 'viewpoint_crown_of_cloudspire'
 
 export interface StoryChapter {
   id: ChapterId

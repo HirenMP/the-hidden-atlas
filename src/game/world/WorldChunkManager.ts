@@ -333,6 +333,35 @@ export function generateForestWorldData(preset: GraphicsPresetConfig): {
     getChunk(fx, fz).trees.push(cityTree)
   }
 
+  // 1.8 Stage 4C Cloudspire Ridge Alpine Fir & Pine Mountain Forest
+  const cloudspireGroveCoords = [
+    [-58, -162], [-40, -172], [-56, -186], [-34, -192],
+    [-24, -214], [-6, -218], [26, -206], [42, -218],
+    [22, -234], [-14, -238], [14, -252], [-14, -256],
+  ]
+  for (const [cx, cz] of cloudspireGroveCoords) {
+    if (isNearKeyFeature3D(cx, cz, 0.8)) continue
+    const scale = 2.8 + rng() * 0.75
+    const r = 0.25 * scale
+    if (!canPlaceSolid(cx, cz, r)) continue
+    const y = getTerrainHeight3D(cx, cz) - 0.28
+    const sp: TreeInstanceData['species'] = rng() < 0.55 ? 'fir' : 'pine'
+    const alpineTree: TreeInstanceData = {
+      id: `tree_${allSolidTrees.length}`,
+      x: cx,
+      y,
+      z: cz,
+      rotationY: rng() * Math.PI * 2,
+      scale,
+      variant: Math.floor(rng() * 2),
+      species: sp,
+      trunkColliderRadius: r,
+    }
+    registerSolid(cx, cz, r)
+    allSolidTrees.push(alpineTree)
+    getChunk(cx, cz).trees.push(alpineTree)
+  }
+
   // 2. Moss-Covered Boulders Aligned to Terrain Slope (Solid Colliders)
   const targetRocks = Math.round(preset.rockCount * 2.3)
   for (let i = 0; i < targetRocks * 3 && allSolidRocks.length < targetRocks; i++) {
