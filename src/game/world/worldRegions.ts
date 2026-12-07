@@ -105,9 +105,9 @@ export const WORLD_REGIONS_PHASE6: WorldRegionConfig[] = [
   {
     id: 'abyssal_wilds',
     name: 'The Abyssal Wilds',
-    subtitle: 'Deep Primeval Canopy (Stage 4)',
+    subtitle: 'Deep Primeval Canopy & Dormant Conduits',
     description:
-      'The deepest southern reaches where colossal root systems arch over mysterious dormant conduits.',
+      'The deepest southern reaches where colossal root systems, blackwater lagoons, ancient monoliths, and catacombs guard The Last Sanctuary.',
     bounds3D: { minX: -285, maxX: 110, minZ: 175, maxZ: 285 },
     center3D: { x: -80, z: 230 },
     fogColor: '#081414',
@@ -115,7 +115,7 @@ export const WORLD_REGIONS_PHASE6: WorldRegionConfig[] = [
     ambientColor: '#1f3b38',
     treeWeights: { oak: 0.48, broadleaf: 0.34, fir: 0.14, pine: 0.04 },
     connectedRegions: ['forgotten_ruins', 'drowned_valley'],
-    implementedInStage3: false,
+    implementedInStage3: true,
     mapColor: '#122c2a',
   },
   {

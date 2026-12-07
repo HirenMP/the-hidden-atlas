@@ -95,6 +95,15 @@ export const HOLLOW_PEAK_POS_3D = { x: 34, z: -228 }
 export const CELESTIAL_OBSERVATORY_POS_3D = { x: 0, z: -244 }
 export const CROWN_OF_CLOUDSPIRE_POS_3D = { x: 0, z: -262 }
 
+// Stage 4D The Abyssal Wilds Deep Primeval Landmarks
+export const FORBIDDEN_THRESHOLD_POS_3D = { x: -42, z: 178 }
+export const ETERNAL_GROVE_POS_3D = { x: -72, z: 202 }
+export const HOLLOW_LABYRINTH_POS_3D = { x: -102, z: 224 }
+export const BLACKWATER_BASIN_POS_3D = { x: -58, z: 238 }
+export const MONOLITH_ECHOES_POS_3D = { x: -16, z: 226 }
+export const FORGOTTEN_CATACOMBS_POS_3D = { x: 24, z: 242 }
+export const LAST_SANCTUARY_POS_3D = { x: -34, z: 264 }
+
 // Stage 2 & 3 Trail Network: Verdant Woods -> Drowned Valley Overlook -> Waterfall Cave -> Bridge -> Flooded Settlement -> Panorama
 const SHOWCASE_TRAIL_3D: { x: number; z: number; radius: number }[] = [
   { x: 24, z: -18, radius: 3.4 },
@@ -207,6 +216,19 @@ const CLOUDSPIRE_STREAM_3D: { x: number; z: number; halfWidth: number }[] = [
 export function getCloudspireStreamWaypoints3D(): { x: number; z: number; halfWidth: number }[] {
   return CLOUDSPIRE_STREAM_3D
 }
+
+// Stage 4D Abyssal Wilds Primeval Trail Network
+const ABYSSAL_TRAIL_3D: { x: number; z: number; radius: number }[] = [
+  { x: -39.2, z: 116, radius: 3.4 },
+  { x: -40, z: 148, radius: 3.2 },
+  { x: -42, z: 178, radius: 3.8 },
+  { x: -72, z: 202, radius: 3.8 },
+  { x: -102, z: 224, radius: 4.0 },
+  { x: -58, z: 238, radius: 4.2 },
+  { x: -16, z: 226, radius: 3.8 },
+  { x: 24, z: 242, radius: 3.8 },
+  { x: -34, z: 264, radius: 4.5 },
+]
 
 function pointToSegmentDistSq(
   px: number,
@@ -342,6 +364,15 @@ export function getPathInfo3D(x: number, z: number): { dist: number; radius: num
       bestR = a.radius + (b.radius - a.radius) * res.t
     }
   }
+  for (let i = 0; i < ABYSSAL_TRAIL_3D.length - 1; i++) {
+    const a = ABYSSAL_TRAIL_3D[i]
+    const b = ABYSSAL_TRAIL_3D[i + 1]
+    const res = pointToSegmentDistSq(x, z, a.x, a.z, b.x, b.z)
+    if (res.distSq < bestDistSq) {
+      bestDistSq = res.distSq
+      bestR = a.radius + (b.radius - a.radius) * res.t
+    }
+  }
   return { dist: Math.sqrt(bestDistSq), radius: bestR }
 }
 
@@ -393,6 +424,13 @@ function getBaseLandHeight3D(x: number, z: number): number {
     { pos: HOLLOW_PEAK_POS_3D, flatHeight: 13.0, innerR: 7.0, outerR: 24 },
     { pos: CELESTIAL_OBSERVATORY_POS_3D, flatHeight: 16.5, innerR: 11.5, outerR: 26 },
     { pos: CROWN_OF_CLOUDSPIRE_POS_3D, flatHeight: 19.2, innerR: 8.5, outerR: 20 },
+    { pos: FORBIDDEN_THRESHOLD_POS_3D, flatHeight: 2.4, innerR: 9.0, outerR: 20 },
+    { pos: ETERNAL_GROVE_POS_3D, flatHeight: 2.0, innerR: 10.5, outerR: 22 },
+    { pos: HOLLOW_LABYRINTH_POS_3D, flatHeight: 2.1, innerR: 12.0, outerR: 24 },
+    { pos: BLACKWATER_BASIN_POS_3D, flatHeight: 0.8, innerR: 14.0, outerR: 28 },
+    { pos: MONOLITH_ECHOES_POS_3D, flatHeight: 3.6, innerR: 10.0, outerR: 22 },
+    { pos: FORGOTTEN_CATACOMBS_POS_3D, flatHeight: 2.2, innerR: 9.5, outerR: 20 },
+    { pos: LAST_SANCTUARY_POS_3D, flatHeight: 5.4, innerR: 13.0, outerR: 28 },
   ]
 
   // Mossy cliff hill rising behind Shadow Thicket Hidden Forest Cave
@@ -450,6 +488,12 @@ function getBaseLandHeight3D(x: number, z: number): number {
     h -= (1 - smoothstep(4.5, 12.0, dSkyPool)) * 1.45
   }
 
+  // Carve Blackwater Basin dark lagoon bowl in The Abyssal Wilds
+  const dBlackwater = Math.hypot(x - BLACKWATER_BASIN_POS_3D.x, z - BLACKWATER_BASIN_POS_3D.z)
+  if (dBlackwater < 15.5) {
+    h -= (1 - smoothstep(6.0, 15.5, dBlackwater)) * 1.45
+  }
+
   return h
 }
 
@@ -502,6 +546,12 @@ export function getTerrainHeight3D(x: number, z: number): number {
   const dSkyPool = Math.hypot(x - SKYFALL_CASCADE_POS_3D.x, z - SKYFALL_CASCADE_POS_3D.z)
   if (dSkyPool < 12.0) {
     h -= (1 - smoothstep(4.5, 12.0, dSkyPool)) * 1.45
+  }
+
+  // Carve Blackwater Basin dark lagoon bowl in The Abyssal Wilds
+  const dBlackwater = Math.hypot(x - BLACKWATER_BASIN_POS_3D.x, z - BLACKWATER_BASIN_POS_3D.z)
+  if (dBlackwater < 15.5) {
+    h -= (1 - smoothstep(6.0, 15.5, dBlackwater)) * 1.45
   }
 
   return h

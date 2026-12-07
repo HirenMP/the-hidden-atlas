@@ -293,6 +293,90 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     chapterId: 'chapter_4',
   },
   {
+    id: 'codex_forbidden_threshold',
+    category: 'discovery',
+    title: 'The Forbidden Threshold',
+    location: 'The Abyssal Wilds · Northern Gate',
+    description:
+      'Colossal root-strangled basalt arches and twin weathered obelisks marking the southern descent beyond the Forgotten Ruins.',
+    historicalSignificance:
+      'Aqualith wardens sealed this boundary after deep tectonic shifts destabilized the southern conduits.',
+    symbol: '⛩',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_eternal_grove',
+    category: 'discovery',
+    title: 'The Eternal Grove',
+    location: 'The Abyssal Wilds · Primeval Clearing',
+    description:
+      'A hushed sanctuary beneath towering ancient oaks where emerald shrine lanterns still illuminate carved root altars.',
+    historicalSignificance:
+      'Tended by Aqualith botanists who cultivated deep-rooting trees to stabilize the southern basin.',
+    symbol: '🌿',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_hollow_labyrinth',
+    category: 'discovery',
+    title: 'The Hollow Labyrinth',
+    location: 'The Abyssal Wilds · Western Maze',
+    description:
+      'Concentric mossy stone walls and sunken corridors converging upon a carved hydraulic compass dais.',
+    historicalSignificance:
+      'Designed as an initiatory test for sanctuary keepers navigating the mist-choked southern canopy.',
+    symbol: '🌀',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_blackwater_basin',
+    category: 'discovery',
+    title: 'The Blackwater Basin',
+    location: 'The Abyssal Wilds · Sunken Lagoon',
+    description:
+      'A still, obsidian-dark pool reflecting half-submerged Aqualith columns and a stone causeway.',
+    historicalSignificance:
+      'The lowest subterranean sump of the southern watershed, storing mineral-rich runoff before it reaches the Sanctuary.',
+    symbol: '🌊',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_monolith_echoes',
+    category: 'discovery',
+    title: 'The Monolith of Echoes',
+    location: 'The Abyssal Wilds · Eastern Ridge',
+    description:
+      'A towering basalt obelisk etched with luminescent cyan hydraulic glyphs that hum faintly in the damp air.',
+    historicalSignificance:
+      'Served as an acoustic relay tower transmitting water-pressure harmonics across the southern basin.',
+    symbol: '🗿',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_forgotten_catacombs',
+    category: 'discovery',
+    title: 'The Forgotten Catacombs',
+    location: 'The Abyssal Wilds · Southeastern Vault',
+    description:
+      'A half-buried stone vault entrance flanked by mossy columns and amber-lit braziers.',
+    historicalSignificance:
+      'Housed the bronze archive cylinders recording the final days before the Great Silence.',
+    symbol: '🕯',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: 'codex_last_sanctuary',
+    category: 'discovery',
+    title: 'The Last Sanctuary',
+    location: 'The Abyssal Wilds · Southern Citadel',
+    description:
+      'A monumental tiered Aqualith temple facade crowned with twin conduit pylons and sealed bronze sanctuary doors.',
+    historicalSignificance:
+      'The final ceremonial citadel of the Aqualith civilization, awaiting the full restoration of all three basin aquifers.',
+    symbol: '🏛',
+    chapterId: 'chapter_4',
+  },
+  {
     id: 'codex_flooded_settlement',
     category: 'discovery',
     title: 'The Flooded Aqualith Settlement',

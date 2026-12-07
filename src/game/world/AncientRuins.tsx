@@ -11,6 +11,7 @@ import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
   ASCENDING_WILDS_POS_3D,
+  BLACKWATER_BASIN_POS_3D,
   BRIDGE_OF_WINDS_POS_3D,
   CAMP_POS_3D,
   CELESTIAL_OBSERVATORY_POS_3D,
@@ -18,7 +19,10 @@ import {
   DROWNED_BRIDGE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
   DROWNED_PANORAMA_POS_3D,
+  ETERNAL_GROVE_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  FORBIDDEN_THRESHOLD_POS_3D,
+  FORGOTTEN_CATACOMBS_POS_3D,
   FORGOTTEN_STREETS_POS_3D,
   GATEWAY_ANCIENTS_POS_3D,
   getTerrainHeight3D,
@@ -26,8 +30,11 @@ import {
   GIANT_ROOT_TUNNEL_POS_3D,
   GUARDIANS_HALL_POS_3D,
   HIDDEN_CAVE_POS_3D,
+  HOLLOW_LABYRINTH_POS_3D,
   HOLLOW_PEAK_POS_3D,
+  LAST_SANCTUARY_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
+  MONOLITH_ECHOES_POS_3D,
   RESERVOIR_POS_3D,
   SHADOW_CAVE_POS_3D,
   SUNKEN_GATE_POS_3D,
@@ -308,6 +315,13 @@ const AncientRuins = memo(function AncientRuins({
     const hpY = getTerrainHeight3D(HOLLOW_PEAK_POS_3D.x, HOLLOW_PEAK_POS_3D.z)
     const obY = getTerrainHeight3D(CELESTIAL_OBSERVATORY_POS_3D.x, CELESTIAL_OBSERVATORY_POS_3D.z)
     const crY = getTerrainHeight3D(CROWN_OF_CLOUDSPIRE_POS_3D.x, CROWN_OF_CLOUDSPIRE_POS_3D.z)
+    const ftY = getTerrainHeight3D(FORBIDDEN_THRESHOLD_POS_3D.x, FORBIDDEN_THRESHOLD_POS_3D.z)
+    const egY = getTerrainHeight3D(ETERNAL_GROVE_POS_3D.x, ETERNAL_GROVE_POS_3D.z)
+    const hlY = getTerrainHeight3D(HOLLOW_LABYRINTH_POS_3D.x, HOLLOW_LABYRINTH_POS_3D.z)
+    const bbY = getTerrainHeight3D(BLACKWATER_BASIN_POS_3D.x, BLACKWATER_BASIN_POS_3D.z)
+    const meY = getTerrainHeight3D(MONOLITH_ECHOES_POS_3D.x, MONOLITH_ECHOES_POS_3D.z)
+    const fcY = getTerrainHeight3D(FORGOTTEN_CATACOMBS_POS_3D.x, FORGOTTEN_CATACOMBS_POS_3D.z)
+    const lsY = getTerrainHeight3D(LAST_SANCTUARY_POS_3D.x, LAST_SANCTUARY_POS_3D.z)
 
     return [
       { x: CAMP_POS_3D.x + 2.2, y: cY + fY + 1.14, z: CAMP_POS_3D.z + 1.8, color: '#ff8c38', intensity: 5.5, distance: 18, decay: 1.8, flicker: true },
@@ -334,6 +348,13 @@ const AncientRuins = memo(function AncientRuins({
       { x: HOLLOW_PEAK_POS_3D.x, y: hpY + 2.2, z: HOLLOW_PEAK_POS_3D.z, color: '#f59e0b', intensity: 3.4, distance: 12, decay: 2 },
       { x: CELESTIAL_OBSERVATORY_POS_3D.x, y: obY + 3.0, z: CELESTIAL_OBSERVATORY_POS_3D.z, color: '#38bdf8', intensity: 3.0, distance: 15, decay: 2 },
       { x: CROWN_OF_CLOUDSPIRE_POS_3D.x, y: crY + 2.6, z: CROWN_OF_CLOUDSPIRE_POS_3D.z - 2.5, color: '#fde68a', intensity: 3.2, distance: 14, decay: 2 },
+      { x: FORBIDDEN_THRESHOLD_POS_3D.x, y: ftY + 2.6, z: FORBIDDEN_THRESHOLD_POS_3D.z, color: '#34d399', intensity: 3.2, distance: 15, decay: 2 },
+      { x: ETERNAL_GROVE_POS_3D.x, y: egY + 2.4, z: ETERNAL_GROVE_POS_3D.z, color: '#10b981', intensity: 3.4, distance: 16, decay: 2 },
+      { x: HOLLOW_LABYRINTH_POS_3D.x, y: hlY + 2.2, z: HOLLOW_LABYRINTH_POS_3D.z, color: '#38bdf8', intensity: 2.8, distance: 15, decay: 2 },
+      { x: BLACKWATER_BASIN_POS_3D.x, y: bbY + 2.4, z: BLACKWATER_BASIN_POS_3D.z, color: '#22d3ee', intensity: 2.8, distance: 16, decay: 2 },
+      { x: MONOLITH_ECHOES_POS_3D.x, y: meY + 4.0, z: MONOLITH_ECHOES_POS_3D.z, color: '#22d3ee', intensity: 4.2, distance: 18, decay: 2 },
+      { x: FORGOTTEN_CATACOMBS_POS_3D.x, y: fcY + 2.4, z: FORGOTTEN_CATACOMBS_POS_3D.z, color: '#f59e0b', intensity: 3.6, distance: 14, decay: 2 },
+      { x: LAST_SANCTUARY_POS_3D.x, y: lsY + 4.5, z: LAST_SANCTUARY_POS_3D.z - 2.0, color: '#fde68a', intensity: 4.5, distance: 20, decay: 2 },
     ]
   }, [gateRestored, aqueductRestored, reservoirRestored])
 
@@ -529,6 +550,24 @@ const AncientRuins = memo(function AncientRuins({
       obsBasin: models.basin.clone(),
       crownCols: [models.column.clone(), models.columnBroken.clone()],
       crownLantern: models.lantern.clone(),
+      // Stage 4D The Abyssal Wilds clones
+      thresholdArch: models.arch.clone(),
+      thresholdCols: [models.column.clone(), models.column.clone()],
+      thresholdLanterns: [models.lantern.clone(), models.lantern.clone()],
+      groveCols: [0, 1, 2, 3].map((i) => (i % 2 === 0 ? models.columnBroken : models.column).clone()),
+      groveLanterns: [models.lantern.clone(), models.lantern.clone()],
+      labyrinthWalls: [0, 1, 2, 3].map(() => models.wall.clone()),
+      labyrinthCols: [models.columnBroken.clone(), models.columnBroken.clone()],
+      blackwaterCols: [0, 1, 2, 3].map((i) => (i % 2 === 0 ? models.columnBroken : models.column).clone()),
+      blackwaterBridge: models.bridgeCenter.clone(),
+      monolithCols: [0, 1, 2, 3].map(() => models.columnBroken.clone()),
+      catacombArch: models.caveEntrance.clone(),
+      catacombCols: [models.column.clone(), models.column.clone()],
+      catacombLanterns: [models.lantern.clone(), models.lantern.clone()],
+      sanctuaryArch: models.arch.clone(),
+      sanctuaryCols: [0, 1, 2, 3].map(() => models.column.clone()),
+      sanctuaryStairs: models.stairs.clone(),
+      sanctuaryLanterns: [models.lantern.clone(), models.lantern.clone()],
     }
   }, [models])
 
@@ -568,6 +607,13 @@ const AncientRuins = memo(function AncientRuins({
   const hollowPeakY = getTerrainHeight3D(HOLLOW_PEAK_POS_3D.x, HOLLOW_PEAK_POS_3D.z)
   const observatoryY = getTerrainHeight3D(CELESTIAL_OBSERVATORY_POS_3D.x, CELESTIAL_OBSERVATORY_POS_3D.z)
   const crownY = getTerrainHeight3D(CROWN_OF_CLOUDSPIRE_POS_3D.x, CROWN_OF_CLOUDSPIRE_POS_3D.z)
+  const thresholdY = getTerrainHeight3D(FORBIDDEN_THRESHOLD_POS_3D.x, FORBIDDEN_THRESHOLD_POS_3D.z)
+  const groveY = getTerrainHeight3D(ETERNAL_GROVE_POS_3D.x, ETERNAL_GROVE_POS_3D.z)
+  const labyrinthY = getTerrainHeight3D(HOLLOW_LABYRINTH_POS_3D.x, HOLLOW_LABYRINTH_POS_3D.z)
+  const blackwaterY = getTerrainHeight3D(BLACKWATER_BASIN_POS_3D.x, BLACKWATER_BASIN_POS_3D.z)
+  const monolithY = getTerrainHeight3D(MONOLITH_ECHOES_POS_3D.x, MONOLITH_ECHOES_POS_3D.z)
+  const catacombsY = getTerrainHeight3D(FORGOTTEN_CATACOMBS_POS_3D.x, FORGOTTEN_CATACOMBS_POS_3D.z)
+  const sanctuaryY = getTerrainHeight3D(LAST_SANCTUARY_POS_3D.x, LAST_SANCTUARY_POS_3D.z)
 
   // River crossing footbridge coordinates (near camp 2D x=500, y=420 → 3D (-98, -109.2))
   // Sample terrain height just beside the river bank (offset +6m in Z to avoid stream carve),
@@ -1518,6 +1564,179 @@ const AncientRuins = memo(function AncientRuins({
         <primitive object={cloned.crownCols[0]} position={[-3.8, 0.15, -1.8]} scale={1.2} />
         <primitive object={cloned.crownCols[1]} position={[3.8, 0.15, -1.8]} scale={1.15} />
         <primitive object={cloned.crownLantern} position={[0, 0.2, -3.2]} scale={1.25} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 24. STAGE 4D — THE FORBIDDEN THRESHOLD (Abyssal Wilds Entrance)   */}
+      {/* ================================================================= */}
+      <group
+        position={[FORBIDDEN_THRESHOLD_POS_3D.x, thresholdY, FORBIDDEN_THRESHOLD_POS_3D.z]}
+        name="abyssal-forbidden-threshold"
+      >
+        <primitive object={cloned.thresholdArch} position={[0, 0, 0]} scale={[1.6, 1.55, 1.5]} />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.9, 2.8, 0.9]} position={[-4.2, 2.6, 0]} />
+          <CuboidCollider args={[0.9, 2.8, 0.9]} position={[4.2, 2.6, 0]} />
+        </RigidBody>
+        <primitive object={cloned.thresholdCols[0]} position={[-4.2, 0, 0]} scale={1.35} />
+        <primitive object={cloned.thresholdCols[1]} position={[4.2, 0, 0]} scale={1.35} />
+        <primitive object={cloned.thresholdLanterns[0]} position={[-3.2, 0.1, -2.8]} scale={1.1} />
+        <primitive object={cloned.thresholdLanterns[1]} position={[3.2, 0.1, -2.8]} scale={1.1} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 25. STAGE 4D — THE ETERNAL GROVE (Primeval Shrine Clearing)       */}
+      {/* ================================================================= */}
+      <group
+        position={[ETERNAL_GROVE_POS_3D.x, groveY, ETERNAL_GROVE_POS_3D.z]}
+        name="abyssal-eternal-grove"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.22, 4.4]} position={[0, -0.05, 0]} />
+          <mesh position={[0, 0.06, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[4.2, 4.5, 0.28, 12]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.groveCols[0]} position={[-5.2, 0, -4.0]} scale={1.2} />
+        <primitive object={cloned.groveCols[1]} position={[5.2, 0, -4.0]} scale={1.15} />
+        <primitive object={cloned.groveCols[2]} position={[-5.0, 0, 4.4]} scale={1.1} />
+        <primitive object={cloned.groveCols[3]} position={[5.0, 0, 4.4]} scale={1.2} />
+        <primitive object={cloned.groveLanterns[0]} position={[-2.6, 0.15, -2.2]} scale={1.15} />
+        <primitive object={cloned.groveLanterns[1]} position={[2.6, 0.15, -2.2]} scale={1.15} />
+        <mesh position={[0, 1.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.1, 0.07, 8, 24]} />
+          <meshStandardMaterial color="#10b981" emissive="#059669" emissiveIntensity={0.85} />
+        </mesh>
+      </group>
+
+      {/* ================================================================= */}
+      {/* 26. STAGE 4D — THE HOLLOW LABYRINTH (Concentric Stone Maze)       */}
+      {/* ================================================================= */}
+      <group
+        position={[HOLLOW_LABYRINTH_POS_3D.x, labyrinthY, HOLLOW_LABYRINTH_POS_3D.z]}
+        name="abyssal-hollow-labyrinth"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.2, 3.6]} position={[0, -0.06, 0]} />
+          <CuboidCollider args={[3.2, 1.4, 0.65]} position={[-5.2, 1.2, -5.8]} />
+          <CuboidCollider args={[3.2, 1.4, 0.65]} position={[5.2, 1.2, 5.8]} />
+          <CuboidCollider args={[0.65, 1.4, 3.2]} position={[-6.8, 1.2, 4.2]} />
+          <CuboidCollider args={[0.65, 1.4, 3.2]} position={[6.8, 1.2, -4.2]} />
+        </RigidBody>
+        <mesh position={[0, 0.05, 0]} receiveShadow material={mossyStoneMat}>
+          <cylinderGeometry args={[3.4, 3.8, 0.25, 12]} />
+        </mesh>
+        <primitive object={cloned.labyrinthWalls[0]} position={[-5.2, 0, -5.8]} scale={[1.4, 1.2, 1.1]} />
+        <primitive object={cloned.labyrinthWalls[1]} position={[5.2, 0, 5.8]} scale={[1.4, 1.2, 1.1]} />
+        <primitive object={cloned.labyrinthWalls[2]} position={[-6.8, 0, 4.2]} rotation={[0, Math.PI / 2, 0]} scale={[1.4, 1.2, 1.1]} />
+        <primitive object={cloned.labyrinthWalls[3]} position={[6.8, 0, -4.2]} rotation={[0, Math.PI / 2, 0]} scale={[1.4, 1.2, 1.1]} />
+        <primitive object={cloned.labyrinthCols[0]} position={[-2.8, 0, -2.6]} scale={1.15} />
+        <primitive object={cloned.labyrinthCols[1]} position={[2.8, 0, 2.6]} scale={1.15} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 27. STAGE 4D — THE BLACKWATER BASIN (Sunken Lagoon Causeway)      */}
+      {/* ================================================================= */}
+      <group
+        position={[BLACKWATER_BASIN_POS_3D.x, blackwaterY, BLACKWATER_BASIN_POS_3D.z]}
+        name="abyssal-blackwater-basin"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[5.8, 0.25, 1.7]} position={[0, 0.65, 0]} />
+          <mesh position={[0, 0.55, 0]} receiveShadow material={mossyStoneMat}>
+            <boxGeometry args={[11.6, 0.45, 3.4]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.blackwaterBridge} position={[0, 0.72, 0]} scale={[1.2, 1.0, 1.2]} />
+        <primitive object={cloned.blackwaterCols[0]} position={[-7.5, 0.2, -6.5]} scale={1.25} />
+        <primitive object={cloned.blackwaterCols[1]} position={[7.5, 0.2, -6.5]} scale={1.15} />
+        <primitive object={cloned.blackwaterCols[2]} position={[-6.8, 0.2, 6.8]} scale={1.2} />
+        <primitive object={cloned.blackwaterCols[3]} position={[6.8, 0.2, 6.8]} scale={1.3} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 28. STAGE 4D — THE MONOLITH OF ECHOES (Basalt Resonance Spire)    */}
+      {/* ================================================================= */}
+      <group
+        position={[MONOLITH_ECHOES_POS_3D.x, monolithY, MONOLITH_ECHOES_POS_3D.z]}
+        name="abyssal-monolith-echoes"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.25, 5.2]} position={[0, -0.05, 0]} />
+          <CuboidCollider args={[1.35, 5.5, 1.35]} position={[0, 5.5, 0]} />
+          <mesh position={[0, 0.08, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[5.0, 5.4, 0.35, 10]} />
+          </mesh>
+          <mesh position={[0, 5.4, 0]} castShadow receiveShadow material={mossyStoneMat}>
+            <boxGeometry args={[2.5, 10.6, 2.5]} />
+          </mesh>
+        </RigidBody>
+        <mesh position={[0, 5.6, 0]}>
+          <torusGeometry args={[1.95, 0.1, 8, 28]} />
+          <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={1.1} />
+        </mesh>
+        <mesh position={[0, 8.2, 0]}>
+          <torusGeometry args={[1.45, 0.08, 8, 24]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={1.0} />
+        </mesh>
+        <primitive object={cloned.monolithCols[0]} position={[-4.2, 0.15, -3.2]} scale={1.1} />
+        <primitive object={cloned.monolithCols[1]} position={[4.2, 0.15, -3.2]} scale={1.1} />
+        <primitive object={cloned.monolithCols[2]} position={[-4.2, 0.15, 3.2]} scale={1.1} />
+        <primitive object={cloned.monolithCols[3]} position={[4.2, 0.15, 3.2]} scale={1.1} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 29. STAGE 4D — THE FORGOTTEN CATACOMBS (Southeastern Vault)      */}
+      {/* ================================================================= */}
+      <group
+        position={[FORGOTTEN_CATACOMBS_POS_3D.x, catacombsY, FORGOTTEN_CATACOMBS_POS_3D.z]}
+        name="abyssal-forgotten-catacombs"
+      >
+        <primitive
+          object={cloned.catacombArch}
+          position={[0, 0, 2.5]}
+          rotation={[0, Math.PI, 0]}
+          scale={[1.45, 1.4, 1.45]}
+        />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[1.1, 2.4, 1.1]} position={[-3.2, 2.2, 1.2]} />
+          <CuboidCollider args={[1.1, 2.4, 1.1]} position={[3.2, 2.2, 1.2]} />
+        </RigidBody>
+        <primitive object={cloned.catacombCols[0]} position={[-3.2, 0, 1.2]} scale={1.25} />
+        <primitive object={cloned.catacombCols[1]} position={[3.2, 0, 1.2]} scale={1.25} />
+        <primitive object={cloned.catacombLanterns[0]} position={[-2.2, 0.1, -1.6]} scale={1.15} />
+        <primitive object={cloned.catacombLanterns[1]} position={[2.2, 0.1, -1.6]} scale={1.15} />
+      </group>
+
+      {/* ================================================================= */}
+      {/* 30. STAGE 4D — THE LAST SANCTUARY EXTERIOR (Southern Citadel)     */}
+      {/* ================================================================= */}
+      <group
+        position={[LAST_SANCTUARY_POS_3D.x, sanctuaryY, LAST_SANCTUARY_POS_3D.z]}
+        name="abyssal-last-sanctuary"
+      >
+        <RigidBody type="fixed" colliders={false}>
+          <CylinderCollider args={[0.28, 7.6]} position={[0, -0.05, 0]} />
+          <CuboidCollider args={[5.8, 3.6, 1.4]} position={[0, 3.6, 5.2]} />
+          <mesh position={[0, 0.1, 0]} receiveShadow material={mossyStoneMat}>
+            <cylinderGeometry args={[7.4, 8.0, 0.4, 14]} />
+          </mesh>
+          <mesh position={[0, 3.6, 5.2]} castShadow receiveShadow material={mossyStoneMat}>
+            <boxGeometry args={[11.6, 7.2, 2.6]} />
+          </mesh>
+        </RigidBody>
+        <primitive object={cloned.sanctuaryArch} position={[0, 0.2, 3.6]} scale={[1.95, 1.85, 1.7]} />
+        <primitive object={cloned.sanctuaryStairs} position={[0, 0, -4.6]} scale={[1.6, 1.2, 1.4]} />
+        <primitive object={cloned.sanctuaryCols[0]} position={[-5.4, 0.2, 2.2]} scale={1.45} />
+        <primitive object={cloned.sanctuaryCols[1]} position={[5.4, 0.2, 2.2]} scale={1.45} />
+        <primitive object={cloned.sanctuaryCols[2]} position={[-5.8, 0.2, -2.4]} scale={1.35} />
+        <primitive object={cloned.sanctuaryCols[3]} position={[5.8, 0.2, -2.4]} scale={1.35} />
+        <primitive object={cloned.sanctuaryLanterns[0]} position={[-3.2, 0.2, -3.2]} scale={1.25} />
+        <primitive object={cloned.sanctuaryLanterns[1]} position={[3.2, 0.2, -3.2]} scale={1.25} />
+        <mesh position={[0, 4.6, 3.8]}>
+          <torusGeometry args={[1.65, 0.11, 8, 28]} />
+          <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={1.0} />
+        </mesh>
       </group>
     </group>
     </>

@@ -8,15 +8,22 @@ import {
 } from '../../game/engine/forestMap'
 import {
   AQUEDUCT_POS_3D,
+  BLACKWATER_BASIN_POS_3D,
   BRIDGE_OF_WINDS_POS_3D,
   CELESTIAL_OBSERVATORY_POS_3D,
   CROWN_OF_CLOUDSPIRE_POS_3D,
   DROWNED_OVERLOOK_POS_3D,
+  ETERNAL_GROVE_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
+  FORBIDDEN_THRESHOLD_POS_3D,
+  FORGOTTEN_CATACOMBS_POS_3D,
   GATEWAY_ANCIENTS_POS_3D,
   GIANT_ROOT_TUNNEL_POS_3D,
   GUARDIANS_HALL_POS_3D,
+  HOLLOW_LABYRINTH_POS_3D,
+  LAST_SANCTUARY_POS_3D,
   LOST_CITY_OVERLOOK_POS_3D,
+  MONOLITH_ECHOES_POS_3D,
   SHADOW_CAVE_POS_3D,
   SKYFALL_CASCADE_POS_3D,
   TEMPLE_CURRENTS_POS_3D,
@@ -140,6 +147,13 @@ const MiniMap = memo(function MiniMap({
         { pos: SKYFALL_CASCADE_POS_3D, color: '#22d3ee' },
         { pos: CELESTIAL_OBSERVATORY_POS_3D, color: '#a7f3d0' },
         { pos: CROWN_OF_CLOUDSPIRE_POS_3D, color: '#fde68a' },
+        { pos: FORBIDDEN_THRESHOLD_POS_3D, color: '#34d399' },
+        { pos: ETERNAL_GROVE_POS_3D, color: '#10b981' },
+        { pos: HOLLOW_LABYRINTH_POS_3D, color: '#94a3b8' },
+        { pos: BLACKWATER_BASIN_POS_3D, color: '#38bdf8' },
+        { pos: MONOLITH_ECHOES_POS_3D, color: '#22d3ee' },
+        { pos: FORGOTTEN_CATACOMBS_POS_3D, color: '#f59e0b' },
+        { pos: LAST_SANCTUARY_POS_3D, color: '#fde68a' },
       ]
       for (const lm of landmarks) {
         ctx.fillStyle = lm.color

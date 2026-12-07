@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import {
   AQUEDUCT_POS_3D,
+  BLACKWATER_BASIN_POS_3D,
   FLOODED_SETTLEMENT_POS_3D,
   getCloudspireStreamWaypoints3D,
   getForgottenChannelWaypoints3D,
@@ -522,6 +523,18 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds, playerP
         name="shadow-cave-spring-pool"
       >
         <circleGeometry args={[3.4, 20]} />
+      </mesh>
+      <mesh
+        position={[
+          BLACKWATER_BASIN_POS_3D.x,
+          0.12,
+          BLACKWATER_BASIN_POS_3D.z,
+        ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={riverMaterial}
+        name="blackwater-basin-pool"
+      >
+        <circleGeometry args={[14.8, 32]} />
       </mesh>
     </group>
   )

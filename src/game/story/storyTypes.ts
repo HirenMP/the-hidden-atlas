@@ -55,6 +55,13 @@ export type CinematicId =
   | 'viewpoint_hollow_peak'
   | 'viewpoint_celestial_observatory'
   | 'viewpoint_crown_of_cloudspire'
+  | 'viewpoint_forbidden_threshold'
+  | 'viewpoint_eternal_grove'
+  | 'viewpoint_hollow_labyrinth'
+  | 'viewpoint_blackwater_basin'
+  | 'viewpoint_monolith_echoes'
+  | 'viewpoint_forgotten_catacombs'
+  | 'viewpoint_last_sanctuary'
 
 export interface StoryChapter {
   id: ChapterId
