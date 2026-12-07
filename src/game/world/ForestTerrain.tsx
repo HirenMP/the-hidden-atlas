@@ -121,7 +121,12 @@ const ForestTerrain = memo(function ForestTerrain() {
         vec4 finalAlbedo = mix(groundMix, trailDiff, max(pathMix * 0.92, wetMix * 0.88));
 
         finalAlbedo.rgb *= mix(1.0, 0.40, wetMix);
-        finalAlbedo.rgb *= mix(1.0, 0.72, smoothstep(0.2, 0.9, vBlend.z));
+        float slopeStone = smoothstep(0.25, 0.85, vBlend.z);
+        finalAlbedo.rgb = mix(
+          finalAlbedo.rgb,
+          finalAlbedo.rgb * vec3(0.76, 0.80, 0.78) + vec3(0.03, 0.035, 0.035),
+          slopeStone
+        );
         diffuseColor *= finalAlbedo;
         `
       )
@@ -154,7 +159,7 @@ const ForestTerrain = memo(function ForestTerrain() {
         `
       )
     }
-    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v3'
+    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v4'
     return mat
   }, [])
 

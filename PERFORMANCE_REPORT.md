@@ -143,3 +143,18 @@ Applied 6-fetch terrain PBR splat shader (`ForestTerrain.tsx`), 2-half `North/So
 | **Test-F Dense Forest (Low / Medium / High)** | **39 / 54 / 43 FPS** | — / 18.37 / 23.10 ms | 33.4 / 33.4 / — ms | 750.1 *(switch)* / 66.6 / — ms | **— / 15 / — FPS** | 165 / 343 / — dc |
 | **Test-F Puzzle Return (Immediate / Settled, Medium)** | **54 / 55 FPS** | 18.48 / 18.04 ms | 33.3 / 33.3 ms | 50.2 / 33.5 ms | **20 / 30 FPS** | — / 444 dc |
 | **Underground Sunken Water Gate (`test-g` / `test-h`)** | **59 / 60 FPS** | 16.95 / 16.53 ms | 17.1 / 16.9 ms | 33.3 / 17.1 ms | **30 / 59 FPS** | — |
+
+---
+
+## Stage 5 Global 6-Region Benchmark (`bench-stage5-global-performance.mjs`, Medium, 1280×720)
+
+Measured over 60 seconds of continuous exploration per region on **AMD Radeon 740M** after Stage 5 sky dome, water Fresnel, slope-rock terrain, stone readability, and character secondary motion upgrades:
+
+| Region | Avg FPS | Avg Frame | p95 Frame | p99 Frame | Max Frame | 1% Low FPS | Draw Calls | Triangles | Heap Used / Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **The Verdant Woods** | **34 FPS** | 29.64 ms | 83.4 ms | 100.0 ms | 116.7 ms | **10 FPS** | 221 dc | 1,204,866 | 236 / 368 MB |
+| **The Cloudspire Ridge** | **40 FPS** | 25.21 ms | 66.6 ms | 83.3 ms | 100.2 ms | **12 FPS** | 60 dc | 583,934 | 190 / 371 MB |
+| **The Shadow Thicket** | **40 FPS** | 24.70 ms | 66.7 ms | 83.4 ms | 150.0 ms | **12 FPS** | 221 dc | 1,053,680 | 166 / 376 MB |
+| **The Drowned Valley** | **39 FPS** | 25.97 ms | 66.7 ms | 83.4 ms | 100.2 ms | **12 FPS** | 292 dc | 936,981 | 206 / 380 MB |
+| **The Forgotten Ruins** | **29 FPS** | 34.84 ms | 34.1 ms | 66.8 ms | 100.0 ms | **15 FPS** | 191 dc | 859,736 | 171 / 378 MB |
+| **The Abyssal Wilds** | **28 FPS** | 35.24 ms | 66.3 ms | 66.8 ms | 116.8 ms | **15 FPS** | 203 dc | 868,510 | 254 / 377 MB |

@@ -116,9 +116,9 @@ const AncientRuins = memo(function AncientRuins({
       normalScale: new THREE.Vector2(1.1, 1.1),
       roughnessMap: tex.roughness,
       aoMap: tex.ao,
-      aoMapIntensity: 0.85,
-      color: '#9db5a3',
-      roughness: 0.88,
+      aoMapIntensity: 0.72,
+      color: '#b4cab9',
+      roughness: 0.84,
       metalness: 0.05,
     })
   }, [])

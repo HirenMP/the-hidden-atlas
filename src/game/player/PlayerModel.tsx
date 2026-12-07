@@ -65,6 +65,8 @@ export function PlayerModel({
   const containerRef = useRef<THREE.Group>(null)
   const animControllerRef = useRef<ExplorerAnimationController | null>(null)
   const lanternLightRef = useRef<THREE.PointLight | null>(null)
+  const backpackRef = useRef<THREE.Object3D | null>(null)
+  const lanternHolderRef = useRef<THREE.Group | null>(null)
   const amuletMatRef = useRef<THREE.MeshStandardMaterial | null>(null)
   const lastInteractIdRef = useRef(0)
   const lanternIntensityRef = useRef(lanternIntensity)
@@ -140,6 +142,7 @@ export function PlayerModel({
             // Soldier Mixamo bone local -Z faces back, +Z faces chest
             pack.position.set(0, -3, -15)
             pack.rotation.set(0.06, Math.PI, 0)
+            backpackRef.current = pack
             spine2.add(pack)
           }
 
@@ -229,6 +232,7 @@ export function PlayerModel({
           lanternLightRef.current = pLight
           lanternHolder.add(pLight)
 
+          lanternHolderRef.current = lanternHolder
           rightHand.add(lanternHolder)
         }
 
@@ -255,6 +259,8 @@ export function PlayerModel({
         container.remove(activeModel)
       }
       lanternLightRef.current = null
+      backpackRef.current = null
+      lanternHolderRef.current = null
       amuletMatRef.current = null
     }
   }, [])
@@ -281,6 +287,18 @@ export function PlayerModel({
     })
 
     const t = clock.getElapsedTime()
+    if (backpackRef.current) {
+      const speedRatio = Math.min(1, snap.horizontalSpeed / 7.8)
+      const bobY = snap.grounded ? Math.sin(t * (snap.isSprinting ? 14.0 : 9.2)) * speedRatio * 0.75 : 0
+      const airOffset = snap.grounded ? 0 : THREE.MathUtils.clamp(-snap.verticalVelocity * 0.25, -1.2, 1.4)
+      backpackRef.current.position.y = -3 + bobY + airOffset
+      backpackRef.current.rotation.z = THREE.MathUtils.clamp(snap.turnDeltaRad * 0.14, -0.14, 0.14)
+    }
+    if (lanternHolderRef.current) {
+      const speedRatio = Math.min(1, snap.horizontalSpeed / 7.8)
+      const swing = Math.sin(t * (snap.isSprinting ? 11.5 : 6.5)) * (0.04 + speedRatio * 0.14)
+      lanternHolderRef.current.rotation.x = 0.15 + swing
+    }
     if (lanternLightRef.current) {
       const flicker =
         0.92 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 17.1) * 0.03
