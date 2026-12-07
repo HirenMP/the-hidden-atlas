@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
@@ -86,7 +86,7 @@ function normalizeAngleDelta(target: number, current: number): number {
   return diff
 }
 
-export function PlayerController({
+export const PlayerController = memo(function PlayerController({
   initialPos2D,
   initialPos3D,
   cameraControlRef,
@@ -135,7 +135,9 @@ export function PlayerController({
     const clamped = clampInsideWorldBounds3D(mapped.x, mapped.z)
     const ground = getTerrainHeight3D(clamped.x, clamped.z)
     return { x: clamped.x, y: ground + 0.12, z: clamped.z }
-  }, [initialPos3D, initialPos2D.x, initialPos2D.y])
+    // Initial spawn position is fixed on mount; runtime teleport/save updates do not recreate RigidBody
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     runtimeRef.current.position3D.set(initial3D.x, initial3D.y, initial3D.z)
@@ -476,4 +478,4 @@ export function PlayerController({
       </group>
     </RigidBody>
   )
-}
+})

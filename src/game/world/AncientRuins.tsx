@@ -60,7 +60,23 @@ interface RuinModels {
 interface AncientRuinsProps {
   restoredSiteIds: string[]
   isAudioMuted?: boolean
+  playerPosRef?: React.MutableRefObject<THREE.Vector3>
+  drawDistance?: number
+  onAssetsReady?: () => void
 }
+
+interface PooledLightSource {
+  x: number
+  y: number
+  z: number
+  color: string
+  intensity: number
+  distance: number
+  decay: number
+  flicker?: boolean
+}
+
+const LIGHT_POOL_SIZE = 4
 
 function applyStoneMat(obj: THREE.Object3D, mat: THREE.Material) {
   obj.traverse((c) => {
@@ -73,7 +89,12 @@ function applyStoneMat(obj: THREE.Object3D, mat: THREE.Material) {
   })
 }
 
-const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuinsProps) {
+const AncientRuins = memo(function AncientRuins({
+  restoredSiteIds,
+  playerPosRef,
+  drawDistance = 135,
+  onAssetsReady,
+}: AncientRuinsProps) {
   const [models, setModels] = useState<RuinModels | null>(null)
 
   const gateRestored = restoredSiteIds.includes('site_sunken_gate')
@@ -202,18 +223,24 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         crate: prepShadows(bonfireLogs),
         log: prepShadows(log),
       })
+      onAssetsReady?.()
     }
     load().catch((err) => console.error('[AncientRuins] Asset load error:', err))
     return () => {
       cancelled = true
     }
-  }, [mossyStoneMat, weatheredWallMat])
+  }, [mossyStoneMat, weatheredWallMat, onAssetsReady])
 
-  // Subtle floating relic crystal animations, campfire flicker & rising campfire smoke
+  // Subtle floating relic crystal animations, campfire flicker, rising smoke & 4-slot PointLight pool
+  const rootRef = useRef<THREE.Group | null>(null)
+  const landmarkNearRef = useRef<WeakMap<THREE.Object3D, boolean>>(new WeakMap())
+  const poolLightsRef = useRef<(THREE.PointLight | null)[]>([null, null, null, null])
+  const poolTickRef = useRef(0)
+  const topDistSqRef = useRef<number[]>([Infinity, Infinity, Infinity, Infinity])
+  const topIdxRef = useRef<number[]>([-1, -1, -1, -1])
   const gateRelicRef = useRef<THREE.Group | null>(null)
   const aqRelicRef = useRef<THREE.Group | null>(null)
   const resRelicRef = useRef<THREE.Group | null>(null)
-  const fireLightRef = useRef<THREE.PointLight | null>(null)
   const flameMeshRef = useRef<THREE.Mesh | null>(null)
   const smokePointsRef = useRef<THREE.Points | null>(null)
 
@@ -258,9 +285,137 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
     }
   }, [archVineGeo, archVineMat])
 
-  useFrame(({ clock }, rawDelta) => {
+  const landmarkLights = useMemo<PooledLightSource[]>(() => {
+    const cY = getTerrainHeight3D(CAMP_POS_3D.x, CAMP_POS_3D.z)
+    const fY = getTerrainHeight3D(CAMP_POS_3D.x + 2.2, CAMP_POS_3D.z + 1.8) - cY
+    const lY = getTerrainHeight3D(CAMP_POS_3D.x - 1.4, CAMP_POS_3D.z - 1.0) - cY
+    const gY = getTerrainHeight3D(SUNKEN_GATE_POS_3D.x, SUNKEN_GATE_POS_3D.z)
+    const aY = getTerrainHeight3D(AQUEDUCT_POS_3D.x, AQUEDUCT_POS_3D.z)
+    const rY = getTerrainHeight3D(RESERVOIR_POS_3D.x, RESERVOIR_POS_3D.z)
+    const caY = getTerrainHeight3D(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z)
+    const oY = getTerrainHeight3D(DROWNED_OVERLOOK_POS_3D.x, DROWNED_OVERLOOK_POS_3D.z)
+    const wcY = getTerrainHeight3D(WATERFALL_CAVE_POS_3D.x, WATERFALL_CAVE_POS_3D.z)
+    const flY = getTerrainHeight3D(FLOODED_SETTLEMENT_POS_3D.x, FLOODED_SETTLEMENT_POS_3D.z)
+    const pY = getTerrainHeight3D(DROWNED_PANORAMA_POS_3D.x, DROWNED_PANORAMA_POS_3D.z)
+    const rtY = getTerrainHeight3D(GIANT_ROOT_TUNNEL_POS_3D.x, GIANT_ROOT_TUNNEL_POS_3D.z)
+    const aoY = getTerrainHeight3D(AQUEDUCT_OVERLOOK_POS_3D.x, AQUEDUCT_OVERLOOK_POS_3D.z)
+    const scY = getTerrainHeight3D(SHADOW_CAVE_POS_3D.x, SHADOW_CAVE_POS_3D.z)
+    const gwY = getTerrainHeight3D(GATEWAY_ANCIENTS_POS_3D.x, GATEWAY_ANCIENTS_POS_3D.z)
+    const guY = getTerrainHeight3D(GUARDIANS_HALL_POS_3D.x, GUARDIANS_HALL_POS_3D.z)
+    const tcY = getTerrainHeight3D(TEMPLE_CURRENTS_POS_3D.x, TEMPLE_CURRENTS_POS_3D.z)
+    const loY = getTerrainHeight3D(LOST_CITY_OVERLOOK_POS_3D.x, LOST_CITY_OVERLOOK_POS_3D.z)
+    const asY = getTerrainHeight3D(ASCENDING_WILDS_POS_3D.x, ASCENDING_WILDS_POS_3D.z)
+    const hpY = getTerrainHeight3D(HOLLOW_PEAK_POS_3D.x, HOLLOW_PEAK_POS_3D.z)
+    const obY = getTerrainHeight3D(CELESTIAL_OBSERVATORY_POS_3D.x, CELESTIAL_OBSERVATORY_POS_3D.z)
+    const crY = getTerrainHeight3D(CROWN_OF_CLOUDSPIRE_POS_3D.x, CROWN_OF_CLOUDSPIRE_POS_3D.z)
+
+    return [
+      { x: CAMP_POS_3D.x + 2.2, y: cY + fY + 1.14, z: CAMP_POS_3D.z + 1.8, color: '#ff8c38', intensity: 5.5, distance: 18, decay: 1.8, flicker: true },
+      { x: CAMP_POS_3D.x - 1.4, y: cY + lY + 1.75, z: CAMP_POS_3D.z - 1.0, color: '#fde047', intensity: 2.2, distance: 10, decay: 2 },
+      { x: SUNKEN_GATE_POS_3D.x - 1.9, y: gY + 1.8, z: SUNKEN_GATE_POS_3D.z - 5.2, color: '#f59e0b', intensity: 3.8, distance: 12, decay: 2 },
+      { x: SUNKEN_GATE_POS_3D.x + 1.9, y: gY + 1.8, z: SUNKEN_GATE_POS_3D.z - 5.2, color: '#f59e0b', intensity: 3.8, distance: 12, decay: 2 },
+      { x: SUNKEN_GATE_POS_3D.x, y: gY + 2.6, z: SUNKEN_GATE_POS_3D.z, color: gateRestored ? '#34d399' : '#22d3ee', intensity: gateRestored ? 5.0 : 2.2, distance: 14, decay: 2 },
+      { x: AQUEDUCT_POS_3D.x + 4.2, y: aY + 1.9, z: AQUEDUCT_POS_3D.z + 2.4, color: '#f59e0b', intensity: 3.4, distance: 12, decay: 2 },
+      { x: AQUEDUCT_POS_3D.x, y: aY + 2.9, z: AQUEDUCT_POS_3D.z + 1.2, color: aqueductRestored ? '#34d399' : '#38bdf8', intensity: aqueductRestored ? 5.0 : 2.2, distance: 14, decay: 2 },
+      { x: RESERVOIR_POS_3D.x, y: rY + 2.7, z: RESERVOIR_POS_3D.z, color: reservoirRestored ? '#34d399' : '#00f2fe', intensity: reservoirRestored ? 5.5 : 2.5, distance: 16, decay: 2 },
+      { x: HIDDEN_CAVE_POS_3D.x, y: caY + 1.6, z: HIDDEN_CAVE_POS_3D.z + 0.5, color: '#38bdf8', intensity: 1.8, distance: 9, decay: 2 },
+      { x: DROWNED_OVERLOOK_POS_3D.x - 1.8, y: oY + 2.25, z: DROWNED_OVERLOOK_POS_3D.z - 2.8, color: '#fbbf24', intensity: 3.4, distance: 14, decay: 2 },
+      { x: WATERFALL_CAVE_POS_3D.x, y: wcY + 2.2, z: WATERFALL_CAVE_POS_3D.z, color: '#f59e0b', intensity: 3.5, distance: 12, decay: 2 },
+      { x: FLOODED_SETTLEMENT_POS_3D.x, y: flY + 2.4, z: FLOODED_SETTLEMENT_POS_3D.z, color: '#38bdf8', intensity: 3.0, distance: 14, decay: 2 },
+      { x: DROWNED_PANORAMA_POS_3D.x, y: pY + 2.2, z: DROWNED_PANORAMA_POS_3D.z, color: '#fbbf24', intensity: 2.8, distance: 12, decay: 2 },
+      { x: GIANT_ROOT_TUNNEL_POS_3D.x, y: rtY + 2.4, z: GIANT_ROOT_TUNNEL_POS_3D.z, color: '#34d399', intensity: 2.2, distance: 12, decay: 2 },
+      { x: AQUEDUCT_OVERLOOK_POS_3D.x, y: aoY + 2.0, z: AQUEDUCT_OVERLOOK_POS_3D.z, color: '#38bdf8', intensity: 2.6, distance: 12, decay: 2 },
+      { x: SHADOW_CAVE_POS_3D.x, y: scY + 2.2, z: SHADOW_CAVE_POS_3D.z, color: '#f59e0b', intensity: 3.2, distance: 11, decay: 2 },
+      { x: GATEWAY_ANCIENTS_POS_3D.x, y: gwY + 3.0, z: GATEWAY_ANCIENTS_POS_3D.z, color: '#fbbf24', intensity: 3.2, distance: 16, decay: 2 },
+      { x: GUARDIANS_HALL_POS_3D.x, y: guY + 3.6, z: GUARDIANS_HALL_POS_3D.z, color: '#fde68a', intensity: 3.2, distance: 18, decay: 2 },
+      { x: TEMPLE_CURRENTS_POS_3D.x - 4.5, y: tcY + 2.2, z: TEMPLE_CURRENTS_POS_3D.z + 2.8, color: reservoirRestored ? '#34d399' : '#38bdf8', intensity: 2.8, distance: 14, decay: 2 },
+      { x: LOST_CITY_OVERLOOK_POS_3D.x, y: loY + 2.4, z: LOST_CITY_OVERLOOK_POS_3D.z, color: '#fde68a', intensity: 2.8, distance: 14, decay: 2 },
+      { x: ASCENDING_WILDS_POS_3D.x - 2.4, y: asY + 1.8, z: ASCENDING_WILDS_POS_3D.z - 1.6, color: '#fbbf24', intensity: 2.5, distance: 12, decay: 2 },
+      { x: HOLLOW_PEAK_POS_3D.x, y: hpY + 2.2, z: HOLLOW_PEAK_POS_3D.z, color: '#f59e0b', intensity: 3.4, distance: 12, decay: 2 },
+      { x: CELESTIAL_OBSERVATORY_POS_3D.x, y: obY + 3.0, z: CELESTIAL_OBSERVATORY_POS_3D.z, color: '#38bdf8', intensity: 3.0, distance: 15, decay: 2 },
+      { x: CROWN_OF_CLOUDSPIRE_POS_3D.x, y: crY + 2.6, z: CROWN_OF_CLOUDSPIRE_POS_3D.z - 2.5, color: '#fde68a', intensity: 3.2, distance: 14, decay: 2 },
+    ]
+  }, [gateRestored, aqueductRestored, reservoirRestored])
+
+  useFrame(({ camera, clock }, rawDelta) => {
     const t = clock.getElapsedTime()
     const dt = Math.min(rawDelta, 0.05)
+    const refPos = playerPosRef?.current ?? camera.position
+
+    if (rootRef.current) {
+      const maxVisDist = drawDistance + 36
+      const children = rootRef.current.children
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i]
+        const dist = Math.hypot(child.position.x - refPos.x, child.position.z - refPos.z)
+        const vis = dist <= maxVisDist
+        child.visible = vis
+        if (vis) {
+          const near = dist <= 58
+          if (landmarkNearRef.current.get(child) !== near) {
+            landmarkNearRef.current.set(child, near)
+            child.traverse((obj) => {
+              if ((obj as THREE.Mesh).isMesh) {
+                obj.castShadow = near
+              }
+            })
+          }
+        }
+      }
+    }
+
+    // Update 4-slot dynamic PointLight pool (zero allocations, zero shader recompiles)
+    poolTickRef.current = (poolTickRef.current + 1) & 3
+    if (poolTickRef.current === 0) {
+      const topD = topDistSqRef.current
+      const topI = topIdxRef.current
+      for (let k = 0; k < LIGHT_POOL_SIZE; k++) {
+        topD[k] = Infinity
+        topI[k] = -1
+      }
+      const maxRangeSq = 56 * 56
+      for (let i = 0; i < landmarkLights.length; i++) {
+        const ls = landmarkLights[i]
+        const dx = ls.x - refPos.x
+        const dz = ls.z - refPos.z
+        const dSq = dx * dx + dz * dz
+        if (dSq > maxRangeSq) continue
+        if (dSq < topD[LIGHT_POOL_SIZE - 1]) {
+          let slot = LIGHT_POOL_SIZE - 1
+          while (slot > 0 && dSq < topD[slot - 1]) {
+            topD[slot] = topD[slot - 1]
+            topI[slot] = topI[slot - 1]
+            slot--
+          }
+          topD[slot] = dSq
+          topI[slot] = i
+        }
+      }
+      for (let k = 0; k < LIGHT_POOL_SIZE; k++) {
+        const pl = poolLightsRef.current[k]
+        if (!pl) continue
+        const idx = topI[k]
+        if (idx < 0) {
+          pl.intensity = 0
+        } else {
+          const ls = landmarkLights[idx]
+          const d = Math.sqrt(topD[k])
+          const fade = d <= 42 ? 1 : Math.max(0, 1 - (d - 42) / 14)
+          pl.position.set(ls.x, ls.y, ls.z)
+          pl.color.set(ls.color)
+          pl.distance = ls.distance
+          pl.decay = ls.decay
+          pl.intensity = ls.intensity * fade
+        }
+      }
+    } else {
+      // Smoothly flicker campfire if currently active in slot 0
+      const pl0 = poolLightsRef.current[0]
+      if (pl0 && topIdxRef.current[0] === 0 && pl0.intensity > 0) {
+        pl0.intensity = 5.5 + Math.sin(t * 11) * 0.8 + Math.cos(t * 17) * 0.5
+      }
+    }
+
     if (gateRelicRef.current) {
       gateRelicRef.current.rotation.y = t * 0.9
       gateRelicRef.current.position.y = 2.6 + Math.sin(t * 2.1) * 0.18
@@ -273,26 +428,26 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       resRelicRef.current.rotation.y = t * 0.9 + 2.2
       resRelicRef.current.position.y = 2.7 + Math.sin(t * 2.1 + 2.0) * 0.18
     }
-    if (fireLightRef.current) {
-      fireLightRef.current.intensity = 5.5 + Math.sin(t * 11) * 0.8 + Math.cos(t * 17) * 0.5
-    }
-    if (flameMeshRef.current) {
+    if (flameMeshRef.current && (poolTickRef.current & 1) === 0) {
       const s = 0.95 + Math.sin(t * 14) * 0.12
       flameMeshRef.current.scale.set(1, s, 1)
     }
-    if (smokePointsRef.current) {
-      const attr = smokePointsRef.current.geometry.attributes.position as THREE.BufferAttribute
-      const arr = attr.array as Float32Array
-      for (let i = 0; i < smokeData.count; i++) {
-        const ph = smokeData.phases[i]
-        arr[i * 3 + 1] += dt * 0.85
-        arr[i * 3] = Math.sin(t * 1.1 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
-        arr[i * 3 + 2] = Math.cos(t * 0.9 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
-        if (arr[i * 3 + 1] > 4.0) {
-          arr[i * 3 + 1] = 0.52
+    if (smokePointsRef.current && (poolTickRef.current & 1) === 0) {
+      const campDist = Math.hypot(CAMP_POS_3D.x - refPos.x, CAMP_POS_3D.z - refPos.z)
+      if (campDist <= 45) {
+        const attr = smokePointsRef.current.geometry.attributes.position as THREE.BufferAttribute
+        const arr = attr.array as Float32Array
+        for (let i = 0; i < smokeData.count; i++) {
+          const ph = smokeData.phases[i]
+          arr[i * 3 + 1] += dt * 1.7
+          arr[i * 3] = Math.sin(t * 1.1 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
+          arr[i * 3 + 2] = Math.cos(t * 0.9 + ph) * (0.12 + arr[i * 3 + 1] * 0.09)
+          if (arr[i * 3 + 1] > 4.0) {
+            arr[i * 3 + 1] = 0.52
+          }
         }
+        attr.needsUpdate = true
       }
-      attr.needsUpdate = true
     }
   })
 
@@ -422,7 +577,22 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
   const fordY = fordBankY + 0.08
 
   return (
-    <group name="ancient-ruins-and-camp">
+    <>
+      {/* Fixed 4-slot PointLight pool so NUM_POINT_LIGHTS stays constant (zero shader recompiles) */}
+      <group name="ruins-light-pool">
+        {[0, 1, 2, 3].map((slot) => (
+          <pointLight
+            key={`pool_light_${slot}`}
+            ref={(el) => {
+              poolLightsRef.current[slot] = el
+            }}
+            intensity={0}
+            distance={14}
+            decay={2}
+          />
+        ))}
+      </group>
+      <group ref={rootRef} name="ancient-ruins-and-camp">
       {/* ================================================================= */}
       {/* 1. ABANDONED / EXPLORER BASE CAMP                                 */}
       {/* ================================================================= */}
@@ -460,14 +630,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
               depthWrite={false}
             />
           </points>
-          <pointLight
-            ref={fireLightRef}
-            position={[0, 1.1, 0]}
-            color="#ff8c38"
-            intensity={5.5}
-            distance={18}
-            decay={1.8}
-          />
         </group>
 
         {/* Sitting Logs Around Campfire (well outside stone firepit ring & grounded to terrain) */}
@@ -497,7 +659,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
             <meshStandardMaterial color="#3b2616" roughness={0.9} />
           </mesh>
           <primitive object={cloned.lantern} position={[0, 1.5, 0]} scale={1.1} />
-          <pointLight position={[0, 1.75, 0]} color="#fde047" intensity={2.2} distance={10} decay={2} />
         </group>
 
         {/* River Crossing Wooden Footbridge / Stepping Stones near Camp */}
@@ -559,11 +720,9 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         {/* Entrance Portal Lanterns & Warm Amber Sconces */}
         <group position={[-1.9, 0.4, -5.2]}>
           <primitive object={cloned.templeEntranceLanternL} scale={1.0} />
-          <pointLight color="#f59e0b" intensity={3.8} distance={12} decay={2} position={[0, 1.4, 0]} />
         </group>
         <group position={[1.9, 0.4, -5.2]}>
           <primitive object={cloned.templeEntranceLanternR} scale={1.0} />
-          <pointLight color="#f59e0b" intensity={3.8} distance={12} decay={2} position={[0, 1.4, 0]} />
         </group>
 
         {/* Ancient Inscribed Tidebound Stela at Entrance Portal */}
@@ -621,12 +780,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
               metalness={0.5}
             />
           </mesh>
-          <pointLight
-            color={gateRestored ? '#34d399' : '#22d3ee'}
-            intensity={gateRestored ? 5.0 : 2.2}
-            distance={14}
-            decay={2}
-          />
         </group>
       </group>
 
@@ -694,7 +847,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         <group position={[4.2, 0.1, 2.4]} rotation={[0, -0.35, 0]} name="aqueduct-maintenance-passage">
           <primitive object={cloned.aqLanterns[0]} position={[-1.1, 0.2, 1.2]} scale={1.1} />
           <primitive object={cloned.aqLanterns[1]} position={[1.1, 0.2, -1.2]} scale={1.1} />
-          <pointLight position={[0, 1.8, 0]} color="#f59e0b" intensity={3.4} distance={12} decay={2} />
         </group>
 
         {/* Sealed Future Hydraulic Chamber Entrance (Preserved Locked Until Chapter 2) */}
@@ -739,11 +891,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
               emissiveIntensity={aqueductRestored ? 1.9 : 1.0}
             />
           </mesh>
-          <pointLight
-            color={aqueductRestored ? '#34d399' : '#38bdf8'}
-            intensity={aqueductRestored ? 5.0 : 2.2}
-            distance={14}
-          />
         </group>
       </group>
 
@@ -829,11 +976,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
               emissiveIntensity={reservoirRestored ? 2.0 : 1.1}
             />
           </mesh>
-          <pointLight
-            color={reservoirRestored ? '#34d399' : '#00f2fe'}
-            intensity={reservoirRestored ? 5.5 : 2.5}
-            distance={16}
-          />
         </group>
       </group>
 
@@ -853,7 +995,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </mesh>
         {/* Mystical cave entrance crystal glow */}
         <primitive object={cloned.caveRelic} position={[1.4, 0.6, 1.2]} scale={1.1} />
-        <pointLight position={[0, 1.6, 0.5]} color="#38bdf8" intensity={1.8} distance={9} />
       </group>
 
       {/* ================================================================= */}
@@ -882,7 +1023,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
             <cylinderGeometry args={[0.07, 0.09, 1.8, 6]} />
             <meshStandardMaterial color="#3b2616" roughness={0.9} />
           </mesh>
-          <pointLight position={[0, 1.9, 0]} color="#fbbf24" intensity={3.4} distance={14} decay={2} />
         </group>
         <group position={[1.2, 1.15, -3.4]} rotation={[0, -0.4, 0]}>
           <mesh castShadow receiveShadow material={weatheredWallMat}>
@@ -928,9 +1068,7 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           <boxGeometry args={[3.4, 3.8, 4.4]} />
           <meshStandardMaterial color="#070d12" roughness={1} side={THREE.BackSide} />
         </mesh>
-        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.2} distance={11} decay={2} />
         <primitive object={cloned.caveRelic} position={[0.4, 0.7, -2.2]} scale={1.15} />
-        <pointLight position={[0.4, 1.4, -2.2]} color="#22d3ee" intensity={2.4} distance={8} />
       </group>
 
       {/* ================================================================= */}
@@ -977,7 +1115,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </RigidBody>
         {/* Abandoned Hydraulic Basin & Archaeological Stela */}
         <primitive object={cloned.gateBasin} position={[0, 0.5, 0]} scale={1.45} />
-        <pointLight position={[0, 2.4, 0]} color="#38bdf8" intensity={3.0} distance={14} decay={2} />
         <group position={[3.6, 1.2, 3.2]} rotation={[0, -0.6, 0]}>
           <mesh castShadow receiveShadow material={weatheredWallMat}>
             <boxGeometry args={[0.9, 1.8, 0.28]} />
@@ -1004,7 +1141,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           </mesh>
         </RigidBody>
         <primitive object={cloned.gateCols[1]} position={[-3.2, 0.35, -2.5]} scale={1.1} />
-        <pointLight position={[0, 2.2, 0]} color="#fbbf24" intensity={2.8} distance={12} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1024,7 +1160,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           <primitive object={cloned.rootTunnelLogs[2]} position={[-1.4, 4.1, 0.6]} rotation={[0.08, 0.25, 1.48]} scale={1.25} />
           <primitive object={cloned.rootTunnelLogs[3]} position={[1.4, 4.3, -1.0]} rotation={[-0.08, -0.2, -1.48]} scale={1.2} />
         </RigidBody>
-        <pointLight position={[0, 2.4, 0]} color="#34d399" intensity={2.2} distance={12} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1042,7 +1177,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           </mesh>
         </RigidBody>
         <primitive object={cloned.aqueductOverlookCol} position={[2.6, 0.35, -1.8]} scale={1.15} />
-        <pointLight position={[0, 2.0, 0]} color="#38bdf8" intensity={2.6} distance={12} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1074,7 +1208,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </mesh>
         <primitive object={cloned.shadowCaveLantern} position={[-2.5, 0.2, 1.4]} scale={1.15} />
         <primitive object={cloned.shadowCaveBasin} position={[0, 0.35, -1.8]} scale={1.1} />
-        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.2} distance={11} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1108,7 +1241,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </RigidBody>
         <primitive object={cloned.gatewayLanterns[0]} position={[-3.4, 0.2, -3.2]} scale={1.2} />
         <primitive object={cloned.gatewayLanterns[1]} position={[3.4, 0.2, -3.2]} scale={1.2} />
-        <pointLight position={[0, 3.0, 0]} color="#fbbf24" intensity={3.2} distance={16} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1205,7 +1337,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
             <meshStandardMaterial color="#042f2e" emissive="#10b981" emissiveIntensity={1.0} />
           </mesh>
         </group>
-        <pointLight position={[0, 3.6, 0]} color="#fde68a" intensity={3.2} distance={18} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1228,13 +1359,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         <primitive object={cloned.currentsBasin} position={[-4.5, 0.2, 2.8]} scale={1.35} />
         <primitive object={cloned.currentsCols[0]} position={[-5.2, 0, -3.5]} scale={1.15} />
         <primitive object={cloned.currentsCols[1]} position={[5.2, 0, -3.5]} scale={1.15} />
-        <pointLight
-          position={[-4.5, 2.2, 2.8]}
-          color={reservoirRestored ? '#34d399' : '#38bdf8'}
-          intensity={2.8}
-          distance={14}
-          decay={2}
-        />
       </group>
 
       {/* ================================================================= */}
@@ -1252,7 +1376,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         </RigidBody>
         <primitive object={cloned.overlookCols[0]} position={[-3.6, 0.15, 2.2]} scale={1.15} />
         <primitive object={cloned.overlookCols[1]} position={[3.6, 0.15, 2.2]} scale={1.1} />
-        <pointLight position={[0, 2.4, 0]} color="#fde68a" intensity={2.8} distance={14} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1264,7 +1387,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
       >
         <primitive object={cloned.ascendingCol} position={[-3.8, 0, -2.2]} scale={1.1} />
         <primitive object={cloned.ascendingLantern} position={[-2.4, 0.1, -1.6]} scale={1.15} />
-        <pointLight position={[-2.4, 1.8, -1.6]} color="#fbbf24" intensity={2.5} distance={12} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1339,7 +1461,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           </mesh>
         </group>
         <primitive object={cloned.hollowCaveLantern} position={[-2.4, 0.2, 1.5]} scale={1.15} />
-        <pointLight position={[0, 2.2, -0.8]} color="#f59e0b" intensity={3.4} distance={12} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1379,7 +1500,6 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
           <torusGeometry args={[1.05, 0.08, 8, 24]} />
           <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.85} />
         </mesh>
-        <pointLight position={[0, 3.0, 0]} color="#38bdf8" intensity={3.0} distance={15} decay={2} />
       </group>
 
       {/* ================================================================= */}
@@ -1398,9 +1518,9 @@ const AncientRuins = memo(function AncientRuins({ restoredSiteIds }: AncientRuin
         <primitive object={cloned.crownCols[0]} position={[-3.8, 0.15, -1.8]} scale={1.2} />
         <primitive object={cloned.crownCols[1]} position={[3.8, 0.15, -1.8]} scale={1.15} />
         <primitive object={cloned.crownLantern} position={[0, 0.2, -3.2]} scale={1.25} />
-        <pointLight position={[0, 2.6, -2.5]} color="#fde68a" intensity={3.2} distance={14} decay={2} />
       </group>
     </group>
+    </>
   )
 })
 

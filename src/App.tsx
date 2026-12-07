@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 
 import HomeScreen from './components/HomeScreen'
@@ -47,14 +47,14 @@ function App() {
     }
   })
 
-  const switchRendererMode = (mode: '3d' | '2d') => {
+  const switchRendererMode = useCallback((mode: '3d' | '2d') => {
     setRendererMode(mode)
     try {
       window.localStorage.setItem('tideline_renderer_mode', mode)
     } catch {
       // Ignore storage failures
     }
-  }
+  }, [])
   const [locationsList, setLocationsList] = useState<Location[]>(() => {
     if (initialSave?.unlockedLocationIds) {
       return initialLocations.map((loc) => ({
@@ -213,14 +213,15 @@ function App() {
     return () => clearTimeout(timer)
   }, [completionToast])
 
-  // Auto-save system to localStorage
+  // Debounced auto-save to localStorage so exploration & fog updates never stall frames
+  const latestSavePayloadRef = useRef<Parameters<typeof saveGame>[0] | null>(null)
   useEffect(() => {
     const states: Record<string, QuestState> = {}
     for (const q of quests) {
       states[q.id] = q.state
     }
 
-    saveGame({
+    const payload: Parameters<typeof saveGame>[0] = {
       version: 2,
       timestamp: Date.now(),
       player: {
@@ -240,8 +241,28 @@ function App() {
       unlockedLocationIds: locationsList.filter((l) => l.unlocked).map((l) => l.id),
       story: storyState,
       worldExpansion,
-    })
+    }
+    latestSavePayloadRef.current = payload
+    const timer = setTimeout(() => {
+      saveGame(payload)
+    }, 1000)
+    return () => clearTimeout(timer)
   }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState, worldExpansion])
+
+  useEffect(() => {
+    const flushSave = () => {
+      if (latestSavePayloadRef.current) {
+        saveGame(latestSavePayloadRef.current)
+      }
+    }
+    window.addEventListener('beforeunload', flushSave)
+    window.addEventListener('pagehide', flushSave)
+    return () => {
+      window.removeEventListener('beforeunload', flushSave)
+      window.removeEventListener('pagehide', flushSave)
+      flushSave()
+    }
+  }, [])
 
   // Select the level matching the selected location
   const currentPuzzle =
@@ -257,21 +278,24 @@ function App() {
   const hasNextSection = Boolean(nextLocation)
 
   // Launch mission directly from Forest ruin inspection
-  const handleLaunchMissionFromWorld = (site: ForestSite) => {
-    const loc = locationsList.find((l) => l.id === site.locationId)
-    if (loc) {
-      setSelectedLocation(loc)
-      setPreviousScreen('world')
-      setQuests((prev) => acceptQuest(prev, site.id))
-      setActiveQuestId(site.id)
-      if (site.id === 'site_sunken_gate' && rendererMode === '3d') {
-        // Transition into the 3D Subterranean Temple!
-        setScreen('temple')
-      } else {
-        setScreen('puzzle')
+  const handleLaunchMissionFromWorld = useCallback(
+    (site: ForestSite) => {
+      const loc = locationsList.find((l) => l.id === site.locationId)
+      if (loc) {
+        setSelectedLocation(loc)
+        setPreviousScreen('world')
+        setQuests((prev) => acceptQuest(prev, site.id))
+        setActiveQuestId(site.id)
+        if (site.id === 'site_sunken_gate' && rendererMode === '3d') {
+          // Transition into the 3D Subterranean Temple!
+          setScreen('temple')
+        } else {
+          setScreen('puzzle')
+        }
       }
-    }
-  }
+    },
+    [locationsList, rendererMode]
+  )
 
   // Complete Sunken Gate quest from the underground temple exploration
   const handleCompleteSunkenGateTemple = () => {
@@ -375,7 +399,7 @@ function App() {
     }
   }
 
-  const handleDiscoverQuest = (siteId: string) => {
+  const handleDiscoverQuest = useCallback((siteId: string) => {
     setQuests((prev) => {
       const { updatedQuests } = discoverQuest(prev, siteId)
       return updatedQuests
@@ -383,12 +407,28 @@ function App() {
     setDiscoveredSiteIds((prev) =>
       prev.includes(siteId) ? prev : [...prev, siteId]
     )
-  }
+  }, [])
 
-  const handleSelectActiveQuest = (questId: string) => {
+  const handleSelectActiveQuest = useCallback((questId: string) => {
     setActiveQuestId(questId)
     setQuests((prev) => acceptQuest(prev, questId))
-  }
+  }, [])
+
+  const handleCompleteForestCinematic = useCallback(
+    (cid: CinematicId) => {
+      handleMarkCinematicViewed(cid)
+      if (cid === 'opening_prologue') {
+        handleTriggerStoryEvent('intro_cinematic_completed')
+        handleTriggerStoryEvent('first_crystal_activation')
+      }
+      setActiveForestCinematic(null)
+    },
+    [handleMarkCinematicViewed, handleTriggerStoryEvent]
+  )
+
+  const handleExitForestToMenu = useCallback(() => setScreen('home'), [])
+  const handleOpenWorldMap = useCallback(() => setScreen('map'), [])
+  const handleSwitchWorldTo2D = useCallback(() => switchRendererMode('2d'), [switchRendererMode])
 
   // Move to the next section or return to Forest
   const handleNextSection = () => {
@@ -460,17 +500,10 @@ function App() {
             onAddWaypoint={handleAddWaypoint}
             onRemoveWaypoint={handleRemoveWaypoint}
             onStartCinematic={setActiveForestCinematic}
-            onCompleteCinematic={(cid) => {
-              handleMarkCinematicViewed(cid)
-              if (cid === 'opening_prologue') {
-                handleTriggerStoryEvent('intro_cinematic_completed')
-                handleTriggerStoryEvent('first_crystal_activation')
-              }
-              setActiveForestCinematic(null)
-            }}
-            onExitToMenu={() => setScreen('home')}
-            onOpenMap={() => setScreen('map')}
-            onSwitchTo2D={() => switchRendererMode('2d')}
+            onCompleteCinematic={handleCompleteForestCinematic}
+            onExitToMenu={handleExitForestToMenu}
+            onOpenMap={handleOpenWorldMap}
+            onSwitchTo2D={handleSwitchWorldTo2D}
           />
         </div>
       )}

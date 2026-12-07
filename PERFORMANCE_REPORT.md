@@ -118,3 +118,28 @@ Updated `medium` preset (`dpr: [1.0, 1.0]`, `treeDensity: 0.56`, `grassCount: 65
 | **Underground Sunken Water Gate (`test-h`, Medium)** | **60 FPS** | 16.53 ms | 16.8 ms | 17.0 ms | **59 FPS** | — | 284 MB |
 | **Test-F Camp / Forest Low (`test-f`, No Video)** | **35 / 36 FPS** | 28.85 / 28.02 ms | 66.6 / 83.2 ms | 99.9 / 116.7 ms | **10 / 12 FPS** | 301 / 180 | 216 / 347 MB |
 | **Test-F Puzzle-Return Settled (`test-f`, Medium)** | **24 FPS** | 41.17 ms | 99.8 ms | 133.4 ms | **10 FPS** | 512 | 257 MB |
+
+---
+
+## Stage 4D.0 Global Performance Recovery (AMD Radeon 740M, 1280×720, Uncontended)
+
+Applied 6-fetch terrain PBR splat shader (`ForestTerrain.tsx`), 2-half `North/South` floor culling (`ForestVegetation.tsx`), `62m` hero oak LOD / `55m` shadow distance, `115m/140m` memoized `ChunkColliderBody` streaming, `AncientRuins.tsx` distance + `70m` shadow/light culling, 30 Hz atmosphere particles, and `Low` IBL bypass.
+
+### 60-Second Continuous Regional Exploration (`bench-stage4d0-profile.mjs`, Medium Preset)
+
+| Region | Avg FPS | Avg Frame | p95 Frame | p99 Frame | Max Frame | 1% Low FPS | Draw Calls | Triangles | Heap Used / Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **The Verdant Woods** | **45 FPS** | 22.46 ms | 50.0 ms | 66.8 ms | 333.2 ms | **15 FPS** | 200 dc | 1,522,531 | 313 / 376 MB |
+| **The Shadow Thicket** | **43 FPS** | 23.14 ms | 50.0 ms | 66.7 ms | 133.4 ms | **15 FPS** | 146 dc | 1,919,582 | 240 / 374 MB |
+| **The Drowned Valley** | **51 FPS** | 19.47 ms | 33.4 ms | 50.0 ms | 66.8 ms | **20 FPS** | 257 dc | 1,524,584 | 180 / 371 MB |
+| **The Forgotten Ruins** | **50 FPS** | 20.02 ms | 33.5 ms | 66.5 ms | 100.0 ms | **15 FPS** | 249 dc | 1,473,221 | 223 / 377 MB |
+| **The Cloudspire Ridge** | **51 FPS** | 19.78 ms | 33.5 ms | 66.6 ms | 83.4 ms | **15 FPS** | 189 dc | 2,039,274 | 292 / 371 MB |
+
+### Test-F & Regression Spot Benchmarks (Stage 4D.0)
+
+| Scenario | Avg FPS | Avg Frame | p95 Frame | Max Frame | 1% Low FPS | Draw Calls |
+|---|---:|---:|---:|---:|---:|---:|
+| **Test-F Camp (Low / Medium / High)** | **56 / 39 / 48 FPS** | 17.83 / 25.64 / 20.90 ms | 33.3 / 66.7 / 49.9 ms | — | **30 / 12 / 20 FPS** | 286 / 463 / — dc |
+| **Test-F Dense Forest (Low / Medium / High)** | **39 / 54 / 43 FPS** | — / 18.37 / 23.10 ms | 33.4 / 33.4 / — ms | 750.1 *(switch)* / 66.6 / — ms | **— / 15 / — FPS** | 165 / 343 / — dc |
+| **Test-F Puzzle Return (Immediate / Settled, Medium)** | **54 / 55 FPS** | 18.48 / 18.04 ms | 33.3 / 33.3 ms | 50.2 / 33.5 ms | **20 / 30 FPS** | — / 444 dc |
+| **Underground Sunken Water Gate (`test-g` / `test-h`)** | **59 / 60 FPS** | 16.95 / 16.53 ms | 17.1 / 16.9 ms | 33.3 / 17.1 ms | **30 / 59 FPS** | — |

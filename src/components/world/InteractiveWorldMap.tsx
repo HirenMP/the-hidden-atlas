@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
@@ -58,8 +58,72 @@ interface InteractiveWorldMapProps {
 }
 
 const MAP_RES = 520
+let cachedTerrainBitmap: HTMLCanvasElement | null = null
 
-export default function InteractiveWorldMap({
+function getOrBuildTerrainBitmap(): HTMLCanvasElement | null {
+  if (cachedTerrainBitmap) return cachedTerrainBitmap
+  if (typeof document === 'undefined') return null
+  const off = document.createElement('canvas')
+  off.width = MAP_RES
+  off.height = MAP_RES
+  const ctx = off.getContext('2d')
+  if (!ctx) return null
+
+  const img = ctx.createImageData(MAP_RES, MAP_RES)
+  const half = TERRAIN_SIZE_3D / 2
+  for (let py = 0; py < MAP_RES; py++) {
+    const z = (py / MAP_RES) * TERRAIN_SIZE_3D - half
+    for (let px = 0; px < MAP_RES; px++) {
+      const x = (px / MAP_RES) * TERRAIN_SIZE_3D - half
+      const h = getTerrainHeight3D(x, z)
+      const reg = getRegionAt3D(x, z)
+      const shade = Math.max(0.45, Math.min(1.45, 0.82 + h * 0.045))
+
+      let r = 24
+      let g = 52
+      let b = 38
+      if (reg.id === 'drowned_valley') {
+        r = 18
+        g = 56
+        b = 60
+      } else if (reg.id === 'shadow_thicket') {
+        r = 16
+        g = 42
+        b = 34
+      } else if (reg.id === 'forgotten_ruins') {
+        r = 28
+        g = 54
+        b = 46
+      } else if (reg.id === 'cloudspire_ridge') {
+        r = 46
+        g = 62
+        b = 64
+      } else if (reg.id === 'abyssal_wilds') {
+        r = 14
+        g = 32
+        b = 30
+      }
+
+      // River / Lagoon water tint
+      if (h < -0.55) {
+        r = 18
+        g = 96
+        b = 118
+      }
+
+      const idx = (py * MAP_RES + px) * 4
+      img.data[idx] = Math.min(255, Math.round(r * shade))
+      img.data[idx + 1] = Math.min(255, Math.round(g * shade))
+      img.data[idx + 2] = Math.min(255, Math.round(b * shade))
+      img.data[idx + 3] = 255
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  cachedTerrainBitmap = off
+  return off
+}
+
+const InteractiveWorldMap = memo(function InteractiveWorldMap({
   isOpen,
   playerPos3D,
   facingYaw,
@@ -88,67 +152,8 @@ export default function InteractiveWorldMap({
     waypoints: true,
   })
 
-  // Precompute static elevation bitmap once so pan/zoom & fog redraws are instant (<2ms)
-  const baseTerrainBitmap = useMemo(() => {
-    if (typeof document === 'undefined') return null
-    const off = document.createElement('canvas')
-    off.width = MAP_RES
-    off.height = MAP_RES
-    const ctx = off.getContext('2d')
-    if (!ctx) return null
-
-    const img = ctx.createImageData(MAP_RES, MAP_RES)
-    const half = TERRAIN_SIZE_3D / 2
-    for (let py = 0; py < MAP_RES; py++) {
-      const z = (py / MAP_RES) * TERRAIN_SIZE_3D - half
-      for (let px = 0; px < MAP_RES; px++) {
-        const x = (px / MAP_RES) * TERRAIN_SIZE_3D - half
-        const h = getTerrainHeight3D(x, z)
-        const reg = getRegionAt3D(x, z)
-        const shade = Math.max(0.45, Math.min(1.45, 0.82 + h * 0.045))
-
-        let r = 24
-        let g = 52
-        let b = 38
-        if (reg.id === 'drowned_valley') {
-          r = 18
-          g = 56
-          b = 60
-        } else if (reg.id === 'shadow_thicket') {
-          r = 16
-          g = 42
-          b = 34
-        } else if (reg.id === 'forgotten_ruins') {
-          r = 28
-          g = 54
-          b = 46
-        } else if (reg.id === 'cloudspire_ridge') {
-          r = 46
-          g = 62
-          b = 64
-        } else if (reg.id === 'abyssal_wilds') {
-          r = 14
-          g = 32
-          b = 30
-        }
-
-        // River / Lagoon water tint
-        if (h < -0.55) {
-          r = 18
-          g = 96
-          b = 118
-        }
-
-        const idx = (py * MAP_RES + px) * 4
-        img.data[idx] = Math.min(255, Math.round(r * shade))
-        img.data[idx + 1] = Math.min(255, Math.round(g * shade))
-        img.data[idx + 2] = Math.min(255, Math.round(b * shade))
-        img.data[idx + 3] = 255
-      }
-    }
-    ctx.putImageData(img, 0, 0)
-    return off
-  }, [])
+  // Lazily built static elevation bitmap cached at module scope
+  const baseTerrainBitmap = isOpen ? getOrBuildTerrainBitmap() : null
 
   useEffect(() => {
     if (!isOpen) return
@@ -559,4 +564,6 @@ export default function InteractiveWorldMap({
       </div>
     </div>
   )
-}
+})
+
+export default InteractiveWorldMap

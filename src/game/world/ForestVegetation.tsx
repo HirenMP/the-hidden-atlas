@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { BallCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import {
+  createTreeImpostorPrototype,
   extractPrototypesFromGLB,
   loadGLTFWithDecoders,
   type MeshPrototype,
@@ -11,7 +12,6 @@ import {
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 import {
   CHUNK_SIZE_3D,
-  type ForestChunkData,
   generateForestWorldData,
   getActiveChunkKeySet,
   getChunkKeyForPos,
@@ -21,8 +21,15 @@ interface ForestAssetBank {
   oakHero: MeshPrototype[]
   oakLod: MeshPrototype[]
   broadleaf: MeshPrototype[]
+  broadleafLod: MeshPrototype[]
   pines: MeshPrototype[]
   firs: MeshPrototype[]
+  impostors: {
+    oak: MeshPrototype
+    broadleaf: MeshPrototype
+    pine: MeshPrototype
+    fir: MeshPrototype
+  }
   shrubs: MeshPrototype[]
   plants: MeshPrototype[]
   undergrowth: MeshPrototype[]
@@ -50,18 +57,13 @@ const UNDERGROWTH_NAMES = [
 ]
 const ROCK_NAMES = ['prototype_0008', 'prototype_0009', 'prototype_0123']
 
+const RENDER_CELL_SIZE = 75
+
 interface ForestVegetationProps {
   preset: GraphicsPresetConfig
   playerPosRef: React.MutableRefObject<THREE.Vector3>
   cameraPosRef: React.MutableRefObject<THREE.Vector3>
-}
-
-interface ChunkGroupProps {
-  chunk: ForestChunkData
-  assets: ForestAssetBank
-  shadowsEnabled: boolean
-  drawDistance: number
-  playerPosRef: React.MutableRefObject<THREE.Vector3>
+  onAssetsReady?: () => void
 }
 
 interface InstanceTransform {
@@ -74,7 +76,32 @@ interface InstanceTransform {
   s: number
 }
 
+interface RenderCellData {
+  key: string
+  centerX: number
+  centerZ: number
+  oakTransforms: InstanceTransform[]
+  broadleafBuckets: InstanceTransform[][]
+  broadleafAll: InstanceTransform[]
+  pineBuckets: InstanceTransform[][]
+  pineAll: InstanceTransform[]
+  firBuckets: InstanceTransform[][]
+  firAll: InstanceTransform[]
+  rockBuckets: InstanceTransform[][]
+  shrubBuckets: InstanceTransform[][]
+  plantBuckets: InstanceTransform[][]
+  underBuckets: InstanceTransform[][]
+  rootTransforms: InstanceTransform[]
+  stumpTransforms: InstanceTransform[]
+  hasTrees: boolean
+  hasFloor: boolean
+}
+
 const UP_AXIS = new THREE.Vector3(0, 1, 0)
+const DUMMY_OBJ = new THREE.Object3D()
+const Q_YAW = new THREE.Quaternion()
+const Q_TILT = new THREE.Quaternion()
+const TILT_EULER = new THREE.Euler()
 
 function PrototypeInstancedPart({
   geometry,
@@ -95,27 +122,26 @@ function PrototypeInstancedPart({
     const mesh = meshRef.current
     if (!mesh || transforms.length === 0) return
 
-    const dummy = new THREE.Object3D()
-    const qYaw = new THREE.Quaternion()
-    const qTilt = new THREE.Quaternion()
-    const tiltEuler = new THREE.Euler()
     for (let i = 0; i < transforms.length; i++) {
       const t = transforms[i]
-      dummy.position.set(t.x, t.y, t.z)
-      qYaw.setFromAxisAngle(UP_AXIS, t.ry)
+      DUMMY_OBJ.position.set(t.x, t.y, t.z)
+      Q_YAW.setFromAxisAngle(UP_AXIS, t.ry)
       if (t.rx || t.rz) {
-        tiltEuler.set(t.rx ?? 0, 0, t.rz ?? 0)
-        qTilt.setFromEuler(tiltEuler)
-        dummy.quaternion.copy(qTilt).multiply(qYaw)
+        TILT_EULER.set(t.rx ?? 0, 0, t.rz ?? 0)
+        Q_TILT.setFromEuler(TILT_EULER)
+        DUMMY_OBJ.quaternion.copy(Q_TILT).multiply(Q_YAW)
       } else {
-        dummy.quaternion.copy(qYaw)
+        DUMMY_OBJ.quaternion.copy(Q_YAW)
       }
-      dummy.scale.setScalar(t.s)
-      dummy.updateMatrix()
-      mesh.setMatrixAt(i, dummy.matrix)
+      DUMMY_OBJ.scale.setScalar(t.s)
+      DUMMY_OBJ.updateMatrix()
+      mesh.setMatrixAt(i, DUMMY_OBJ.matrix)
     }
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
+    if (mesh.boundingSphere) {
+      mesh.boundingSphere.radius += 1.5
+    }
   }, [transforms])
 
   if (transforms.length === 0) return null
@@ -126,7 +152,7 @@ function PrototypeInstancedPart({
       args={[geometry, material, transforms.length]}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
-      frustumCulled={false}
+      frustumCulled={true}
     />
   )
 }
@@ -135,7 +161,8 @@ function renderProtoList(
   protos: MeshPrototype[],
   buckets: InstanceTransform[][],
   prefix: string,
-  cast: boolean
+  cast: boolean,
+  receive = true
 ) {
   return protos.map((proto, vIdx) => {
     const transforms = buckets[vIdx]
@@ -147,44 +174,71 @@ function renderProtoList(
         material={part.material}
         transforms={transforms}
         castShadow={cast}
-        receiveShadow={true}
+        receiveShadow={receive}
       />
     ))
   })
 }
 
-const ForestChunkRenderer = memo(function ForestChunkRenderer({
-  chunk,
+const ForestRenderCell = memo(function ForestRenderCell({
+  cell,
   assets,
   shadowsEnabled,
   drawDistance,
+  heroMaxDist,
+  lodMaxDist,
+  floorFloraDist,
+  rockDist,
   playerPosRef,
-}: ChunkGroupProps) {
-  const groupRef = useRef<THREE.Group | null>(null)
-  const heroGroupRef = useRef<THREE.Group | null>(null)
-  const farLodGroupRef = useRef<THREE.Group | null>(null)
-  const wasInShadowRangeRef = useRef<boolean | null>(null)
+}: {
+  cell: RenderCellData
+  assets: ForestAssetBank
+  shadowsEnabled: boolean
+  drawDistance: number
+  heroMaxDist: number
+  lodMaxDist: number
+  floorFloraDist: number
+  rockDist: number
+  playerPosRef: React.MutableRefObject<THREE.Vector3>
+}) {
+  const cellRef = useRef<THREE.Group | null>(null)
+  const heroTreesRef = useRef<THREE.Group | null>(null)
+  const midLodTreesRef = useRef<THREE.Group | null>(null)
+  const impostorOakBroadRef = useRef<THREE.Group | null>(null)
+  const impostorPineFirRef = useRef<THREE.Group | null>(null)
+  const rocksRef = useRef<THREE.Group | null>(null)
+  const floraRef = useRef<THREE.Group | null>(null)
+  const wasInShadowRef = useRef<boolean | null>(null)
+  const wasRockShadowRef = useRef<boolean | null>(null)
 
-  // Distance streaming, Hero/Far LOD switching & shadow-frustum culling without React re-renders
   useFrame(() => {
-    const g = groupRef.current
+    const g = cellRef.current
     if (!g) return
-    const dx = chunk.centerX - playerPosRef.current.x
-    const dz = chunk.centerZ - playerPosRef.current.z
+    const dx = cell.centerX - playerPosRef.current.x
+    const dz = cell.centerZ - playerPosRef.current.z
     const dist = Math.hypot(dx, dz)
-    const isVis = dist <= drawDistance + CHUNK_SIZE_3D * 0.42
-    g.visible = isVis
 
-    if (isVis) {
-      const useHero = dist <= 78
-      if (heroGroupRef.current) heroGroupRef.current.visible = useHero
-      if (farLodGroupRef.current) farLodGroupRef.current.visible = !useHero
+    const maxVis = drawDistance + RENDER_CELL_SIZE * 0.6
+    const vis = dist <= maxVis
+    g.visible = vis
+    if (!vis) return
 
-      if (shadowsEnabled) {
-        const inShadow = dist <= 72
-        if (wasInShadowRangeRef.current !== inShadow) {
-          wasInShadowRangeRef.current = inShadow
-          g.traverse((obj) => {
+    if (cell.hasTrees) {
+      const useHero = dist <= heroMaxDist
+      const useMidOakBroad = !useHero && dist <= lodMaxDist
+      const useImpOakBroad = !useHero && !useMidOakBroad
+      const useImpPineFir = !useHero
+
+      if (heroTreesRef.current) heroTreesRef.current.visible = useHero
+      if (midLodTreesRef.current) midLodTreesRef.current.visible = useMidOakBroad
+      if (impostorOakBroadRef.current) impostorOakBroadRef.current.visible = useImpOakBroad
+      if (impostorPineFirRef.current) impostorPineFirRef.current.visible = useImpPineFir
+
+      if (shadowsEnabled && heroTreesRef.current) {
+        const inShadow = dist <= 54
+        if (wasInShadowRef.current !== inShadow) {
+          wasInShadowRef.current = inShadow
+          heroTreesRef.current.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
               obj.castShadow = inShadow
             }
@@ -192,70 +246,159 @@ const ForestChunkRenderer = memo(function ForestChunkRenderer({
         }
       }
     }
-  })
 
-  const grouped = useMemo(() => {
-    const oakTransforms: InstanceTransform[] = []
-    const broadleafBuckets: InstanceTransform[][] = BROADLEAF_NAMES.map(() => [])
-    const pineBuckets: InstanceTransform[][] = PINE_NAMES.map(() => [])
-    const firBuckets: InstanceTransform[][] = FIR_NAMES.map(() => [])
-
-    for (const t of chunk.trees) {
-      const tr: InstanceTransform = { x: t.x, y: t.y, z: t.z, ry: t.rotationY, s: t.scale }
-      if (t.species === 'oak') {
-        oakTransforms.push(tr)
-      } else if (t.species === 'broadleaf') {
-        broadleafBuckets[t.variant % broadleafBuckets.length].push(tr)
-      } else if (t.species === 'pine') {
-        pineBuckets[t.variant % pineBuckets.length].push(tr)
-      } else {
-        firBuckets[t.variant % firBuckets.length].push(tr)
+    if (cell.hasFloor) {
+      if (rocksRef.current) {
+        const rockVis = dist <= rockDist
+        rocksRef.current.visible = rockVis
+        if (shadowsEnabled && rockVis) {
+          const rockShadow = dist <= 48
+          if (wasRockShadowRef.current !== rockShadow) {
+            wasRockShadowRef.current = rockShadow
+            rocksRef.current.traverse((obj) => {
+              if ((obj as THREE.Mesh).isMesh) obj.castShadow = rockShadow
+            })
+          }
+        }
+      }
+      if (floraRef.current) {
+        floraRef.current.visible = dist <= floorFloraDist
       }
     }
-
-    return {
-      oakTransforms,
-      broadleafBuckets,
-      pineBuckets,
-      firBuckets,
-    }
-  }, [chunk])
+  })
 
   return (
-    <group ref={groupRef} name={`chunk_${chunk.key}`}>
-      {/* Ancient Broadleaf Oaks — Distance-Switched Hero LOD vs Simplified Far LOD */}
-      {grouped.oakTransforms.length > 0 && (
+    <group ref={cellRef} name={`rcell_${cell.key}`}>
+      {cell.hasTrees && (
         <>
-          <group ref={heroGroupRef}>
-            {assets.oakHero[0]?.parts.map((part, pIdx) => (
-              <PrototypeInstancedPart
-                key={`oak_hero_${pIdx}`}
-                geometry={part.geometry}
-                material={part.material}
-                transforms={grouped.oakTransforms}
-                castShadow={shadowsEnabled}
-                receiveShadow={true}
-              />
-            ))}
+          {/* Tier 1: Hero 3D Trees (close range) */}
+          <group ref={heroTreesRef}>
+            {cell.oakTransforms.length > 0 &&
+              assets.oakHero[0]?.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`hoak_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.oakTransforms}
+                  castShadow={shadowsEnabled}
+                  receiveShadow={true}
+                />
+              ))}
+            {renderProtoList(assets.broadleaf, cell.broadleafBuckets, 'hbroad', shadowsEnabled)}
+            {renderProtoList(assets.pines, cell.pineBuckets, 'hpine', shadowsEnabled)}
+            {renderProtoList(assets.firs, cell.firBuckets, 'hfir', shadowsEnabled)}
           </group>
-          <group ref={farLodGroupRef} visible={false}>
-            {assets.oakLod[0]?.parts.map((part, pIdx) => (
-              <PrototypeInstancedPart
-                key={`oak_lod_${pIdx}`}
-                geometry={part.geometry}
-                material={part.material}
-                transforms={grouped.oakTransforms}
-                castShadow={false}
-                receiveShadow={true}
-              />
-            ))}
+
+          {/* Tier 2: Simplified Far-LOD Oaks & Broadleaf (mid range) */}
+          <group ref={midLodTreesRef} visible={false}>
+            {cell.oakTransforms.length > 0 &&
+              assets.oakLod[0]?.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`moak_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.oakTransforms}
+                  castShadow={false}
+                  receiveShadow={true}
+                />
+              ))}
+            {renderProtoList(
+              assets.broadleafLod,
+              cell.broadleafBuckets,
+              'mbroad',
+              false,
+              true
+            )}
+          </group>
+
+          {/* Tier 3: Crossed-Card Forest Impostors (4 tris/tree, distant horizon) */}
+          <group ref={impostorOakBroadRef} visible={false}>
+            {cell.oakTransforms.length > 0 &&
+              assets.impostors.oak.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`ioak_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.oakTransforms}
+                  castShadow={false}
+                  receiveShadow={false}
+                />
+              ))}
+            {cell.broadleafAll.length > 0 &&
+              assets.impostors.broadleaf.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`ibroad_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.broadleafAll}
+                  castShadow={false}
+                  receiveShadow={false}
+                />
+              ))}
+          </group>
+
+          <group ref={impostorPineFirRef} visible={false}>
+            {cell.pineAll.length > 0 &&
+              assets.impostors.pine.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`ipine_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.pineAll}
+                  castShadow={false}
+                  receiveShadow={false}
+                />
+              ))}
+            {cell.firAll.length > 0 &&
+              assets.impostors.fir.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`ifir_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.firAll}
+                  castShadow={false}
+                  receiveShadow={false}
+                />
+              ))}
           </group>
         </>
       )}
 
-      {renderProtoList(assets.broadleaf, grouped.broadleafBuckets, 'broad', shadowsEnabled)}
-      {renderProtoList(assets.pines, grouped.pineBuckets, 'pine', shadowsEnabled)}
-      {renderProtoList(assets.firs, grouped.firBuckets, 'fir', shadowsEnabled)}
+      {/* Distance-Culled Floor Rocks & Flora */}
+      {cell.hasFloor && (
+        <>
+          <group ref={rocksRef}>
+            {renderProtoList(assets.rocks, cell.rockBuckets, 'frock', shadowsEnabled)}
+          </group>
+          <group ref={floraRef}>
+            {renderProtoList(assets.shrubs, cell.shrubBuckets, 'fshrub', false)}
+            {renderProtoList(assets.plants, cell.plantBuckets, 'fplant', false)}
+            {renderProtoList(assets.undergrowth, cell.underBuckets, 'funder', false)}
+            {cell.rootTransforms.length > 0 &&
+              assets.roots[0]?.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`froot_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.rootTransforms}
+                  castShadow={false}
+                  receiveShadow={true}
+                />
+              ))}
+            {cell.stumpTransforms.length > 0 &&
+              assets.stumps[0]?.parts.map((part, pIdx) => (
+                <PrototypeInstancedPart
+                  key={`fstump_${pIdx}`}
+                  geometry={part.geometry}
+                  material={part.material}
+                  transforms={cell.stumpTransforms}
+                  castShadow={false}
+                  receiveShadow={true}
+                />
+              ))}
+          </group>
+        </>
+      )}
     </group>
   )
 })
@@ -264,22 +407,68 @@ const ForestVegetation = memo(function ForestVegetation({
   preset,
   playerPosRef,
   cameraPosRef,
+  onAssetsReady,
 }: ForestVegetationProps) {
   const [assets, setAssets] = useState<ForestAssetBank | null>(null)
   const worldData = useMemo(() => generateForestWorldData(preset), [preset])
 
-  // Merge non-chunk-LOD ground foliage & boulders into single whole-world InstancedMeshes (~3.5x fewer draw calls)
-  const globalFloor = useMemo(() => {
-    const rockBuckets: InstanceTransform[][] = ROCK_NAMES.map(() => [])
-    const shrubBuckets: InstanceTransform[][] = Array.from({ length: 3 }, () => [])
-    const plantBuckets: InstanceTransform[][] = Array.from({ length: 4 }, () => [])
-    const underBuckets: InstanceTransform[][] = UNDERGROWTH_NAMES.map(() => [])
-    const rootTransforms: InstanceTransform[] = []
-    const stumpTransforms: InstanceTransform[] = []
+  // Bucket both trees and floor flora into 75m x 75m spatial cells for fine LOD & frustum culling
+  const renderCells = useMemo<RenderCellData[]>(() => {
+    const cellMap = new Map<string, RenderCellData>()
+    const getCell = (x: number, z: number): RenderCellData => {
+      const cx = Math.floor(x / RENDER_CELL_SIZE)
+      const cz = Math.floor(z / RENDER_CELL_SIZE)
+      const key = `${cx},${cz}`
+      let c = cellMap.get(key)
+      if (!c) {
+        c = {
+          key,
+          centerX: (cx + 0.5) * RENDER_CELL_SIZE,
+          centerZ: (cz + 0.5) * RENDER_CELL_SIZE,
+          oakTransforms: [],
+          broadleafBuckets: BROADLEAF_NAMES.map(() => []),
+          broadleafAll: [],
+          pineBuckets: PINE_NAMES.map(() => []),
+          pineAll: [],
+          firBuckets: FIR_NAMES.map(() => []),
+          firAll: [],
+          rockBuckets: ROCK_NAMES.map(() => []),
+          shrubBuckets: Array.from({ length: 3 }, () => []),
+          plantBuckets: Array.from({ length: 4 }, () => []),
+          underBuckets: UNDERGROWTH_NAMES.map(() => []),
+          rootTransforms: [],
+          stumpTransforms: [],
+          hasTrees: false,
+          hasFloor: false,
+        }
+        cellMap.set(key, c)
+      }
+      return c
+    }
 
     for (const chunk of worldData.chunks) {
+      for (const t of chunk.trees) {
+        const cell = getCell(t.x, t.z)
+        cell.hasTrees = true
+        const tr: InstanceTransform = { x: t.x, y: t.y, z: t.z, ry: t.rotationY, s: t.scale }
+        if (t.species === 'oak') {
+          cell.oakTransforms.push(tr)
+        } else if (t.species === 'broadleaf') {
+          cell.broadleafBuckets[t.variant % BROADLEAF_NAMES.length].push(tr)
+          cell.broadleafAll.push(tr)
+        } else if (t.species === 'pine') {
+          cell.pineBuckets[t.variant % PINE_NAMES.length].push(tr)
+          cell.pineAll.push(tr)
+        } else {
+          cell.firBuckets[t.variant % FIR_NAMES.length].push(tr)
+          cell.firAll.push(tr)
+        }
+      }
+
       for (const r of chunk.rocks) {
-        rockBuckets[r.variant % rockBuckets.length].push({
+        const cell = getCell(r.x, r.z)
+        cell.hasFloor = true
+        cell.rockBuckets[r.variant % ROCK_NAMES.length].push({
           x: r.x,
           y: r.y,
           z: r.z,
@@ -289,7 +478,10 @@ const ForestVegetation = memo(function ForestVegetation({
           s: r.scale,
         })
       }
+
       for (const u of chunk.undergrowth) {
+        const cell = getCell(u.x, u.z)
+        cell.hasFloor = true
         const tr: InstanceTransform = {
           x: u.x,
           y: u.y,
@@ -299,22 +491,15 @@ const ForestVegetation = memo(function ForestVegetation({
           rz: u.rotZ,
           s: u.scale,
         }
-        if (u.kind === 'shrub') shrubBuckets[u.variant % shrubBuckets.length].push(tr)
-        else if (u.kind === 'plant') plantBuckets[u.variant % plantBuckets.length].push(tr)
-        else if (u.kind === 'under') underBuckets[u.variant % underBuckets.length].push(tr)
-        else if (u.kind === 'root') rootTransforms.push(tr)
-        else if (u.kind === 'stump') stumpTransforms.push(tr)
+        if (u.kind === 'shrub') cell.shrubBuckets[u.variant % 3].push(tr)
+        else if (u.kind === 'plant') cell.plantBuckets[u.variant % 4].push(tr)
+        else if (u.kind === 'under') cell.underBuckets[u.variant % UNDERGROWTH_NAMES.length].push(tr)
+        else if (u.kind === 'root') cell.rootTransforms.push(tr)
+        else if (u.kind === 'stump') cell.stumpTransforms.push(tr)
       }
     }
 
-    return {
-      rockBuckets,
-      shrubBuckets,
-      plantBuckets,
-      underBuckets,
-      rootTransforms,
-      stumpTransforms,
-    }
+    return Array.from(cellMap.values())
   }, [worldData])
 
   useEffect(() => {
@@ -324,6 +509,7 @@ const ForestVegetation = memo(function ForestVegetation({
         oakHeroGrp,
         oakLodGrp,
         broadleafGrp,
+        broadleafLodGrp,
         pineGrp,
         firGrp,
         shrub2Grp,
@@ -338,6 +524,7 @@ const ForestVegetation = memo(function ForestVegetation({
         loadGLTFWithDecoders('/assets/models/forest/broadleaf_oak_hero.glb'),
         loadGLTFWithDecoders('/assets/models/forest/broadleaf_oak_lod.glb'),
         loadGLTFWithDecoders('/assets/models/forest/broadleaf_canopy.glb'),
+        loadGLTFWithDecoders('/assets/models/forest/broadleaf_canopy_lod.glb'),
         loadGLTFWithDecoders('/assets/models/forest/trees_pine.glb'),
         loadGLTFWithDecoders('/assets/models/forest/trees_fir.glb'),
         loadGLTFWithDecoders('/assets/models/forest/shrub_dense_02.glb'),
@@ -352,34 +539,97 @@ const ForestVegetation = memo(function ForestVegetation({
       if (cancelled) return
 
       setAssets({
-        oakHero: extractPrototypesFromGLB(oakHeroGrp, OAK_NAMES, { startY: 0.6, maxY: 3.5, amp: 0.08 }),
-        oakLod: extractPrototypesFromGLB(oakLodGrp, OAK_NAMES, { startY: 0.6, maxY: 3.5, amp: 0.08 }),
-        broadleaf: extractPrototypesFromGLB(broadleafGrp, BROADLEAF_NAMES, { startY: 0.4, maxY: 1.9, amp: 0.07 }, false),
-        pines: extractPrototypesFromGLB(pineGrp, PINE_NAMES, { startY: 2.5, maxY: 18.0, amp: 0.22 }),
-        firs: extractPrototypesFromGLB(firGrp, FIR_NAMES, { startY: 2.0, maxY: 17.0, amp: 0.2 }),
+        oakHero: extractPrototypesFromGLB(oakHeroGrp, OAK_NAMES, {
+          startY: 0.6,
+          maxY: 3.5,
+          amp: 0.08,
+          enableSightlineFade: true,
+        }),
+        oakLod: extractPrototypesFromGLB(oakLodGrp, OAK_NAMES, {
+          startY: 0.6,
+          maxY: 3.5,
+          amp: 0.08,
+          enableSightlineFade: false,
+        }),
+        broadleaf: extractPrototypesFromGLB(
+          broadleafGrp,
+          BROADLEAF_NAMES,
+          { startY: 0.4, maxY: 1.9, amp: 0.07, enableSightlineFade: true },
+          false
+        ),
+        broadleafLod: extractPrototypesFromGLB(
+          broadleafLodGrp,
+          BROADLEAF_NAMES,
+          { startY: 0.4, maxY: 1.9, amp: 0.07, enableSightlineFade: false },
+          false
+        ),
+        pines: extractPrototypesFromGLB(pineGrp, PINE_NAMES, {
+          startY: 2.5,
+          maxY: 18.0,
+          amp: 0.22,
+          enableSightlineFade: true,
+        }),
+        firs: extractPrototypesFromGLB(firGrp, FIR_NAMES, {
+          startY: 2.0,
+          maxY: 17.0,
+          amp: 0.2,
+          enableSightlineFade: true,
+        }),
+        impostors: {
+          oak: createTreeImpostorPrototype('oak', 4.51, 1.71),
+          broadleaf: createTreeImpostorPrototype('broadleaf', 1.41, 0.63),
+          pine: createTreeImpostorPrototype('pine', 17.28, 8.0),
+          fir: createTreeImpostorPrototype('fir', 15.12, 7.0),
+        },
         shrubs: [
-          ...extractPrototypesFromGLB(shrub2Grp, SHRUB2_NAMES, { startY: 0.2, maxY: 1.7, amp: 0.09 }, true),
-          ...extractPrototypesFromGLB(shrub3Grp, SHRUB3_NAMES, { startY: 0.03, maxY: 0.22, amp: 0.025 }, true),
+          ...extractPrototypesFromGLB(
+            shrub2Grp,
+            SHRUB2_NAMES,
+            { startY: 0.2, maxY: 1.7, amp: 0.09, enableSightlineFade: false },
+            true
+          ),
+          ...extractPrototypesFromGLB(
+            shrub3Grp,
+            SHRUB3_NAMES,
+            { startY: 0.03, maxY: 0.22, amp: 0.025, enableSightlineFade: false },
+            true
+          ),
         ],
         plants: [
-          ...extractPrototypesFromGLB(calatheaGrp, CALATHEA_NAMES, { startY: 0.08, maxY: 0.42, amp: 0.04 }, true),
-          ...extractPrototypesFromGLB(nettleGrp, NETTLE_NAMES, { startY: 0.05, maxY: 0.24, amp: 0.03 }, true),
+          ...extractPrototypesFromGLB(
+            calatheaGrp,
+            CALATHEA_NAMES,
+            { startY: 0.08, maxY: 0.42, amp: 0.04, enableSightlineFade: false },
+            true
+          ),
+          ...extractPrototypesFromGLB(
+            nettleGrp,
+            NETTLE_NAMES,
+            { startY: 0.05, maxY: 0.24, amp: 0.03, enableSightlineFade: false },
+            true
+          ),
         ],
-        undergrowth: extractPrototypesFromGLB(underGrp, UNDERGROWTH_NAMES, { startY: 0.12, maxY: 1.0, amp: 0.06 }),
+        undergrowth: extractPrototypesFromGLB(underGrp, UNDERGROWTH_NAMES, {
+          startY: 0.12,
+          maxY: 1.0,
+          amp: 0.06,
+          enableSightlineFade: false,
+        }),
         roots: extractPrototypesFromGLB(rootGrp, ['root_cluster_01']),
         stumps: extractPrototypesFromGLB(stumpGrp, ['tree_stump_01']),
         rocks: extractPrototypesFromGLB(rockGrp, ROCK_NAMES),
       })
+      onAssetsReady?.()
     }
     loadAll().catch((err) => console.error('[ForestVegetation] Asset load error:', err))
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [onAssetsReady])
 
-  const lastChunkRef = useRef<string>('-1,-1')
+  const lastChunkRef = useRef<string>('')
   const [activeColliderKeys, setActiveColliderKeys] = useState<Set<string>>(() =>
-    getActiveChunkKeySet(0, 0, 145)
+    getActiveChunkKeySet(0, 0, 80)
   )
 
   useFrame(({ clock }) => {
@@ -393,19 +643,29 @@ const ForestVegetation = memo(function ForestVegetation({
       const [cxStr, czStr] = curKey.split(',')
       const centerX = (Number(cxStr) + 0.5) * CHUNK_SIZE_3D
       const centerZ = (Number(czStr) + 0.5) * CHUNK_SIZE_3D
-      const enterKeys = getActiveChunkKeySet(centerX, centerZ, 145)
-      const keepKeys = getActiveChunkKeySet(centerX, centerZ, 170)
+      const enterKeys = getActiveChunkKeySet(centerX, centerZ, 80)
+      const keepKeys = getActiveChunkKeySet(centerX, centerZ, 110)
       setActiveColliderKeys((prev) => {
         const next = new Set<string>(enterKeys)
         for (const prevK of prev) {
           if (keepKeys.has(prevK)) next.add(prevK)
+        }
+        if (next.size === prev.size) {
+          let same = true
+          for (const k of next) {
+            if (!prev.has(k)) {
+              same = false
+              break
+            }
+          }
+          if (same) return prev
         }
         return next
       })
     }
   })
 
-  // Hysteresis collider streaming: enter at <= 145m, unload only when > 170m
+  // Hysteresis collider streaming: enter at <= 80m, unload only when > 110m
   const streamedObstacles = useMemo(() => {
     const trees: typeof worldData.allSolidTrees = []
     const rocks: typeof worldData.allSolidRocks = []
@@ -416,6 +676,11 @@ const ForestVegetation = memo(function ForestVegetation({
     }
     return { trees, rocks }
   }, [worldData, activeColliderKeys])
+
+  const heroMaxDist = preset.id === 'low' ? 44 : preset.id === 'medium' ? 58 : 74
+  const lodMaxDist = heroMaxDist + 28
+  const floorFloraDist = preset.id === 'low' ? 50 : preset.id === 'medium' ? 66 : 84
+  const rockDist = Math.min(preset.drawDistance, 95)
 
   return (
     <group name="forest-vegetation-root">
@@ -437,47 +702,22 @@ const ForestVegetation = memo(function ForestVegetation({
         ))}
       </RigidBody>
 
-      {/* GPU-Instanced Whole-Map Floor Flora & Rocks + 4-Chunk LOD Trees */}
-      {assets && (
-        <>
-          {renderProtoList(assets.rocks, globalFloor.rockBuckets, 'grock', preset.shadowsEnabled)}
-          {renderProtoList(assets.shrubs, globalFloor.shrubBuckets, 'gshrub', false)}
-          {renderProtoList(assets.plants, globalFloor.plantBuckets, 'gplant', false)}
-          {renderProtoList(assets.undergrowth, globalFloor.underBuckets, 'gunder', false)}
-          {globalFloor.rootTransforms.length > 0 &&
-            assets.roots[0]?.parts.map((part, pIdx) => (
-              <PrototypeInstancedPart
-                key={`groot_${pIdx}`}
-                geometry={part.geometry}
-                material={part.material}
-                transforms={globalFloor.rootTransforms}
-                castShadow={false}
-                receiveShadow={true}
-              />
-            ))}
-          {globalFloor.stumpTransforms.length > 0 &&
-            assets.stumps[0]?.parts.map((part, pIdx) => (
-              <PrototypeInstancedPart
-                key={`gstump_${pIdx}`}
-                geometry={part.geometry}
-                material={part.material}
-                transforms={globalFloor.stumpTransforms}
-                castShadow={preset.shadowsEnabled}
-                receiveShadow={true}
-              />
-            ))}
-          {worldData.chunks.map((chunk) => (
-            <ForestChunkRenderer
-              key={chunk.key}
-              chunk={chunk}
-              assets={assets}
-              shadowsEnabled={preset.shadowsEnabled}
-              drawDistance={preset.drawDistance}
-              playerPosRef={playerPosRef}
-            />
-          ))}
-        </>
-      )}
+      {/* 75m Spatial Cell Batching with 3-Tier LOD, Impostors & Native Frustum Culling */}
+      {assets &&
+        renderCells.map((cell) => (
+          <ForestRenderCell
+            key={cell.key}
+            cell={cell}
+            assets={assets}
+            shadowsEnabled={preset.shadowsEnabled}
+            drawDistance={preset.drawDistance}
+            heroMaxDist={heroMaxDist}
+            lodMaxDist={lodMaxDist}
+            floorFloraDist={floorFloraDist}
+            rockDist={rockDist}
+            playerPosRef={playerPosRef}
+          />
+        ))}
     </group>
   )
 })

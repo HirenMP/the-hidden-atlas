@@ -108,7 +108,7 @@ export function loadPBRTextureBundle(
     tex.wrapS = THREE.RepeatWrapping
     tex.wrapT = THREE.RepeatWrapping
     tex.repeat.set(repeat, repeat)
-    tex.anisotropy = 4
+    tex.anisotropy = 2
     tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace
     return tex
   }
@@ -130,7 +130,8 @@ export function enhanceFoliageMaterial(
   mat: THREE.Material,
   windHeightStart: number,
   windHeightMax: number,
-  windAmp: number
+  windAmp: number,
+  enableSightlineFade = true
 ): THREE.Material {
   const std = mat.clone() as THREE.MeshStandardMaterial
   const matName = (std.name || '').toLowerCase()
@@ -152,6 +153,8 @@ export function enhanceFoliageMaterial(
     std.emissive.set('#0a1b10')
     std.emissiveIntensity = 0.16
   }
+
+  const useSightlineFade = isLeavesOrFern && enableSightlineFade
 
   std.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED_WIND_UNIFORMS.uTime
@@ -204,7 +207,7 @@ export function enhanceFoliageMaterial(
       )
     }
 
-    if (isLeavesOrFern) {
+    if (useSightlineFade) {
       shader.fragmentShader =
         `
         uniform vec3 uPlayerPos;
@@ -216,17 +219,21 @@ export function enhanceFoliageMaterial(
         '#include <alphatest_fragment>',
         `
         #include <alphatest_fragment>
-        // Smoothly stipple-fade high branches directly blocking camera-to-explorer sightline
-        vec3 camToPlayer = uPlayerPos + vec3(0.0, 1.3, 0.0) - uCameraPos;
-        float rayLen = max(0.01, length(camToPlayer));
-        vec3 rayDir = camToPlayer / rayLen;
-        vec3 toFrag = vFoliageWorldPos - uCameraPos;
-        float proj = dot(toFrag, rayDir);
-        if (proj > 0.4 && proj < rayLen - 0.7 && rayLen > 2.4 && vFoliageWorldPos.y > uPlayerPos.y + 1.1) {
-          float perpDist = length(toFrag - rayDir * proj);
-          if (perpDist < 1.15) {
-            float hash = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-            if (hash > smoothstep(0.25, 1.15, perpDist)) discard;
+        // Smoothly stipple-fade high branches directly blocking camera-to-explorer sightline (early-out below eye level)
+        if (vFoliageWorldPos.y > uPlayerPos.y + 1.1) {
+          vec3 camToPlayer = uPlayerPos + vec3(0.0, 1.3, 0.0) - uCameraPos;
+          float rayLen = length(camToPlayer);
+          if (rayLen > 2.4) {
+            vec3 rayDir = camToPlayer / rayLen;
+            vec3 toFrag = vFoliageWorldPos - uCameraPos;
+            float proj = dot(toFrag, rayDir);
+            if (proj > 0.4 && proj < rayLen - 0.7) {
+              float perpDist = length(toFrag - rayDir * proj);
+              if (perpDist < 1.15) {
+                float hash = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+                if (hash > smoothstep(0.25, 1.15, perpDist)) discard;
+              }
+            }
           }
         }
         `
@@ -234,7 +241,7 @@ export function enhanceFoliageMaterial(
     }
   }
   std.customProgramCacheKey = () =>
-    `tideline_wind_fade_v3_${windHeightStart}_${windHeightMax}_${windAmp}_${isLeavesOrFern}_${isBarkOrWood}`
+    `tideline_wind_fade_v4_${windHeightStart}_${windHeightMax}_${windAmp}_${useSightlineFade}_${isBarkOrWood}`
 
   return std
 }
@@ -323,7 +330,7 @@ function bakeWorldTransformToFloatGeometry(
 export function extractPrototypesFromGLB(
   group: THREE.Group,
   names: string[],
-  windConfig?: { startY: number; maxY: number; amp: number },
+  windConfig?: { startY: number; maxY: number; amp: number; enableSightlineFade?: boolean },
   recenterBelow = false
 ): MeshPrototype[] {
   group.updateMatrixWorld(true)
@@ -350,14 +357,26 @@ export function extractPrototypesFromGLB(
             const m = mats[grp.materialIndex ?? gIdx] || mats[0]
             const subGeo = extractGroupSubGeometry(geo, grp.start, grp.count)
             const finalMat = windConfig
-              ? enhanceFoliageMaterial(m, windConfig.startY, windConfig.maxY, windConfig.amp)
+              ? enhanceFoliageMaterial(
+                  m,
+                  windConfig.startY,
+                  windConfig.maxY,
+                  windConfig.amp,
+                  windConfig.enableSightlineFade ?? true
+                )
               : m
             parts.push({ geometry: subGeo, material: finalMat })
           }
           geo.dispose()
         } else {
           const finalMat = windConfig
-            ? enhanceFoliageMaterial(mats[0], windConfig.startY, windConfig.maxY, windConfig.amp)
+            ? enhanceFoliageMaterial(
+                mats[0],
+                windConfig.startY,
+                windConfig.maxY,
+                windConfig.amp,
+                windConfig.enableSightlineFade ?? true
+              )
             : mats[0]
           parts.push({ geometry: geo, material: finalMat })
         }
@@ -425,4 +444,73 @@ export function createSoftCircleTexture(
   tex.needsUpdate = true
   softCircleTextureCache.set(key, tex)
   return tex
+}
+
+const impostorTexCache = new Map<string, THREE.Texture>()
+
+/**
+ * Builds a lightweight 4-triangle crossed-quad tree impostor prototype anchored at base Y
+ * using pre-baked orthographic species sprites from /assets/impostors/.
+ */
+export function createTreeImpostorPrototype(
+  species: 'oak' | 'broadleaf' | 'pine' | 'fir',
+  span: number,
+  centerY: number
+): MeshPrototype {
+  const url = `/assets/impostors/impostor_${species}.png`
+  let tex = impostorTexCache.get(url)
+  if (!tex) {
+    tex = new THREE.TextureLoader().load(url)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = 1
+    impostorTexCache.set(url, tex)
+  }
+
+  const half = span * 0.5
+  const y0 = centerY - half
+  const y1 = centerY + half
+
+  // Two orthogonal crossed vertical quads (4 triangles total)
+  const positions = new Float32Array([
+    // Plane XY
+    -half, y0, 0,
+     half, y0, 0,
+     half, y1, 0,
+    -half, y1, 0,
+    // Plane ZY
+    0, y0, -half,
+    0, y0,  half,
+    0, y1,  half,
+    0, y1, -half,
+  ])
+  const normals = new Float32Array([
+    0, 0.35, 1, 0, 0.35, 1, 0, 0.35, 1, 0, 0.35, 1,
+    1, 0.35, 0, 1, 0.35, 0, 1, 0.35, 0, 1, 0.35, 0,
+  ])
+  const uvs = new Float32Array([
+    0, 0, 1, 0, 1, 1, 0, 1,
+    0, 0, 1, 0, 1, 1, 0, 1,
+  ])
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]
+
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+
+  const mat = new THREE.MeshLambertMaterial({
+    map: tex,
+    alphaTest: 0.25,
+    side: THREE.DoubleSide,
+    transparent: false,
+    color: '#d8e4d4',
+  })
+
+  return {
+    name: `impostor_${species}`,
+    parts: [{ geometry: geo, material: mat }],
+  }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import {
   CAMP_SITE,
   FOREST_PATHS,
@@ -45,7 +45,7 @@ interface MiniMapProps {
 
 const CANVAS_SIZE = 152
 
-export default function MiniMap({
+const MiniMap = memo(function MiniMap({
   playerPos2D,
   playerPos3D,
   facingYaw,
@@ -277,4 +277,6 @@ export default function MiniMap({
       )}
     </aside>
   )
-}
+})
+
+export default MiniMap

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -88,6 +88,8 @@ import MissionDossierDrawer from '../../components/world/MissionDossierDrawer'
 import QuestJournal from '../../components/quest/QuestJournal'
 import type { WorldExpansionSaveData } from '../save/saveManager'
 import '../../components/world/ForestWorld.css'
+
+const IDLE_MAP_POS_3D = { x: 0, z: 0 }
 
 interface WorldViewpointDef {
   id: string
@@ -321,6 +323,9 @@ export interface ForestWorld3DProps {
 
 interface SceneTelemetryBridgeProps {
   isActive: boolean
+  assetsReadySeq: number
+  adaptiveQuality: boolean
+  baseDprMax: number
   runtimeRef: React.RefObject<PlayerRuntimeState>
   playerPosVecRef: React.MutableRefObject<THREE.Vector3>
   cameraPosVecRef: React.MutableRefObject<THREE.Vector3>
@@ -329,8 +334,11 @@ interface SceneTelemetryBridgeProps {
   onMetricsUpdate: (metrics: PerformanceMetrics) => void
 }
 
-function SceneTelemetryBridge({
+const SceneTelemetryBridge = memo(function SceneTelemetryBridge({
   isActive,
+  assetsReadySeq,
+  adaptiveQuality,
+  baseDprMax,
   runtimeRef,
   playerPosVecRef,
   cameraPosVecRef,
@@ -339,20 +347,27 @@ function SceneTelemetryBridge({
   onMetricsUpdate,
 }: SceneTelemetryBridgeProps) {
   const { camera, gl, scene } = useThree()
-  const precompiledRef = useRef(false)
+  const compiledSeqRef = useRef(0)
+  const adaptiveDprRef = useRef(baseDprMax)
+  const adaptiveTickRef = useRef(0)
 
   useEffect(() => {
-    if (!isActive || precompiledRef.current) return
-    const timer = setTimeout(() => {
+    if (!isActive || assetsReadySeq < 2 || compiledSeqRef.current >= assetsReadySeq) return
+    const raf = requestAnimationFrame(() => {
       try {
         gl.compile(scene, camera)
-        precompiledRef.current = true
+        compiledSeqRef.current = assetsReadySeq
       } catch {
         // Non-fatal if scene is mid-suspend
       }
-    }, 650)
-    return () => clearTimeout(timer)
-  }, [isActive, gl, scene, camera])
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [isActive, assetsReadySeq, gl, scene, camera])
+
+  useEffect(() => {
+    adaptiveDprRef.current = baseDprMax
+    gl.setPixelRatio(baseDprMax)
+  }, [baseDprMax, gl])
 
   useFrame((_, delta) => {
     if (!isActive) return
@@ -363,6 +378,25 @@ function SceneTelemetryBridge({
     if (delta <= 0.25) {
       perfMonitor.recordFrame(delta * 1000)
     }
+
+    if (adaptiveQuality) {
+      adaptiveTickRef.current = (adaptiveTickRef.current + 1) % 60
+      if (adaptiveTickRef.current === 0) {
+        const m = perfMonitor.getMetrics()
+        const cur = adaptiveDprRef.current
+        let next = cur
+        if (m.p95FrameTimeMs > 42 && cur > 0.75) {
+          next = Math.max(0.75, Number((cur - 0.1).toFixed(2)))
+        } else if (m.p95FrameTimeMs < 24 && cur < baseDprMax) {
+          next = Math.min(baseDprMax, Number((cur + 0.08).toFixed(2)))
+        }
+        if (next !== cur) {
+          adaptiveDprRef.current = next
+          gl.setPixelRatio(next)
+        }
+      }
+    }
+
     if (emitMetrics && perfMonitor.shouldEmitUpdate(performance.now(), 500)) {
       onMetricsUpdate(
         perfMonitor.getMetrics(gl.info.render.calls, gl.info.render.triangles)
@@ -371,9 +405,9 @@ function SceneTelemetryBridge({
   })
 
   return null
-}
+})
 
-export default function ForestWorld3D({
+const ForestWorld3D = memo(function ForestWorld3D({
   playerState,
   quests,
   activeQuestId,
@@ -443,6 +477,10 @@ export default function ForestWorld3D({
   const preset = GRAPHICS_PRESETS[graphicsPrefs.quality]
 
   const [rendererReady, setRendererReady] = useState(false)
+  const [assetsReadySeq, setAssetsReadySeq] = useState(0)
+  const handleSubAssetsReady = useCallback(() => {
+    setAssetsReadySeq((n) => n + 1)
+  }, [])
   const [isRaining, setIsRaining] = useState(false)
   const [isAudioMuted, setIsAudioMuted] = useState(() => getAudioMuted())
   const [showTouchControls, setShowTouchControls] = useState(false)
@@ -536,6 +574,28 @@ export default function ForestWorld3D({
     x: playerState.x ?? CAMP_SITE.x,
     y: playerState.y ?? CAMP_SITE.y,
     stamina: playerState.stamina ?? 100,
+  })
+  const initialSpawnPos2D = useMemo(
+    () => ({
+      x: playerState.x ?? CAMP_SITE.x,
+      y: playerState.y ?? CAMP_SITE.y,
+    }),
+    // Fixed on initial mount so runtime state syncs do not recreate PlayerController props
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+  const lastHudSyncRef = useRef({
+    stamina: Math.round(playerState.stamina ?? 100),
+    x2d: Math.round(playerState.x ?? CAMP_SITE.x),
+    y2d: Math.round(playerState.y ?? CAMP_SITE.y),
+    x3d: 0,
+    z3d: 0,
+    yaw: -1.15,
+    mapTickMs: 0,
+    nearestName: '',
+    nearestDist: -1,
+    nearestDeg: 999,
+    questDist: -1 as number | null,
   })
   const discoveredIdsRef = useRef<Set<string>>(
     new Set(
@@ -679,10 +739,31 @@ export default function ForestWorld3D({
       const pos2D = to2DCoords(tick.x3d, tick.z3d)
       latestPos2DRef.current = { x: pos2D.x, y: pos2D.y, stamina: tick.stamina }
 
-      setStamina(Math.round(tick.stamina))
-      setCoordinates(`Grid [${Math.round(pos2D.x)}, ${Math.round(pos2D.y)}] · 3D Valley`)
-      setMiniMapState({ pos2D, facingYaw: tick.facingYaw })
-      setPlayerPos3D({ x: tick.x3d, z: tick.z3d })
+      const hud = lastHudSyncRef.current
+      const roundSta = Math.round(tick.stamina)
+      if (roundSta !== hud.stamina) {
+        hud.stamina = roundSta
+        setStamina(roundSta)
+      }
+      const rx2d = Math.round(pos2D.x)
+      const ry2d = Math.round(pos2D.y)
+      if (rx2d !== hud.x2d || ry2d !== hud.y2d) {
+        hud.x2d = rx2d
+        hud.y2d = ry2d
+        setCoordinates(`Grid [${rx2d}, ${ry2d}] · 3D Valley`)
+      }
+
+      const nowMs = performance.now()
+      const movedDist = Math.hypot(tick.x3d - hud.x3d, tick.z3d - hud.z3d)
+      const turnedRad = Math.abs(tick.facingYaw - hud.yaw)
+      if ((movedDist >= 0.45 || turnedRad >= 0.05) && nowMs - hud.mapTickMs >= 200) {
+        hud.x3d = tick.x3d
+        hud.z3d = tick.z3d
+        hud.yaw = tick.facingYaw
+        hud.mapTickMs = nowMs
+        setMiniMapState({ pos2D, facingYaw: tick.facingYaw })
+        setPlayerPos3D({ x: tick.x3d, z: tick.z3d })
+      }
 
       // 6-Region open-world banner & discovery tracking
       const region = getRegionAt3D(tick.x3d, tick.z3d)
@@ -774,22 +855,33 @@ export default function ForestWorld3D({
         const distMeters = Math.round(Math.hypot(dx3, dz3))
         const fwdComp = dx3 * cfx + dz3 * cfz
         const rgtComp = dx3 * crx + dz3 * crz
-        const directionDeg = Math.round((Math.atan2(rgtComp, fwdComp) * 180) / Math.PI)
-        setNearestSiteInfo({
-          name: closestSite.name,
-          distMeters,
-          directionDeg,
-        })
-      } else {
+        const directionDeg = Math.round((Math.atan2(rgtComp, fwdComp) * 180) / Math.PI / 4) * 4
+        if (
+          closestSite.name !== hud.nearestName ||
+          distMeters !== hud.nearestDist ||
+          directionDeg !== hud.nearestDeg
+        ) {
+          hud.nearestName = closestSite.name
+          hud.nearestDist = distMeters
+          hud.nearestDeg = directionDeg
+          setNearestSiteInfo({
+            name: closestSite.name,
+            distMeters,
+            directionDeg,
+          })
+        }
+      } else if (hud.nearestName !== '') {
+        hud.nearestName = ''
+        hud.nearestDist = -1
         setNearestSiteInfo(null)
       }
 
       // Active quest distance tracker
       const aq = activeQuestRef.current
-      if (aq) {
-        setQuestDistance(getDistanceToQuest(pos2D.x, pos2D.y, aq, sitesRef.current))
-      } else {
-        setQuestDistance(null)
+      const nextQDist = aq ? getDistanceToQuest(pos2D.x, pos2D.y, aq, sitesRef.current) : null
+      if (nextQDist !== hud.questDist) {
+        hud.questDist = nextQDist
+        setQuestDistance(nextQDist)
       }
 
       // Drowned Valley & World Viewpoint proximity check
@@ -821,6 +913,45 @@ export default function ForestWorld3D({
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
   }, [])
 
+  const handleOpenMapModal = useCallback(() => {
+    syncPositionToAppState()
+    setIsWorldMapOpen(true)
+  }, [syncPositionToAppState])
+
+  const handleCloseMapModal = useCallback(() => setIsWorldMapOpen(false), [])
+  const handleAddCustomWaypoint = useCallback(
+    (wp: { id: string; label: string; x3d: number; z3d: number }) => {
+      onAddWaypoint?.(wp)
+    },
+    [onAddWaypoint]
+  )
+  const handleRemoveCustomWaypoint = useCallback(
+    (id: string) => {
+      onRemoveWaypoint?.(id)
+    },
+    [onRemoveWaypoint]
+  )
+  const handleToggleAudioMuted = useCallback(() => {
+    setIsAudioMuted(toggleAudioMute())
+  }, [])
+  const handleToggleRainWeather = useCallback(() => {
+    setIsRaining((prev) => {
+      const next = !prev
+      if (next) playMonsoonThunder()
+      return next
+    })
+  }, [])
+  const handleExitWorld = useCallback(() => {
+    syncPositionToAppState()
+    onExitToMenu()
+  }, [syncPositionToAppState, onExitToMenu])
+  const handleOpenJournalModal = useCallback(() => setIsJournalOpen(true), [])
+  const handleOpenSettingsModal = useCallback(() => setIsSettingsOpen(true), [])
+  const handleToggleTouchPad = useCallback(() => setShowTouchControls((p) => !p), [])
+  const handleJoystickMove = useCallback((x: number, y: number) => {
+    joystickVectorRef.current = { x, y }
+  }, [])
+
   const modalLocked =
     !isActive || isSettingsOpen || isJournalOpen || isWorldMapOpen || Boolean(activeDossierSite)
 
@@ -847,6 +978,9 @@ export default function ForestWorld3D({
           <Suspense fallback={null}>
             <SceneTelemetryBridge
               isActive={isActive}
+              assetsReadySeq={assetsReadySeq}
+              adaptiveQuality={Boolean(graphicsPrefs.adaptiveQuality)}
+              baseDprMax={preset.dpr[1]}
               runtimeRef={runtimeRef}
               playerPosVecRef={playerPosVecRef}
               cameraPosVecRef={cameraPosVecRef}
@@ -868,21 +1002,23 @@ export default function ForestWorld3D({
                 preset={preset}
                 playerPosRef={playerPosVecRef}
                 cameraPosRef={cameraPosVecRef}
+                onAssetsReady={handleSubAssetsReady}
               />
               <ForestWater
                 preset={preset}
                 restoredSiteIds={restoredSiteIds}
+                playerPosRef={playerPosVecRef}
               />
               <AncientRuins
                 restoredSiteIds={restoredSiteIds}
                 isAudioMuted={isAudioMuted}
+                playerPosRef={playerPosVecRef}
+                drawDistance={preset.drawDistance}
+                onAssetsReady={handleSubAssetsReady}
               />
 
               <PlayerController
-                initialPos2D={{
-                  x: playerState.x ?? CAMP_SITE.x,
-                  y: playerState.y ?? CAMP_SITE.y,
-                }}
+                initialPos2D={initialSpawnPos2D}
                 cameraControlRef={cameraControlRef}
                 runtimeRef={runtimeRef}
                 virtualKeysRef={virtualKeysRef}
@@ -926,7 +1062,11 @@ export default function ForestWorld3D({
 
       {/* LIVE PERFORMANCE TELEMETRY PILL [F3] */}
       {!isCinematicActive && graphicsPrefs.showPerformanceMetrics && metrics && (
-        <div className="perf-telemetry-pill" aria-label="Performance Metrics">
+        <div
+          className="perf-telemetry-pill"
+          aria-label="Performance Metrics"
+          data-triangles={metrics.triangles}
+        >
           <span>{metrics.fps} FPS</span>
           <span>{metrics.frameTimeMs}ms</span>
           <span>{preset.label}</span>
@@ -965,33 +1105,19 @@ export default function ForestWorld3D({
         questDistance={questDistance}
         isAudioMuted={isAudioMuted}
         minimal3D={true}
-        onToggleAudio={() => setIsAudioMuted(toggleAudioMute())}
-        onToggleWeather={() => {
-          setIsRaining((prev) => {
-            const next = !prev
-            if (next) playMonsoonThunder()
-            return next
-          })
-        }}
+        onToggleAudio={handleToggleAudioMuted}
+        onToggleWeather={handleToggleRainWeather}
         onInspectSite={handleInspect}
-        onExitToMenu={() => {
-          syncPositionToAppState()
-          onExitToMenu()
-        }}
-        onOpenMap={() => {
-          syncPositionToAppState()
-          setIsWorldMapOpen(true)
-        }}
-        onOpenJournal={() => setIsJournalOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onExitToMenu={handleExitWorld}
+        onOpenMap={handleOpenMapModal}
+        onOpenJournal={handleOpenJournalModal}
+        onOpenSettings={handleOpenSettingsModal}
         qualityLabel={preset.label}
         showTouchControls={showTouchControls}
-        onToggleTouchControls={() => setShowTouchControls((prev) => !prev)}
+        onToggleTouchControls={handleToggleTouchPad}
         onVirtualKeyDown={handleVirtualKeyDown}
         onVirtualKeyUp={handleVirtualKeyUp}
-        onJoystickMove={(x, y) => {
-          joystickVectorRef.current = { x, y }
-        }}
+        onJoystickMove={handleJoystickMove}
       />
       )}
 
@@ -1006,27 +1132,24 @@ export default function ForestWorld3D({
         exploredCells={worldExpansion?.exploredChunks}
         customWaypoints={worldExpansion?.customWaypoints}
         regionLabel={currentRegion?.name}
-        onOpenFullMap={() => {
-          syncPositionToAppState()
-          setIsWorldMapOpen(true)
-        }}
+        onOpenFullMap={handleOpenMapModal}
       />
       )}
 
       {/* INTERACTIVE ARCHAEOLOGICAL FIELD CHART & FOG-OF-WAR WORLD MAP [M] */}
       <InteractiveWorldMap
         isOpen={isWorldMapOpen}
-        playerPos3D={playerPos3D}
-        facingYaw={miniMapState.facingYaw}
+        playerPos3D={isWorldMapOpen ? playerPos3D : IDLE_MAP_POS_3D}
+        facingYaw={isWorldMapOpen ? miniMapState.facingYaw : 0}
         sites={sites}
         activeQuestSiteId={activeQuest?.siteId ?? null}
         exploredCells={worldExpansion?.exploredChunks ?? []}
         discoveredRegions={worldExpansion?.discoveredRegions ?? ['verdant_woods']}
         discoveredViewpoints={worldExpansion?.discoveredViewpoints ?? []}
         customWaypoints={worldExpansion?.customWaypoints ?? []}
-        onAddWaypoint={(wp) => onAddWaypoint?.(wp)}
-        onRemoveWaypoint={(id) => onRemoveWaypoint?.(id)}
-        onClose={() => setIsWorldMapOpen(false)}
+        onAddWaypoint={handleAddCustomWaypoint}
+        onRemoveWaypoint={handleRemoveCustomWaypoint}
+        onClose={handleCloseMapModal}
       />
 
       {/* GRAPHICS QUALITY & BRIGHTNESS SETTINGS MODAL [G] */}
@@ -1119,4 +1242,6 @@ export default function ForestWorld3D({
       )}
     </div>
   )
-}
+})
+
+export default ForestWorld3D

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
@@ -24,7 +24,7 @@ const MIN_DISTANCE = 3.8
 const MAX_DISTANCE = 20.0
 const LOOK_HEIGHT_OFFSET = 1.54
 
-export function ThirdPersonCamera({
+export const ThirdPersonCamera = memo(function ThirdPersonCamera({
   runtimeRef,
   cameraControlRef,
   controlsLocked = false,
@@ -247,4 +247,4 @@ export function ThirdPersonCamera({
   })
 
   return null
-}
+})

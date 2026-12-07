@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment } from '@react-three/drei'
@@ -26,19 +26,33 @@ interface WildlifeActor {
   scale: number
 }
 
+const CANOPY_BOUNCE_TINT = new THREE.Color('#d8f0dc')
+
 function seededAtmosphereUnit(seed: number): number {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
   return x - Math.floor(x)
 }
 
-function ForestWildlifeLayer() {
-  const [wildlife, setWildlife] = useState<{
+function setActorVisible(obj: THREE.Object3D, visible: boolean) {
+  obj.visible = visible
+}
+
+function ForestWildlifeLayer({
+  playerPosRef,
+  castWildlifeShadows,
+}: {
+  playerPosRef: React.MutableRefObject<THREE.Vector3>
+  castWildlifeShadows: boolean
+}) {
+  const groupRef = useRef<THREE.Group | null>(null)
+  const wildlifeRef = useRef<{
     birds: WildlifeActor[]
     groundAnimals: WildlifeActor[]
   } | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    const grp = groupRef.current
     async function initWildlife() {
       const [storkGltf, deerGltf, foxGltf] = await Promise.all([
         loadGLTFWithAnimations('/assets/models/wildlife/stork.glb'),
@@ -85,7 +99,7 @@ function ForestWildlifeLayer() {
         const clone = SkeletonUtils.clone(deerGltf.scene)
         clone.traverse((c) => {
           if ((c as THREE.Mesh).isMesh) {
-            c.castShadow = true
+            c.castShadow = castWildlifeShadows
             c.receiveShadow = true
           }
         })
@@ -111,7 +125,7 @@ function ForestWildlifeLayer() {
       const foxClone = SkeletonUtils.clone(foxGltf.scene)
       foxClone.traverse((c) => {
         if ((c as THREE.Mesh).isMesh) {
-          c.castShadow = true
+          c.castShadow = castWildlifeShadows
           c.receiveShadow = true
         }
       })
@@ -131,20 +145,35 @@ function ForestWildlifeLayer() {
         scale: 0.22,
       })
 
-      setWildlife({ birds, groundAnimals })
+      const pack = { birds, groundAnimals }
+      wildlifeRef.current = pack
+      if (grp) {
+        for (const b of birds) grp.add(b.scene)
+        for (const a of groundAnimals) grp.add(a.scene)
+      }
     }
     initWildlife().catch((err) => console.warn('[Wildlife] Non-fatal load skip:', err))
     return () => {
       cancelled = true
+      if (grp) {
+        grp.clear()
+      }
+      wildlifeRef.current = null
     }
-  }, [])
+  }, [castWildlifeShadows])
 
   useFrame(({ clock }, rawDelta) => {
-    if (!wildlife) return
+    const wl = wildlifeRef.current
+    if (!wl) return
     const delta = Math.min(rawDelta, 0.05)
     const t = clock.getElapsedTime()
+    const px = playerPosRef.current.x
+    const pz = playerPosRef.current.z
 
-    for (const b of wildlife.birds) {
+    for (const b of wl.birds) {
+      const near = Math.hypot(b.center[0] - px, b.center[1] - pz) <= 105
+      setActorVisible(b.scene, near)
+      if (!near) continue
       b.mixer.update(delta)
       const ang = t * b.speed + b.phase
       const bx = b.center[0] + Math.cos(ang) * b.radius
@@ -155,7 +184,10 @@ function ForestWildlifeLayer() {
       b.scene.scale.setScalar(b.scale)
     }
 
-    for (const a of wildlife.groundAnimals) {
+    for (const a of wl.groundAnimals) {
+      const near = Math.hypot(a.center[0] - px, a.center[1] - pz) <= 85
+      setActorVisible(a.scene, near)
+      if (!near) continue
       a.mixer.update(delta)
       const ang = t * a.speed + a.phase
       const ax = a.center[0] + Math.cos(ang) * a.radius
@@ -167,17 +199,7 @@ function ForestWildlifeLayer() {
     }
   })
 
-  if (!wildlife) return null
-  return (
-    <group name="forest-wildlife">
-      {wildlife.birds.map((b, i) => (
-        <primitive key={`bird_${i}`} object={b.scene} />
-      ))}
-      {wildlife.groundAnimals.map((a, i) => (
-        <primitive key={`animal_${i}`} object={a.scene} />
-      ))}
-    </group>
-  )
+  return <group ref={groupRef} name="forest-wildlife" />
 }
 
 const ForestAtmosphere = memo(function ForestAtmosphere({
@@ -267,6 +289,7 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
   const leafRef = useRef<THREE.Points | null>(null)
   const rainRef = useRef<THREE.Points | null>(null)
   const skyDomeRef = useRef<THREE.Mesh | null>(null)
+  const particleTickRef = useRef(0)
 
   useFrame(({ camera, clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
@@ -279,61 +302,67 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     const pz = playerPosRef.current.z
 
     if (sunLightRef.current && sunTargetRef.current) {
-      const snapX = Math.round(px)
-      const snapZ = Math.round(pz)
+      const snapX = Math.round(px * 0.5) * 2
+      const snapZ = Math.round(pz * 0.5) * 2
       sunLightRef.current.position.set(snapX + 46, py + 72, snapZ + 34)
       sunTargetRef.current.position.set(snapX, py, snapZ)
       sunTargetRef.current.updateMatrixWorld()
       sunLightRef.current.target = sunTargetRef.current
     }
 
-    if (fireflyRef.current) {
-      const attr = fireflyRef.current.geometry.attributes.position as THREE.BufferAttribute
-      const arr = attr.array as Float32Array
-      for (let i = 0; i < fireflyCount; i++) {
-        const s = fireflyData.seeds[i]
-        arr[i * 3] += Math.cos(t * 0.7 + s) * 0.015
-        arr[i * 3 + 1] += Math.sin(t * 1.4 + s) * 0.012
-        arr[i * 3 + 2] += Math.sin(t * 0.7 + s) * 0.015
-        if (arr[i * 3] - px > 45) arr[i * 3] -= 90
-        if (arr[i * 3] - px < -45) arr[i * 3] += 90
-        if (arr[i * 3 + 2] - pz > 45) arr[i * 3 + 2] -= 90
-        if (arr[i * 3 + 2] - pz < -45) arr[i * 3 + 2] += 90
-      }
-      attr.needsUpdate = true
-    }
-
-    if (mistRef.current) {
-      const attr = mistRef.current.geometry.attributes.position as THREE.BufferAttribute
-      const arr = attr.array as Float32Array
-      for (let i = 0; i < mistCount; i++) {
-        const s = mistData.seeds[i]
-        arr[i * 3] += 0.025 + Math.sin(t * 0.25 + s) * 0.012
-        arr[i * 3 + 2] += 0.015
-        if (arr[i * 3] - px > 55) arr[i * 3] -= 110
-        if (arr[i * 3] - px < -55) arr[i * 3] += 110
-        if (arr[i * 3 + 2] - pz > 55) arr[i * 3 + 2] -= 110
-        if (arr[i * 3 + 2] - pz < -55) arr[i * 3 + 2] += 110
-        arr[i * 3 + 1] = getTerrainHeight3D(arr[i * 3], arr[i * 3 + 2]) + 1.2 + Math.sin(s) * 0.6
-      }
-      attr.needsUpdate = true
-    }
-
-    if (leafRef.current) {
-      const attr = leafRef.current.geometry.attributes.position as THREE.BufferAttribute
-      const arr = attr.array as Float32Array
-      for (let i = 0; i < leafCount; i++) {
-        const s = leafData.seeds[i]
-        arr[i * 3] += Math.sin(t * 1.6 + s) * 0.03
-        arr[i * 3 + 1] -= 0.024
-        arr[i * 3 + 2] += Math.cos(t * 1.2 + s) * 0.025
-        if (arr[i * 3 + 1] < py - 1.0) {
-          arr[i * 3] = px + (Math.random() - 0.5) * 60
-          arr[i * 3 + 1] = py + 12 + Math.random() * 5
-          arr[i * 3 + 2] = pz + (Math.random() - 0.5) * 60
+    particleTickRef.current = (particleTickRef.current + 1) & 1
+    if (particleTickRef.current === 0) {
+      if (fireflyRef.current) {
+        const attr = fireflyRef.current.geometry.attributes.position as THREE.BufferAttribute
+        const arr = attr.array as Float32Array
+        for (let i = 0; i < fireflyCount; i++) {
+          const s = fireflyData.seeds[i]
+          arr[i * 3] += Math.cos(t * 0.7 + s) * 0.03
+          arr[i * 3 + 1] += Math.sin(t * 1.4 + s) * 0.024
+          arr[i * 3 + 2] += Math.sin(t * 0.7 + s) * 0.03
+          if (arr[i * 3] - px > 45) arr[i * 3] -= 90
+          if (arr[i * 3] - px < -45) arr[i * 3] += 90
+          if (arr[i * 3 + 2] - pz > 45) arr[i * 3 + 2] -= 90
+          if (arr[i * 3 + 2] - pz < -45) arr[i * 3 + 2] += 90
         }
+        attr.needsUpdate = true
       }
-      attr.needsUpdate = true
+
+      if (mistRef.current) {
+        const attr = mistRef.current.geometry.attributes.position as THREE.BufferAttribute
+        const arr = attr.array as Float32Array
+        for (let i = 0; i < mistCount; i++) {
+          const s = mistData.seeds[i]
+          arr[i * 3] += 0.05 + Math.sin(t * 0.25 + s) * 0.024
+          arr[i * 3 + 2] += 0.03
+          let wrapped = false
+          if (arr[i * 3] - px > 55) { arr[i * 3] -= 110; wrapped = true }
+          if (arr[i * 3] - px < -55) { arr[i * 3] += 110; wrapped = true }
+          if (arr[i * 3 + 2] - pz > 55) { arr[i * 3 + 2] -= 110; wrapped = true }
+          if (arr[i * 3 + 2] - pz < -55) { arr[i * 3 + 2] += 110; wrapped = true }
+          if (wrapped) {
+            arr[i * 3 + 1] = getTerrainHeight3D(arr[i * 3], arr[i * 3 + 2]) + 1.2 + Math.sin(s) * 0.6
+          }
+        }
+        attr.needsUpdate = true
+      }
+
+      if (leafRef.current) {
+        const attr = leafRef.current.geometry.attributes.position as THREE.BufferAttribute
+        const arr = attr.array as Float32Array
+        for (let i = 0; i < leafCount; i++) {
+          const s = leafData.seeds[i]
+          arr[i * 3] += Math.sin(t * 1.6 + s) * 0.06
+          arr[i * 3 + 1] -= 0.048
+          arr[i * 3 + 2] += Math.cos(t * 1.2 + s) * 0.05
+          if (arr[i * 3 + 1] < py - 1.0) {
+            arr[i * 3] = px + (Math.random() - 0.5) * 60
+            arr[i * 3 + 1] = py + 12 + Math.random() * 5
+            arr[i * 3 + 2] = pz + (Math.random() - 0.5) * 60
+          }
+        }
+        attr.needsUpdate = true
+      }
     }
 
     if (isRaining && rainRef.current) {
@@ -381,7 +410,7 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     }
     if (hemiLightRef.current) {
       blendSkyColorRef.current.set(isRaining ? '#7c9eb2' : region.ambientColor).lerp(
-        new THREE.Color('#d8f0dc'),
+        CANOPY_BOUNCE_TINT,
         0.48
       )
       hemiLightRef.current.color.lerp(blendSkyColorRef.current, lerpAlpha)
@@ -467,10 +496,12 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
       </mesh>
 
       {/* Real Poly Haven CC0 Forest HDRI IBL Lighting */}
-      <Environment
-        files="/assets/env/forest_slope_1k.hdr"
-        environmentIntensity={(isRaining ? 0.34 : 0.58) * bMult}
-      />
+      {preset.id !== 'low' && (
+        <Environment
+          files="/assets/env/forest_slope_1k.hdr"
+          environmentIntensity={(isRaining ? 0.34 : 0.58) * bMult}
+        />
+      )}
 
       {/* Forest Canopy Bounce Illumination */}
       <hemisphereLight
@@ -491,11 +522,11 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
         shadow-mapSize-width={preset.shadowMapSize}
         shadow-mapSize-height={preset.shadowMapSize}
         shadow-camera-near={8}
-        shadow-camera-far={165}
-        shadow-camera-left={-44}
-        shadow-camera-right={44}
-        shadow-camera-top={44}
-        shadow-camera-bottom={-44}
+        shadow-camera-far={130}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
         shadow-bias={-0.0004}
         shadow-normalBias={0.035}
       />
@@ -603,7 +634,12 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
         </points>
       )}
 
-      {preset.wildlifeEnabled && <ForestWildlifeLayer />}
+      {preset.wildlifeEnabled && (
+        <ForestWildlifeLayer
+          playerPosRef={playerPosRef}
+          castWildlifeShadows={preset.shadowsEnabled && preset.id !== 'medium'}
+        />
+      )}
 
       {preset.postProcessing && (
         <EffectComposer multisampling={0}>

@@ -63,11 +63,8 @@ const ForestTerrain = memo(function ForestTerrain() {
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uLeavesDiff = { value: leaves.diffuse }
-      shader.uniforms.uLeavesNorm = { value: leaves.normal }
-      shader.uniforms.uLeavesRough = { value: leaves.roughness }
       shader.uniforms.uTrailDiff = { value: trail.diffuse }
       shader.uniforms.uTrailNorm = { value: trail.normal }
-      shader.uniforms.uTrailRough = { value: trail.roughness }
 
       shader.vertexShader =
         `
@@ -88,11 +85,8 @@ const ForestTerrain = memo(function ForestTerrain() {
       shader.fragmentShader =
         `
         uniform sampler2D uLeavesDiff;
-        uniform sampler2D uLeavesNorm;
-        uniform sampler2D uLeavesRough;
         uniform sampler2D uTrailDiff;
         uniform sampler2D uTrailNorm;
-        uniform sampler2D uTrailRough;
         varying vec3 vBlend;
         varying vec2 vWorldXZ;
 
@@ -108,26 +102,16 @@ const ForestTerrain = memo(function ForestTerrain() {
         '#include <map_fragment>',
         `
         vec2 tileUv = vWorldXZ * 0.19;
-        vec2 tileUvMacro = vWorldXZ * 0.055 + vec2(0.37, 0.71);
         vec2 tileUvDetail = vWorldXZ * 0.24;
 
-        float macroMix = terrainNoise(vWorldXZ * 0.55);
         float leafPatch = smoothstep(0.30, 0.74, terrainNoise(vWorldXZ));
         float pathMix = clamp(vBlend.x + smoothstep(0.62, 0.94, vBlend.z) * 0.72, 0.0, 1.0);
         float wetMix = clamp(vBlend.y, 0.0, 1.0);
 
-        vec4 forestDiff = mix(
-          texture2D( map, tileUv ),
-          texture2D( map, tileUvMacro ),
-          0.35 + macroMix * 0.25
-        );
+        vec4 forestDiff = texture2D( map, tileUv );
         forestDiff.rgb *= vec3(0.46, 0.62, 0.38);
 
-        vec4 leavesDiff = mix(
-          texture2D( uLeavesDiff, tileUvDetail ),
-          texture2D( uLeavesDiff, tileUvMacro * 1.4 ),
-          0.35
-        );
+        vec4 leavesDiff = texture2D( uLeavesDiff, tileUvDetail );
         leavesDiff.rgb *= vec3(0.55, 0.46, 0.36);
 
         vec4 trailDiff = texture2D( uTrailDiff, tileUvDetail );
@@ -146,14 +130,9 @@ const ForestTerrain = memo(function ForestTerrain() {
         '#include <roughnessmap_fragment>',
         `
         float roughnessFactor = roughness;
-        vec2 rUv = vWorldXZ * 0.19;
-        vec2 rUvDet = vWorldXZ * 0.24;
-        float rForest = texture2D( roughnessMap, rUv ).g;
-        float rLeaves = texture2D( uLeavesRough, rUvDet ).g;
-        float rTrail = texture2D( uTrailRough, rUvDet ).g;
         float lPatchR = smoothstep(0.30, 0.74, terrainNoise(vWorldXZ));
         float pMixR = clamp(vBlend.x + smoothstep(0.62, 0.94, vBlend.z) * 0.72, 0.0, 1.0);
-        float rCombined = mix(mix(rForest, rLeaves, lPatchR * 0.68), rTrail, max(pMixR * 0.92, vBlend.y * 0.88));
+        float rCombined = mix(mix(0.92, 0.86, lPatchR * 0.68), 0.88, pMixR * 0.92);
         roughnessFactor *= rCombined;
         roughnessFactor = mix(roughnessFactor, 0.16, clamp(vBlend.y * 1.15, 0.0, 1.0));
         `
@@ -166,18 +145,16 @@ const ForestTerrain = memo(function ForestTerrain() {
           vec2 nUv = vWorldXZ * 0.19;
           vec2 nUvDet = vWorldXZ * 0.24;
           vec3 nF = texture2D( normalMap, nUv ).xyz * 2.0 - 1.0;
-          vec3 nL = texture2D( uLeavesNorm, nUvDet ).xyz * 2.0 - 1.0;
           vec3 nT = texture2D( uTrailNorm, nUvDet ).xyz * 2.0 - 1.0;
-          float lPatchN = smoothstep(0.30, 0.74, terrainNoise(vWorldXZ));
           float pMixN = clamp(vBlend.x + smoothstep(0.62, 0.94, vBlend.z) * 0.72, 0.0, 1.0);
-          vec3 mapN = normalize(mix(mix(nF, nL, lPatchN * 0.68), nT, max(pMixN * 0.92, vBlend.y * 0.85)));
+          vec3 mapN = normalize(mix(nF, nT, max(pMixN * 0.92, vBlend.y * 0.85)));
           mapN.xy *= normalScale;
           normal = normalize( tbn * mapN );
         #endif
         `
       )
     }
-    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v2'
+    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v3'
     return mat
   }, [])
 

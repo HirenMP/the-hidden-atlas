@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
 import QuestTracker from '../quest/QuestTracker'
@@ -44,7 +44,7 @@ interface WorldHUDProps {
   onJoystickMove?: (x: number, y: number) => void
 }
 
-export default function WorldHUD({
+const WorldHUD = memo(function WorldHUD({
   currentRegion,
   coordinates,
   xp,
@@ -529,4 +529,6 @@ export default function WorldHUD({
       )}
     </div>
   )
-}
+})
+
+export default WorldHUD

@@ -44,6 +44,21 @@ export function buildTerrainHeightfieldData(
   }
 }
 
+let cachedRapierRef: typeof RAPIER | null = null
+let cachedProbeBall: RAPIER.Ball | null = null
+let cachedRay: RAPIER.Ray | null = null
+const TMP_BALL_ORIGIN = { x: 0, y: 0, z: 0 }
+const TMP_IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 }
+const TMP_DOWN_DIR = { x: 0, y: -1, z: 0 }
+
+function ensureRapierProbes(rapierModule: typeof RAPIER) {
+  if (cachedRapierRef !== rapierModule || !cachedProbeBall || !cachedRay) {
+    cachedRapierRef = rapierModule
+    cachedProbeBall = new rapierModule.Ball(0.24)
+    cachedRay = new rapierModule.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 })
+  }
+}
+
 /**
  * Multi-sample ground query using Rapier shape cast (avoids heightfield triangle seams)
  * with analytical terrain fallback if slightly near boundaries.
@@ -61,15 +76,15 @@ export function detectGroundY(
 
   if (rapierWorld && rapierModule) {
     try {
-      const origin = { x, y: y + 0.55, z }
-      const rot = { x: 0, y: 0, z: 0, w: 1 }
-      const dir = { x: 0, y: -1, z: 0 }
-      const probeBall = new rapierModule.Ball(0.24)
+      ensureRapierProbes(rapierModule)
+      TMP_BALL_ORIGIN.x = x
+      TMP_BALL_ORIGIN.y = y + 0.55
+      TMP_BALL_ORIGIN.z = z
       const hit = rapierWorld.castShape(
-        origin,
-        rot,
-        dir,
-        probeBall,
+        TMP_BALL_ORIGIN,
+        TMP_IDENTITY_ROT,
+        TMP_DOWN_DIR,
+        cachedProbeBall!,
         0,
         maxDistance + 0.55,
         true,
@@ -88,7 +103,7 @@ export function detectGroundY(
           (hit as { time_of_impact?: number }).time_of_impact
         if (typeof rawToi === 'number' && Number.isFinite(rawToi)) {
           const hitDistance = rawToi - 0.55 + 0.24
-          const hitGroundY = origin.y - rawToi - 0.24
+          const hitGroundY = TMP_BALL_ORIGIN.y - rawToi - 0.24
           return {
             grounded: hitDistance <= 0.18,
             groundY: hitGroundY,
@@ -140,8 +155,14 @@ export function resolveCameraObstruction3D(
 
   if (rapierWorld && rapierModule) {
     try {
-      const dir = { x: dx / fullDist, y: dy / fullDist, z: dz / fullDist }
-      const ray = new rapierModule.Ray({ x: pivotX, y: pivotY, z: pivotZ }, dir)
+      ensureRapierProbes(rapierModule)
+      const ray = cachedRay!
+      ray.origin.x = pivotX
+      ray.origin.y = pivotY
+      ray.origin.z = pivotZ
+      ray.dir.x = dx / fullDist
+      ray.dir.y = dy / fullDist
+      ray.dir.z = dz / fullDist
       const hit = rapierWorld.castRay(
         ray,
         fullDist,

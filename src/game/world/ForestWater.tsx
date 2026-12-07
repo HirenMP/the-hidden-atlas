@@ -21,6 +21,7 @@ import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 interface ForestWaterProps {
   preset: GraphicsPresetConfig
   restoredSiteIds: string[]
+  playerPosRef?: React.MutableRefObject<THREE.Vector3>
 }
 
 function seededUnit(seed: number): number {
@@ -180,7 +181,7 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
   })
 }
 
-const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: ForestWaterProps) {
+const ForestWater = memo(function ForestWater({ preset, restoredSiteIds, playerPosRef }: ForestWaterProps) {
   const gateRestored = restoredSiteIds.includes('site_sunken_gate')
   const aqueductRestored = restoredSiteIds.includes('site_whispering_aqueduct')
   const reservoirRestored = restoredSiteIds.includes('site_silent_reservoir')
@@ -287,6 +288,7 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
   // Animated waterfall curtain particles ref
   const waterfallFoamRef = useRef<THREE.Points | null>(null)
   const cascadeMistRef = useRef<THREE.Points | null>(null)
+  const particleTickRef = useRef(0)
   const foamData = useMemo(() => {
     const count = 90
     const pos = new Float32Array(count * 3)
@@ -324,11 +326,21 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
     const t = clock.getElapsedTime()
     SHARED_WATER_TIME.value = t
 
-    if (waterfallFoamRef.current && aqueductRestored) {
+    particleTickRef.current = (particleTickRef.current + 1) & 1
+    if (particleTickRef.current !== 0) return
+
+    const px = playerPosRef?.current.x ?? 0
+    const pz = playerPosRef?.current.z ?? 0
+
+    if (
+      waterfallFoamRef.current &&
+      aqueductRestored &&
+      Math.hypot(AQUEDUCT_POS_3D.x - px, AQUEDUCT_POS_3D.z - pz) <= 85
+    ) {
       const attr = waterfallFoamRef.current.geometry.attributes.position as THREE.BufferAttribute
       const arr = attr.array as Float32Array
       for (let i = 0; i < foamData.count; i++) {
-        arr[i * 3 + 1] -= 0.09
+        arr[i * 3 + 1] -= 0.18
         if (arr[i * 3 + 1] < 0.1) {
           arr[i * 3 + 1] = 5.2 + Math.random() * 0.6
           arr[i * 3] = (Math.random() - 0.5) * 3.4
@@ -336,11 +348,14 @@ const ForestWater = memo(function ForestWater({ preset, restoredSiteIds }: Fores
       }
       attr.needsUpdate = true
     }
-    if (cascadeMistRef.current) {
+    if (
+      cascadeMistRef.current &&
+      Math.hypot(WATERFALL_BASIN_POS_3D.x - px, WATERFALL_BASIN_POS_3D.z - pz) <= 95
+    ) {
       const attr = cascadeMistRef.current.geometry.attributes.position as THREE.BufferAttribute
       const arr = attr.array as Float32Array
       for (let i = 0; i < cascadeMistData.count; i++) {
-        arr[i * 3 + 1] += 0.025
+        arr[i * 3 + 1] += 0.05
         if (arr[i * 3 + 1] > 4.2) {
           arr[i * 3 + 1] = 0.05
           arr[i * 3] = (Math.random() - 0.5) * 9.0
