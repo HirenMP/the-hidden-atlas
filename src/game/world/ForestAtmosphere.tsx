@@ -9,6 +9,8 @@ import { getTerrainHeight3D } from '../engine/WorldCoords.ts'
 import { getRegionAt3D } from './worldRegions.ts'
 import type { GraphicsPresetConfig } from '../settings/GraphicsSettings.ts'
 
+const SHARED_SKY_RAIN = { value: 0.0 }
+
 interface ForestAtmosphereProps {
   preset: GraphicsPresetConfig
   brightness: number
@@ -453,23 +455,66 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
       depthWrite: false,
       fog: false,
       uniforms: {
-        uZenith: { value: new THREE.Color('#132920') },
-        uHorizon: { value: new THREE.Color('#2b4f40') },
+        uZenith: { value: new THREE.Color('#0f2622') },
+        uHorizon: { value: new THREE.Color('#2d5446') },
+        uGlowColor: { value: new THREE.Color('#d8b478') },
+        uSunDir: { value: new THREE.Vector3(0.55, 0.36, 0.38).normalize() },
+        uRain: SHARED_SKY_RAIN,
       },
       vertexShader: /* glsl */ `
-        varying float vH;
+        varying vec3 vDir;
         void main() {
-          vH = normalize(position).y;
+          vDir = normalize(position);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 uZenith;
         uniform vec3 uHorizon;
-        varying float vH;
+        uniform vec3 uGlowColor;
+        uniform vec3 uSunDir;
+        uniform float uRain;
+        varying vec3 vDir;
+
+        float skyHash(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.12);
+          return fract(p.x * p.y);
+        }
+
+        float skyNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x),
+            mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
         void main() {
-          float t = smoothstep(-0.06, 0.48, vH);
+          vec3 dir = normalize(vDir);
+          float h = dir.y;
+          float t = smoothstep(-0.08, 0.56, h);
           vec3 col = mix(uHorizon, uZenith, t);
+
+          // Atmospheric horizon mist band + warm golden-hour Mie scattering
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          float horizonBand = exp(-abs(h) * 6.5);
+          float mieGlow = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 96.0) * 0.65;
+          col += uGlowColor * (mieGlow + horizonBand * 0.14) * (1.0 - uRain * 0.72);
+
+          // Soft procedural high-altitude cloud wisps
+          if (h > 0.02) {
+            vec2 cloudUv = dir.xz / (h + 0.18) * 1.35;
+            float c1 = skyNoise(cloudUv);
+            float c2 = skyNoise(cloudUv * 2.15 + vec2(3.7, 1.9));
+            float cloud = smoothstep(0.52, 0.84, c1 * 0.65 + c2 * 0.35) * smoothstep(0.02, 0.24, h);
+            vec3 cloudCol = mix(uHorizon * 1.18, uGlowColor * 1.05, pow(sunDot, 4.0) * 0.65);
+            col = mix(col, cloudCol, cloud * (0.28 + uRain * 0.12));
+          }
+
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -480,8 +525,10 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
   }, [])
 
   useEffect(() => {
-    skyMaterial.uniforms.uHorizon.value.set(isRaining ? '#182c28' : '#2b4f40')
-    skyMaterial.uniforms.uZenith.value.set(isRaining ? '#0b1815' : '#132920')
+    skyMaterial.uniforms.uHorizon.value.set(isRaining ? '#182c28' : '#2d5446')
+    skyMaterial.uniforms.uZenith.value.set(isRaining ? '#0b1815' : '#0f2622')
+    skyMaterial.uniforms.uGlowColor.value.set(isRaining ? '#62838c' : '#d8b478')
+    SHARED_SKY_RAIN.value = isRaining ? 1.0 : 0.0
   }, [isRaining, skyMaterial])
 
   return (

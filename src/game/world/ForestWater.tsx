@@ -159,10 +159,12 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
         float fresnel = pow(1.0 - max(dot(viewDir, rippleNormal), 0.0), 3.0);
 
         vec3 halfVec = normalize(uSunDir + viewDir);
-        float spec = pow(max(dot(rippleNormal, halfVec), 0.0), 72.0) * (0.45 + uReflect * 0.65);
+        float spec = pow(max(dot(rippleNormal, halfVec), 0.0), 84.0) * (0.5 + uReflect * 0.72);
+        vec3 reflDir = reflect(-viewDir, rippleNormal);
+        float sunRefl = pow(max(dot(reflDir, uSunDir), 0.0), 5.0);
 
         vec3 baseCol = mix(uShallowColor, uDeepColor, depthFactor);
-        vec3 skyTint = vec3(0.45, 0.68, 0.72) * fresnel * (0.28 + uReflect * 0.35);
+        vec3 skyTint = mix(vec3(0.42, 0.68, 0.74), vec3(0.92, 0.78, 0.56), sunRefl) * fresnel * (0.3 + uReflect * 0.38);
 
         // Shoreline & rapid water foam
         float shoreFoam = smoothstep(0.68, 0.96, edgeDist + (ripple - 0.5) * 0.25);
@@ -172,7 +174,7 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
         // Subtle cyan bioluminescence accent on restored magic hydraulic flow
         vec3 magicAccent = vec3(0.0, 0.85, 0.95) * (ripple * 0.14 * uRestored);
 
-        vec3 col = baseCol + skyTint + vec3(spec) + magicAccent;
+        vec3 col = baseCol + skyTint + vec3(1.0, 0.92, 0.76) * spec + magicAccent;
         col = mix(col, uFoamColor, foam * 0.75);
 
         float alpha = mix(0.42, 0.86, depthFactor) + foam * 0.2;
