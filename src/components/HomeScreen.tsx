@@ -57,11 +57,11 @@ function HomeScreen({ onNavigate }: HomeScreenProps) {
       <header className="top-bar">
         <div className="brand">
           <span className="brand-mark">≈</span>
-          <span>TIDELINE</span>
+          <span>TIDELINE — THE LOST CIVILIZATION</span>
         </div>
 
         <span className="version">
-          AN UNKNOWN WORLD AWAITS
+          EVERY RIVER REMEMBERS
         </span>
       </header>
 
@@ -70,7 +70,7 @@ function HomeScreen({ onNavigate }: HomeScreenProps) {
         <div className="hero-content">
 
           <p className="eyebrow">
-            A JOURNEY BEYOND THE KNOWN
+            EVERY RIVER REMEMBERS
           </p>
 
           <h1>
@@ -100,9 +100,9 @@ function HomeScreen({ onNavigate }: HomeScreenProps) {
 
             <button
               className="primary-button"
-              onClick={() => onNavigate('map')}
+              onClick={() => onNavigate('world')}
             >
-              Continue Adventure
+              Enter The Forgotten Forest
               <span className="button-arrow">→</span>
             </button>
 
@@ -110,7 +110,7 @@ function HomeScreen({ onNavigate }: HomeScreenProps) {
               className="secondary-button"
               onClick={() => onNavigate('map')}
             >
-              New Expedition
+              Strategic Map
             </button>
 
           </div>

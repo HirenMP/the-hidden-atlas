@@ -40,6 +40,7 @@ export interface PuzzleLevel {
   id: string
   name: string
   description: string
+  hint?: string
   rows: number
   cols: number
   source: {

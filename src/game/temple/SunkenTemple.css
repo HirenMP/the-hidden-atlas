@@ -1,0 +1,563 @@
+/* ========================================================================== */
+/* TIDELINE — SUNKEN WATER GATE TEMPLE 3D STYLES                              */
+/* ========================================================================== */
+
+.sunken-temple-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: #080c14;
+  overflow: hidden;
+  user-select: none;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #f1f5f9;
+}
+
+.sunken-temple-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  outline: none;
+}
+
+/* TOP HUD */
+.temple-top-hud {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.temple-title-block {
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-left: 3px solid #06b6d4;
+  border-radius: 8px;
+  padding: 10px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+
+.temple-eyebrow {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #38bdf8;
+  margin-bottom: 2px;
+}
+
+.temple-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+}
+
+.temple-coords {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* OBJECTIVE & ACTION BADGE */
+.temple-status-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.temple-objective-badge {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  max-width: 380px;
+}
+
+.temple-objective-badge .objective-icon {
+  font-size: 1.1rem;
+  color: #38bdf8;
+}
+
+.temple-objective-badge strong {
+  display: block;
+  font-size: 0.8rem;
+  color: #f1f5f9;
+}
+
+.temple-objective-badge p {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+
+.temple-hud-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.temple-hud-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.temple-hud-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: #38bdf8;
+  color: #38bdf8;
+  transform: translateY(-1px);
+}
+
+.temple-return-btn {
+  background: rgba(13, 148, 136, 0.25);
+  border-color: rgba(45, 212, 191, 0.5);
+  color: #2dd4bf;
+}
+
+.temple-return-btn:hover {
+  background: rgba(13, 148, 136, 0.45);
+  border-color: #2dd4bf;
+  color: #fff;
+}
+
+/* FLOATING CONTEXTUAL INTERACTION PROMPT */
+.temple-interaction-prompt {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #38bdf8;
+  border-radius: 30px;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(6, 182, 212, 0.35);
+  z-index: 25;
+  cursor: pointer;
+  animation: promptPulse 2s infinite ease-in-out;
+}
+
+@keyframes promptPulse {
+  0%, 100% {
+    box-shadow: 0 4px 20px rgba(6, 182, 212, 0.3);
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    box-shadow: 0 8px 28px rgba(56, 189, 248, 0.6);
+    transform: translateX(-50%) scale(1.02);
+  }
+}
+
+.prompt-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: #0284c7;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.prompt-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+}
+
+/* RESTORATION BANNER */
+.temple-restoring-banner {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(13, 148, 136, 0.92);
+  border: 2px solid #34d399;
+  border-radius: 10px;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 8px 36px rgba(16, 185, 129, 0.5);
+  z-index: 30;
+  animation: fadeInDown 0.4s ease;
+}
+
+.temple-restoring-banner .banner-icon {
+  font-size: 1.5rem;
+  color: #fef08a;
+}
+
+.temple-restoring-banner h3 {
+  margin: 0;
+  font-size: 1.0rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f0fdf4;
+}
+
+.temple-restoring-banner p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: #ccfbf1;
+}
+
+/* BOTTOM BAR */
+.temple-bottom-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.vital-track-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #38bdf8;
+  pointer-events: auto;
+}
+
+.vital-bar {
+  width: 140px;
+  height: 8px;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.vital-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+  transition: width 0.15s ease;
+}
+
+.key-hints-inline {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  pointer-events: auto;
+}
+
+.key-hints-inline kbd {
+  background: #334155;
+  border-radius: 3px;
+  padding: 1px 4px;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 0.7rem;
+}
+
+/* ARCHAEOLOGICAL LORE CARD MODAL */
+.temple-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  animation: fadeIn 0.2s ease;
+}
+
+.temple-lore-card {
+  background: #0f172a;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-top: 4px solid #0284c7;
+  border-radius: 12px;
+  width: 92%;
+  max-width: 580px;
+  padding: 24px 28px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75), 0 0 32px rgba(2, 132, 199, 0.2);
+}
+
+.relic-dialog-card {
+  border-top-color: #10b981;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75), 0 0 32px rgba(16, 185, 129, 0.25);
+}
+
+.lore-header {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.lore-era {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.lore-header h2 {
+  margin: 6px 0 2px;
+  font-size: 1.35rem;
+  color: #f8fafc;
+}
+
+.lore-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.lore-body {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.translation-paragraph {
+  font-style: italic;
+  margin: 0 0 12px;
+  color: #e2e8f0;
+}
+
+.lore-insight {
+  margin-top: 16px;
+  background: rgba(30, 41, 59, 0.6);
+  border-left: 3px solid #0284c7;
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+
+.lore-insight strong {
+  display: block;
+  font-size: 0.72rem;
+  color: #38bdf8;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+}
+
+.lore-insight p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.temple-card-close-btn {
+  margin-top: 20px;
+  width: 100%;
+  background: #0284c7;
+  border: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.temple-card-close-btn:hover {
+  background: #0369a1;
+}
+
+/* PUZZLE OVERLAY */
+.temple-puzzle-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  animation: fadeIn 0.25s ease;
+}
+
+.temple-puzzle-modal {
+  width: 95%;
+  max-width: 760px;
+  max-height: 94vh;
+  background: #090e17;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 12px;
+  padding: 20px;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+}
+
+.temple-puzzle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.puzzle-eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #38bdf8;
+}
+
+.temple-puzzle-header h2 {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  color: #f8fafc;
+}
+
+.temple-puzzle-content {
+  display: flex;
+  justify-content: center;
+}
+
+/* SMOOTH FADE CURTAIN */
+.temple-transition-curtain {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 999;
+  transition: opacity 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.aqueduct-branch-badges {
+  font-size: 0.78rem;
+  color: #a7f3d0;
+  margin-top: 2px;
+}
+
+.aqueduct-hint-banner {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  background: rgba(12, 26, 36, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  max-width: min(740px, 90vw);
+  text-align: center;
+  animation: fadeInDown 0.2s ease;
+}
+
+.aqueduct-status-notice {
+  position: absolute;
+  top: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  background: rgba(6, 32, 28, 0.92);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  animation: fadeInDown 0.2s ease;
+}
+
+.temple-puzzle-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 10, 16, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.temple-puzzle-frame {
+  background: #0d1a22;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 16px;
+  padding: 18px 22px;
+  max-width: 92vw;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+.puzzle-frame-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.puzzle-frame-head .eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.puzzle-frame-head h3 {
+  margin: 2px 0 0;
+  color: #f8fafc;
+}
+
+.puzzle-close-x {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.temple-fade-curtain {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 999;
+  transition: opacity 0.35s ease;
+}

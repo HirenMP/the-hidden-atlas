@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type {
   PuzzleLevel,
@@ -17,6 +16,9 @@ import './Puzzle.css'
 interface PuzzleBoardProps {
   level: PuzzleLevel
   onComplete?: () => void
+  onNextSection?: () => void
+  hasNextSection?: boolean
+  onReturnToMap?: () => void
 }
 
 function createInitialTiles(level: PuzzleLevel) {
@@ -26,22 +28,19 @@ function createInitialTiles(level: PuzzleLevel) {
   }))
 }
 
-function PuzzleBoard({ level, onComplete }: PuzzleBoardProps) {
+function PuzzleBoard({
+  level,
+  onComplete,
+  onNextSection,
+  hasNextSection = true,
+  onReturnToMap,
+}: PuzzleBoardProps) {
   const [tiles, setTiles] = useState(() => createInitialTiles(level))
   const [history, setHistory] = useState<PuzzleTileData[][]>([])
   const [waterResult, setWaterResult] =
     useState<WaterFlowResult | null>(null)
   const [hintVisible, setHintVisible] = useState(false)
   const [completed, setCompleted] = useState(false)
-
-  // Reset when switching levels.
-  useEffect(() => {
-    setTiles(createInitialTiles(level))
-    setHistory([])
-    setWaterResult(null)
-    setHintVisible(false)
-    setCompleted(false)
-  }, [level])
 
   // Rotate a movable tile.
   const handleRotate = (tileId: string) => {
@@ -132,6 +131,10 @@ function PuzzleBoard({ level, onComplete }: PuzzleBoardProps) {
     }
   }
 
+  const handleNextClick = () => {
+    onNextSection?.()
+  }
+
   const connectedTileIds = waterResult?.connectedTiles ?? []
 
   return (
@@ -154,36 +157,72 @@ function PuzzleBoard({ level, onComplete }: PuzzleBoardProps) {
           <PuzzleTile
             key={cell.tile.id}
             tile={cell.tile}
+            row={cell.row}
+            col={cell.col}
             onRotate={handleRotate}
             waterConnected={connectedTileIds.includes(cell.tile.id)}
           />
         ))}
       </div>
 
-      <PuzzleControls
-        canUndo={history.length > 0 && !completed}
-        onUndo={handleUndo}
-        onRestart={handleRestart}
-        onHint={handleHint}
-        onReleaseWater={handleReleaseWater}
-      />
+      {!completed && (
+        <PuzzleControls
+          canUndo={history.length > 0 && !completed}
+          onUndo={handleUndo}
+          onRestart={handleRestart}
+          onHint={handleHint}
+          onReleaseWater={handleReleaseWater}
+        />
+      )}
 
-      {hintVisible && (
+      {hintVisible && !completed && (
         <div className="puzzle-feedback">
-          Follow the water from the source. Each pipe must connect
-          to its neighbouring tile without leaving a gap.
+          {level.hint ??
+            'Follow the water from the source. Each pipe must connect to its neighbouring tile without leaving a gap.'}
         </div>
       )}
 
-      {waterResult && (
+      {waterResult && !waterResult.success && (
         <div
-          className={`puzzle-feedback ${
-            waterResult.success ? 'puzzle-success' : 'puzzle-error'
-          }`}
+          className="puzzle-feedback puzzle-error"
           role="status"
           aria-live="polite"
         >
           {waterResult.message}
+        </div>
+      )}
+
+      {completed && (
+        <div
+          className="puzzle-completion-card"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="completion-badge">✦ ANCIENT GATE RESTORED ✦</span>
+          <h3 className="completion-title">Pathway Awakening Complete!</h3>
+          <p className="completion-desc">
+            Water surges freely through {level.name}. The mechanism awakens and unlocks the next section of your expedition.
+          </p>
+
+          <div className="completion-actions">
+            <button
+              type="button"
+              className="completion-next-button"
+              onClick={handleNextClick}
+            >
+              {hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map ✦'}
+            </button>
+
+            {onReturnToMap && (
+              <button
+                type="button"
+                className="completion-map-button"
+                onClick={onReturnToMap}
+              >
+                Adventure Map
+              </button>
+            )}
+          </div>
         </div>
       )}
 

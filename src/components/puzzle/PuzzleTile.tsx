@@ -4,6 +4,8 @@ import { getTileConnections } from '../../game/puzzleLogic'
 
 interface PuzzleTileProps {
   tile: PuzzleTileData
+  row?: number
+  col?: number
   onRotate: (tileId: string) => void
   waterConnected?: boolean
 }
@@ -17,6 +19,8 @@ const DIRECTIONS: Record<Direction, { x: number; y: number }> = {
 
 function PuzzleTile({
   tile,
+  row,
+  col,
   onRotate,
   waterConnected = false,
 }: PuzzleTileProps) {
@@ -41,6 +45,11 @@ function PuzzleTile({
         waterConnected ? 'water-connected' : '',
         isFixed ? 'tile-fixed' : '',
       ].filter(Boolean).join(' ')}
+      style={
+        row !== undefined && col !== undefined
+          ? { gridRow: row + 1, gridColumn: col + 1 }
+          : undefined
+      }
       onClick={handleClick}
       disabled={isDisabled}
       aria-label={
