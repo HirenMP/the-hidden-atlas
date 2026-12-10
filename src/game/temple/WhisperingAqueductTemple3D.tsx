@@ -290,12 +290,10 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
   const commitAqState = useCallback(
     (updater: (prev: AqueductMissionSaveData) => AqueductMissionSaveData) => {
-      setAqState((prev) => {
-        const next = updater(prev)
-        aqStateRef.current = next
-        onUpdateAqueductSave(next)
-        return next
-      })
+      const next = updater(aqStateRef.current)
+      aqStateRef.current = next
+      setAqState(next)
+      onUpdateAqueductSave(next)
     },
     [onUpdateAqueductSave]
   )
