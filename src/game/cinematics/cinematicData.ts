@@ -367,19 +367,19 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
     keyframes: [
       {
         timeSec: 0.0,
-        position: { x: 0, y: 6.4, z: 27 },
-        target: { x: 0, y: 2.2, z: 4 },
+        position: { x: 0, y: 7.4, z: 27 },
+        target: { x: 0, y: 1.8, z: 4 },
         easing: 'linear',
       },
       {
         timeSec: 3.0,
-        position: { x: -4.2, y: 4.5, z: 14 },
-        target: { x: 0, y: 1.5, z: -4 },
+        position: { x: -4.2, y: 5.8, z: 14 },
+        target: { x: 0, y: 1.4, z: -4 },
         easing: 'easeInOut',
       },
       {
         timeSec: 5.8,
-        position: { x: 4.2, y: 4.2, z: 9 },
+        position: { x: 4.2, y: 5.2, z: 9 },
         target: { x: 0, y: 1.4, z: -18 },
         easing: 'easeOut',
       },
