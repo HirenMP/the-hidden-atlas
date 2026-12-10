@@ -1,6 +1,10 @@
 import type { QuestState } from '../quests/questTypes.ts'
 import type { StoryProgressState } from '../story/storyTypes.ts'
 import { sanitizeStoryState } from '../story/storyPersistence.ts'
+import {
+  sanitizeAqueductSaveData,
+  type AqueductMissionSaveData,
+} from '../temple/aqueductTypes.ts'
 
 export const SAVE_KEY = 'tideline_forest_save_v2'
 export const SAVE_VERSION = 4
@@ -31,8 +35,10 @@ export interface TidelineSaveData {
   }
   discoveredSiteIds: string[]
   unlockedLocationIds: number[]
+  activeScreen?: 'world' | 'temple' | 'aqueduct_temple'
   story?: StoryProgressState
   worldExpansion?: WorldExpansionSaveData
+  aqueductTemple?: AqueductMissionSaveData
 }
 
 /**
@@ -92,7 +98,14 @@ export function loadGame(): TidelineSaveData | null {
       return {
         ...parsed,
         version: SAVE_VERSION,
+        activeScreen:
+          parsed.activeScreen === 'aqueduct_temple' || parsed.activeScreen === 'temple'
+            ? parsed.activeScreen
+            : 'world',
         story: sanitizeStoryState(parsed.story),
+        aqueductTemple: parsed.aqueductTemple
+          ? sanitizeAqueductSaveData(parsed.aqueductTemple)
+          : undefined,
         worldExpansion: {
           currentRegionId:
             typeof we?.currentRegionId === 'string' ? we.currentRegionId : 'region_verdant_woods',

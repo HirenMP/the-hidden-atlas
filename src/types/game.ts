@@ -6,6 +6,7 @@ export type Screen =
   | 'puzzle'
   | 'world'
   | 'temple'
+  | 'aqueduct_temple'
 
 export interface Location {
   id: number

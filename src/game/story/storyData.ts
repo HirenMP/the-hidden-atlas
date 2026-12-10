@@ -35,8 +35,8 @@ export const STORY_CHAPTERS: Omit<StoryChapter, 'state'>[] = [
     title: 'Whispers Across the Chasm',
     subtitle: 'The Whispering Aqueduct',
     summary:
-      'A rhythmic hydraulic signal pulses northeast toward a broken skyway aqueduct high above the Shadow Thicket.',
-    implementedInPhase5: false,
+      'Following the Verdant Sluice Talisman, you descend into the subterranean distribution halls beneath the Whispering Aqueduct to restore its twin hydraulic branches.',
+    implementedInPhase5: true,
   },
   {
     id: 'chapter_3',
@@ -488,6 +488,90 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     symbol: '💠',
     chapterId: 'chapter_1',
   },
+  {
+    id: 'stela_chasm_sluice',
+    category: 'inscription',
+    title: 'Chronicle of the Chasm Sluice',
+    location: 'Whispering Aqueduct · Descent Staircase',
+    description:
+      '“From mountain snowmelt into twin vaulted arteries, the Aqualiths divided the high current so no distant terrace might thirst.”',
+    historicalSignificance:
+      'Documents how the Whispering Aqueduct served as the primary water splitter supplying multiple southern districts.',
+    symbol: '⌘',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'stela_dual_tributaries',
+    category: 'inscription',
+    title: 'Diagram of the Twin Branches',
+    location: 'Whispering Aqueduct · Distribution Hall',
+    description:
+      '“Neither west nor east may run dry before the Master Regulator yields. Harmonize both arms first, then awaken the southern seal.”',
+    historicalSignificance:
+      'Explains the dual-branch fail-safe engineering protecting the central aqueduct hub against pressure surges.',
+    symbol: '⟐',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'stela_west_valves',
+    category: 'inscription',
+    title: 'Valve Harmonic Tablet',
+    location: 'Whispering Aqueduct · Western Valve Chamber',
+    description:
+      '“Quarter-turn the Triad Wheels to mirror the mountain fall: ONE notch for the Intake Wheel, TWO notches for the Split Weir, ONE notch for the Chasm Seal.”',
+    historicalSignificance:
+      'Preserves the exact mechanical calibration sequence used by aqueduct wardens.',
+    symbol: '⚙',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'stela_east_pressure',
+    category: 'inscription',
+    title: 'Tablet of Hydrostatic Balance',
+    location: 'Whispering Aqueduct · Eastern Pressure Chamber',
+    description:
+      '“Three cisterns uphold six measures of living head: Medium (2) stands the Intake, Highest (3) climbs the Central Spire, and Low (1) rests the South Weir.”',
+    historicalSignificance:
+      'Reveals how balanced differential water columns actuated heavy limestone counterweights.',
+    symbol: '⚖',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'stela_aqueduct_sanctum',
+    category: 'inscription',
+    title: 'Vow of the Distribution Keepers',
+    location: 'Whispering Aqueduct · Relic Sanctum',
+    description:
+      '“What enters through the chasm descends further still — down toward the Primeval Cistern where the Silent Reservoir awaits.”',
+    historicalSignificance:
+      'Points directly from the Whispering Aqueduct toward a vast subterranean reservoir beneath the Forgotten Ruins.',
+    symbol: '✦',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'relic_prism_still_waters',
+    category: 'relic',
+    title: 'Aqualith Current Sigil (Prism of Still Waters)',
+    location: 'Whispering Aqueduct · Relic Sanctum',
+    description:
+      'A faceted cyan hydraulic sigil crystal harvested from the Sanctum altar. Light refracts through its core in undulating river bands.',
+    historicalSignificance:
+      'Unlocked deep hydrostatic visions linking the Shadow Thicket aqueduct to an immense underground cistern further south.',
+    symbol: '🔷',
+    chapterId: 'chapter_2',
+  },
+  {
+    id: 'history_rivers_beneath',
+    category: 'history',
+    title: 'The Rivers Beneath',
+    location: 'Aqualith Hydraulic Archives · Chapter 2',
+    description:
+      'Subterranean channels beneath the Whispering Aqueduct never terminated in the valley soil; they plunged deeper toward a colossal buried reservoir.',
+    historicalSignificance:
+      'Proves the valley settlements shared one continuous underground water grid — though why its keepers sealed the core remains unknown.',
+    symbol: '♒',
+    chapterId: 'chapter_2',
+  },
 
   // Civilization History
   {
@@ -544,6 +628,20 @@ export const RELIC_MEMORIES: RelicMemory[] = [
     clue: 'Clue Discovered: The Sunken Water Gate is only one intake of a vast interconnected underground network stretching northeast toward the Whispering Aqueduct.',
     cinematicId: 'sanctum_relic_memory',
   },
+  {
+    id: 'memory_rivers_beneath',
+    relicName: 'Prism of Still Waters',
+    title: 'The Rivers Beneath',
+    chapterId: 'chapter_2',
+    symbol: '🔷',
+    fragments: [
+      'Golden-cyan light surges upward from the Current Sigil, tracing hidden channels far beneath the Shadow Thicket.',
+      'In the memory, twin mountain torrents pour through the Distribution Hall and plunge south into a colossal subterranean cavern — the Silent Reservoir.',
+      'Yet the final gate of the ancient stewards stands empty and unscarred, leaving the cause of the Great Silence shrouded in mystery.',
+    ],
+    clue: 'Clue Discovered: The restored aqueduct channels feed directly toward the Silent Reservoir beneath the Forgotten Ruins.',
+    cinematicId: 'aqueduct_relic_memory',
+  },
 ]
 
 export const CONTEXTUAL_DIALOGUES: Record<string, ContextualDialogue> = {
@@ -595,5 +693,19 @@ export const CONTEXTUAL_DIALOGUES: Record<string, ContextualDialogue> = {
     speaker: 'Explorer',
     line: 'The river is flowing again—and the talisman is picking up a faint pulse from the northeast aqueduct.',
     durationMs: 5400,
+  },
+  aqueduct_locked: {
+    id: 'dlg_aqueduct_locked',
+    triggerKey: 'first_crystal_activation',
+    speaker: 'Explorer',
+    line: 'The Whispering Aqueduct chamber is sealed by hydrostatic locks. I need the Verdant Sluice Talisman from the Sunken Water Gate first.',
+    durationMs: 5600,
+  },
+  aqueduct_return: {
+    id: 'dlg_aqueduct_return',
+    triggerKey: 'aqueduct_returned_to_forest',
+    speaker: 'Explorer',
+    line: 'Mountain water is roaring across the Whispering Aqueduct again—and the Current Sigil points south toward the Silent Reservoir.',
+    durationMs: 5600,
   },
 }

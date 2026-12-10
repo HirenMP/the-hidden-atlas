@@ -168,6 +168,49 @@ export function triggerStoryEvent(
         next.viewedCinematics = appendUnique(next.viewedCinematics, 'forest_return_epilogue')
       }
       break
+
+    case 'aqueduct_entered':
+      if (next.chapters.chapter_2 !== 'completed') {
+        next.chapters.chapter_2 = 'in_progress'
+      }
+      next.currentChapterId = 'chapter_2'
+      next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_entrance')
+      next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'codex_whispering_ravine')
+      break
+
+    case 'aqueduct_west_restored':
+    case 'aqueduct_east_restored':
+      if (next.chapters.chapter_2 !== 'completed') {
+        next.chapters.chapter_2 = 'in_progress'
+      }
+      next.currentChapterId = 'chapter_2'
+      next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_branch_restored')
+      break
+
+    case 'aqueduct_master_restored':
+      next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_master_restoration')
+      next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'history_rivers_beneath')
+      break
+
+    case 'aqueduct_relic_collected':
+      next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'relic_prism_still_waters')
+      next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'stela_aqueduct_sanctum')
+      next.unlockedMemories = appendUnique(next.unlockedMemories, 'memory_rivers_beneath')
+      next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_relic_memory')
+      break
+
+    case 'aqueduct_returned_to_forest':
+      if (
+        next.triggeredEvents.includes('aqueduct_relic_collected') ||
+        next.triggeredEvents.includes('aqueduct_master_restored')
+      ) {
+        next.chapters.chapter_2 = 'completed'
+        if (next.chapters.chapter_3 === 'locked') {
+          next.chapters.chapter_3 = 'available'
+        }
+        next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_return_epilogue')
+      }
+      break
   }
 
   return {
@@ -225,6 +268,41 @@ export function reconcileStoryWithPhase4Progress(
       next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, cid)
     }
     next.unlockedMemories = appendUnique(next.unlockedMemories, 'memory_verdant_sluice')
+  }
+
+  const aqueductDone =
+    completedSiteIds.includes('site_whispering_aqueduct') ||
+    relics.includes('Prism of Still Waters') ||
+    quests.some((q) => q.siteId === 'site_whispering_aqueduct' && q.state === 'completed')
+
+  if (aqueductDone) {
+    next.chapters.chapter_2 = 'completed'
+    if (next.chapters.chapter_3 === 'locked') {
+      next.chapters.chapter_3 = 'available'
+    }
+    next.currentChapterId = 'chapter_2'
+    for (const ev of [
+      'aqueduct_entered',
+      'aqueduct_west_restored',
+      'aqueduct_east_restored',
+      'aqueduct_master_restored',
+      'aqueduct_relic_collected',
+      'aqueduct_returned_to_forest',
+    ] as StoryEventId[]) {
+      next.triggeredEvents = appendUnique(next.triggeredEvents, ev)
+    }
+    for (const cid of [
+      'stela_chasm_sluice',
+      'stela_dual_tributaries',
+      'stela_west_valves',
+      'stela_east_pressure',
+      'stela_aqueduct_sanctum',
+      'relic_prism_still_waters',
+      'history_rivers_beneath',
+    ]) {
+      next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, cid)
+    }
+    next.unlockedMemories = appendUnique(next.unlockedMemories, 'memory_rivers_beneath')
   }
 
   return next

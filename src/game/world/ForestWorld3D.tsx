@@ -1252,6 +1252,13 @@ const ForestWorld3D = memo(function ForestWorld3D({
       <MissionDossierDrawer
         site={activeDossierSite}
         isOpen={Boolean(activeDossierSite)}
+        lockedReason={
+          activeDossierSite?.id === 'site_whispering_aqueduct' &&
+          !playerState.completedSiteIds.includes('site_sunken_gate') &&
+          storyState?.chapters.chapter_1 !== 'completed'
+            ? 'The subterranean seal beneath the Whispering Aqueduct resonates only with the Verdant Sluice Talisman. Complete Chapter 1: The Sunken Water Gate first.'
+            : null
+        }
         onClose={() => setActiveDossierSite(null)}
         onAcceptMission={(site) => {
           setActiveDossierSite(null)
@@ -1273,7 +1280,11 @@ const ForestWorld3D = memo(function ForestWorld3D({
           setIsJournalOpen(false)
         }}
         onReplayCinematic={(cid) => {
-          if (cid === 'opening_prologue' || cid === 'forest_return_epilogue') {
+          if (
+            cid === 'opening_prologue' ||
+            cid === 'forest_return_epilogue' ||
+            cid === 'aqueduct_return_epilogue'
+          ) {
             onStartCinematic?.(cid)
           }
         }}

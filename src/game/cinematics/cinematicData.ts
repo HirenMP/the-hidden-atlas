@@ -357,6 +357,258 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
     ],
   },
 
+  aqueduct_entrance: {
+    id: 'aqueduct_entrance',
+    name: 'Chapter 2 — The Whispering Aqueduct',
+    durationSec: 5.8,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: 0, y: 6.4, z: 27 },
+        target: { x: 0, y: 2.2, z: 4 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.0,
+        position: { x: -4.2, y: 4.5, z: 14 },
+        target: { x: 0, y: 1.5, z: -4 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 5.8,
+        position: { x: 4.2, y: 4.2, z: 9 },
+        target: { x: 0, y: 1.4, z: -18 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'aq_ent_1',
+        startSec: 0.6,
+        endSec: 5.2,
+        speaker: 'Explorer',
+        text: 'An entire distribution complex carved beneath the aqueduct... both western and eastern arms are completely dry.',
+      },
+    ],
+    audioCues: [{ id: 'aq_ent_aud', atSec: 0.1, action: 'underground_suspense' }],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.6,
+        eyebrow: 'CHAPTER 2 // WHISPERS ACROSS THE CHASM',
+        title: 'The Subterranean Distribution Complex',
+        subtitle: 'Beneath The Whispering Aqueduct',
+      },
+    ],
+  },
+
+  aqueduct_branch_restored: {
+    id: 'aqueduct_branch_restored',
+    name: 'Hydraulic Branch Restored',
+    durationSec: 4.8,
+    fadeInSec: 0.35,
+    fadeOutSec: 0.45,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: -6, y: 5.2, z: 6 },
+        target: { x: 0, y: 1.2, z: 0 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 4.8,
+        position: { x: 6, y: 5.4, z: -6 },
+        target: { x: 0, y: 1.2, z: -14 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'aq_br_1',
+        startSec: 0.5,
+        endSec: 4.2,
+        speaker: 'Explorer',
+        text: 'Water is surging back toward the central manifold! One more channel feeds the Master Regulator.',
+      },
+    ],
+    audioCues: [
+      { id: 'aq_br_aud1', atSec: 0.1, action: 'water_restoration' },
+      { id: 'aq_br_aud2', atSec: 0.4, action: 'discovery' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.3,
+        endSec: 3.2,
+        eyebrow: 'TRIBUTARY CHANNEL ACTIVE',
+        title: 'Hydraulic Branch Synchronized',
+        subtitle: 'Distribution Hall Conduit',
+      },
+    ],
+  },
+
+  aqueduct_master_restoration: {
+    id: 'aqueduct_master_restoration',
+    name: 'Aqueduct Master Restoration',
+    durationSec: 6.2,
+    fadeInSec: 0.35,
+    fadeOutSec: 0.5,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: -7.5, y: 5.8, z: -12 },
+        target: { x: 0, y: 1.8, z: -24 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.2,
+        position: { x: 6.8, y: 4.8, z: -20 },
+        target: { x: 0, y: 2.2, z: -30 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 6.2,
+        position: { x: 0, y: 3.6, z: -25 },
+        target: { x: 0, y: 2.4, z: -42 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'aq_mas_1',
+        startSec: 0.5,
+        endSec: 5.5,
+        speaker: 'Explorer',
+        text: 'Both arms are united—the Master Distributor is roaring to life, and the Relic Sanctum seal just opened!',
+      },
+    ],
+    audioCues: [
+      { id: 'aq_mas_aud1', atSec: 0.1, action: 'water_restoration' },
+      { id: 'aq_mas_aud2', atSec: 1.4, action: 'stone_gate' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 3.8,
+        eyebrow: 'MASTER REGULATOR AWAKENED',
+        title: 'The Twin Channels Converge',
+        subtitle: 'Relic Sanctum Unsealed',
+      },
+    ],
+  },
+
+  aqueduct_relic_memory: {
+    id: 'aqueduct_relic_memory',
+    name: 'Relic Memory — The Rivers Beneath',
+    durationSec: 6.4,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: -4.2, y: 3.2, z: -37 },
+        target: { x: 0, y: 2.0, z: -41 },
+        easing: 'linear',
+      },
+      {
+        timeSec: 3.4,
+        position: { x: 4.2, y: 3.8, z: -38 },
+        target: { x: 0, y: 2.2, z: -41 },
+        easing: 'easeInOut',
+      },
+      {
+        timeSec: 6.4,
+        position: { x: 0, y: 4.8, z: -34 },
+        target: { x: 0, y: 1.5, z: -12 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'aq_mem_1',
+        startSec: 0.5,
+        endSec: 3.3,
+        speaker: 'Vision',
+        text: 'Golden currents spiral outward—the Whispering Aqueduct never ended in the valley.',
+      },
+      {
+        id: 'aq_mem_2',
+        startSec: 3.4,
+        endSec: 6.0,
+        speaker: 'Explorer',
+        text: 'It fed a massive underground reservoir to the south... the Silent Reservoir beneath the Forgotten Ruins.',
+      },
+    ],
+    audioCues: [{ id: 'aq_mem_aud', atSec: 0.1, action: 'relic_harmonic' }],
+    animationEvents: [
+      { id: 'aq_mem_card_on', atSec: 0.6, event: 'show_relic_memory_card' },
+      { id: 'aq_mem_card_off', atSec: 5.8, event: 'hide_relic_memory_card' },
+    ],
+    titleBanners: [
+      {
+        startSec: 0.4,
+        endSec: 3.4,
+        eyebrow: 'ANCIENT RELIC MEMORY',
+        title: 'The Rivers Beneath',
+        subtitle: 'Aqualith Current Sigil (Prism of Still Waters)',
+      },
+    ],
+  },
+
+  aqueduct_return_epilogue: {
+    id: 'aqueduct_return_epilogue',
+    name: 'Chapter 2 Completed',
+    durationSec: 5.4,
+    fadeInSec: 0.5,
+    fadeOutSec: 0.6,
+    skippable: true,
+    keyframes: [
+      {
+        timeSec: 0.0,
+        position: { x: AQUEDUCT_POS_3D.x - 10, y: 9.2, z: AQUEDUCT_POS_3D.z + 11 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 3.6, z: AQUEDUCT_POS_3D.z },
+        easing: 'linear',
+      },
+      {
+        timeSec: 5.4,
+        position: { x: AQUEDUCT_POS_3D.x + 8, y: 8.6, z: AQUEDUCT_POS_3D.z + 12 },
+        target: { x: AQUEDUCT_POS_3D.x, y: 3.2, z: AQUEDUCT_POS_3D.z - 2 },
+        easing: 'easeOut',
+      },
+    ],
+    subtitles: [
+      {
+        id: 'aq_ret_1',
+        startSec: 0.6,
+        endSec: 4.9,
+        speaker: 'Explorer',
+        text: 'Mountain water is roaring across the Whispering Aqueduct—and the Current Sigil points south toward the Silent Reservoir.',
+      },
+    ],
+    audioCues: [
+      { id: 'aq_ret_aud1', atSec: 0.1, action: 'chapter_complete' },
+      { id: 'aq_ret_aud2', atSec: 0.4, action: 'water_restoration' },
+    ],
+    animationEvents: [],
+    titleBanners: [
+      {
+        startSec: 0.5,
+        endSec: 4.6,
+        eyebrow: 'CHAPTER 2 COMPLETE',
+        title: 'Whispers Across the Chasm',
+        subtitle: 'Next Objective: Chapter 3 — Heart of the Primeval Cistern',
+      },
+    ],
+  },
+
   viewpoint_drowned_overlook: {
     id: 'viewpoint_drowned_overlook',
     name: 'Viewpoint — Drowned Valley Overlook',

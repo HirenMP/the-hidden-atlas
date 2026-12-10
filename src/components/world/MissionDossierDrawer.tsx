@@ -3,6 +3,7 @@ import type { ForestSite } from '../../types/game'
 interface MissionDossierDrawerProps {
   site: ForestSite | null
   isOpen: boolean
+  lockedReason?: string | null
   onClose: () => void
   onAcceptMission: (site: ForestSite) => void
 }
@@ -10,6 +11,7 @@ interface MissionDossierDrawerProps {
 export default function MissionDossierDrawer({
   site,
   isOpen,
+  lockedReason = null,
   onClose,
   onAcceptMission,
 }: MissionDossierDrawerProps) {
@@ -96,9 +98,26 @@ export default function MissionDossierDrawer({
           </div>
         </div>
 
+        {/* LOCKED ACCESS WARNING */}
+        {lockedReason && (
+          <div className="dossier-section dossier-locked-box" role="alert">
+            <span className="objective-label">HYDROSTATIC SEAL ACTIVE</span>
+            <p className="objective-text">{lockedReason}</p>
+          </div>
+        )}
+
         {/* ACTION BUTTONS */}
         <div className="dossier-actions">
-          {!isRestored ? (
+          {lockedReason ? (
+            <button
+              type="button"
+              className="dossier-btn dossier-btn-accept"
+              disabled
+              style={{ opacity: 0.55, cursor: 'not-allowed' }}
+            >
+              <span>REQUIRES CHAPTER 1 COMPLETION</span>
+            </button>
+          ) : !isRestored ? (
             <button
               type="button"
               className="dossier-btn dossier-btn-accept"

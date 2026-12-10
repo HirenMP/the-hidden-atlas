@@ -10,6 +10,11 @@ import PuzzleBoard from './components/puzzle/PuzzleBoard'
 import TopDownForestWorld from './components/world/TopDownForestWorld'
 import ForestWorld3D from './game/world/ForestWorld3D'
 import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
+import WhisperingAqueductTemple3D from './game/temple/WhisperingAqueductTemple3D'
+import {
+  createInitialAqueductSaveData,
+  type AqueductMissionSaveData,
+} from './game/temple/aqueductTypes'
 
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
@@ -37,7 +42,16 @@ import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/
 function App() {
   const initialSave = loadGame()
 
-  const [screen, setScreen] = useState<Screen>('world') // Default to Forest Adventure
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (
+      initialSave?.activeScreen === 'aqueduct_temple' &&
+      initialSave.aqueductTemple?.entered &&
+      !initialSave.aqueductTemple.relicCollected
+    ) {
+      return 'aqueduct_temple'
+    }
+    return 'world'
+  })
   const [previousScreen, setPreviousScreen] = useState<Screen>('world')
   const [rendererMode, setRendererMode] = useState<'3d' | '2d'>(() => {
     try {
@@ -143,6 +157,10 @@ function App() {
     exploredChunks: initialSave?.worldExpansion?.exploredChunks ?? [],
   }))
 
+  const [aqueductTemple, setAqueductTemple] = useState<AqueductMissionSaveData>(() =>
+    initialSave?.aqueductTemple ?? createInitialAqueductSaveData()
+  )
+
   const handleExploreFogCells = useCallback((cells: string[]) => {
     if (cells.length === 0) return
     setWorldExpansion((prev) => {
@@ -239,15 +257,18 @@ function App() {
       },
       discoveredSiteIds,
       unlockedLocationIds: locationsList.filter((l) => l.unlocked).map((l) => l.id),
+      activeScreen:
+        screen === 'aqueduct_temple' || screen === 'temple' ? screen : 'world',
       story: storyState,
       worldExpansion,
+      aqueductTemple,
     }
     latestSavePayloadRef.current = payload
     const timer = setTimeout(() => {
       saveGame(payload)
-    }, 1000)
+    }, 300)
     return () => clearTimeout(timer)
-  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState, worldExpansion])
+  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState, worldExpansion, aqueductTemple, screen])
 
   useEffect(() => {
     const flushSave = () => {
@@ -289,12 +310,19 @@ function App() {
         if (site.id === 'site_sunken_gate' && rendererMode === '3d') {
           // Transition into the 3D Subterranean Temple!
           setScreen('temple')
+        } else if (site.id === 'site_whispering_aqueduct' && rendererMode === '3d') {
+          const ch1Done =
+            playerState.completedSiteIds.includes('site_sunken_gate') ||
+            storyState.chapters.chapter_1 === 'completed'
+          if (ch1Done) {
+            setScreen('aqueduct_temple')
+          }
         } else {
           setScreen('puzzle')
         }
       }
     },
-    [locationsList, rendererMode]
+    [locationsList, rendererMode, playerState.completedSiteIds, storyState.chapters.chapter_1]
   )
 
   // Complete Sunken Gate quest from the underground temple exploration
@@ -352,6 +380,66 @@ function App() {
       ...prev,
       x: 765,
       y: 422,
+      facing: 'south',
+    }))
+    setScreen('world')
+  }
+
+  // Complete Whispering Aqueduct (Chapter 2) quest from underground complex
+  const handleCompleteWhisperingAqueductTemple = () => {
+    const loc = locationsList.find((l) => l.id === 2) ?? locationsList[1]
+    if (loc) setSelectedLocation(loc)
+
+    setLocationsList((prev) =>
+      prev.map((l) => (l.id === 3 ? { ...l, unlocked: true } : l))
+    )
+
+    const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 2)
+    setQuests(updatedQuests)
+
+    if (rewardGiven && completedQuest) {
+      setPlayerState((prev) => {
+        const newXp = prev.xp + completedQuest.rewards.xp
+        const newLevel = Math.floor(newXp / 300) + 1
+        const newRelics = prev.relics.includes(completedQuest.rewards.relicName)
+          ? prev.relics
+          : [...prev.relics, completedQuest.rewards.relicName]
+
+        return {
+          ...prev,
+          xp: newXp,
+          level: newLevel,
+          relics: newRelics,
+          completedSiteIds: prev.completedSiteIds.includes(completedQuest.siteId)
+            ? prev.completedSiteIds
+            : [...prev.completedSiteIds, completedQuest.siteId],
+        }
+      })
+
+      setCompletionToast({
+        title: completedQuest.title,
+        xp: completedQuest.rewards.xp,
+        relic: completedQuest.rewards.relicName,
+      })
+    }
+  }
+
+  // Seamless return from Whispering Aqueduct to Shadow Thicket exterior
+  const handleReturnFromAqueductTemple = () => {
+    const aqCompleted =
+      playerState.completedSiteIds.includes('site_whispering_aqueduct') ||
+      aqueductTemple.relicCollected
+    const alreadyPlayedReturn = storyState.viewedCinematics.includes('aqueduct_return_epilogue')
+    if (aqCompleted) {
+      handleTriggerStoryEvent('aqueduct_returned_to_forest')
+      if (!alreadyPlayedReturn) {
+        setActiveForestCinematic('aqueduct_return_epilogue')
+      }
+    }
+    setPlayerState((prev) => ({
+      ...prev,
+      x: 1510,
+      y: 745,
       facing: 'south',
     }))
     setScreen('world')
@@ -462,7 +550,7 @@ function App() {
   return (
     <main className="home-screen">
       {/* MISSION COMPLETION NOTIFICATION BANNER (shown outside temple so temple restoration banner stays clean) */}
-      {completionToast && screen !== 'temple' && (
+      {completionToast && screen !== 'temple' && screen !== 'aqueduct_temple' && (
         <aside className="forest-completion-toast" role="status" aria-live="polite">
           <div className="toast-icon">✦</div>
           <div className="toast-content">
@@ -546,6 +634,23 @@ function App() {
         />
       )}
 
+      {/* 1.6. SUBTERRANEAN COMPLEX: THE WHISPERING AQUEDUCT (CHAPTER 2) */}
+      {screen === 'aqueduct_temple' && (
+        <WhisperingAqueductTemple3D
+          playerState={playerState}
+          quests={quests}
+          activeQuestId={activeQuestId}
+          storyState={storyState}
+          initialAqueductSave={aqueductTemple}
+          onUpdateAqueductSave={setAqueductTemple}
+          onTriggerStoryEvent={handleTriggerStoryEvent}
+          onMarkCinematicViewed={handleMarkCinematicViewed}
+          onUpdatePlayerState={setPlayerState}
+          onCompleteQuest={handleCompleteWhisperingAqueductTemple}
+          onReturnToForest={handleReturnFromAqueductTemple}
+        />
+      )}
+
       {/* 2. HOME SCREEN */}
       {screen === 'home' && (
         <HomeScreen onNavigate={setScreen} />
@@ -599,7 +704,7 @@ function App() {
       )}
 
       {/* FOOTER (Shown on non-world non-temple screens) */}
-      {screen !== 'world' && screen !== 'temple' && (
+      {screen !== 'world' && screen !== 'temple' && screen !== 'aqueduct_temple' && (
         <footer className="home-footer">
           <span>© TIDELINE — THE LOST CIVILIZATION</span>
           <span>EXPLORE · RESTORE · AWAKEN</span>
