@@ -5,19 +5,20 @@ import type { Location, Screen } from '../types/game'
 
 interface AdventureMapProps {
   locations?: Location[]
+  readOnly?: boolean
   onNavigate: (screen: Screen) => void
-  onSelectLocation: (location: Location) => void
+  onSelectLocation?: (location: Location) => void
 }
 
 export default function AdventureMap({
   locations = defaultLocations,
+  readOnly = false,
   onNavigate,
   onSelectLocation,
 }: AdventureMapProps) {
   const handleLocationClick = (location: Location) => {
-    if (!location.unlocked) return
-    onSelectLocation(location)
-    onNavigate('location')
+    if (!location.unlocked || readOnly) return
+    onSelectLocation?.(location)
   }
 
   return (
@@ -41,16 +42,16 @@ export default function AdventureMap({
           aqueducts, and awaken the primeval wellspring.
         </p>
 
-        <div style={{ margin: '20px 0 32px' }}>
+        {!readOnly && <div style={{ margin: '20px 0 32px' }}>
           <button
             type="button"
             className="primary-button"
             onClick={() => onNavigate('world')}
           >
-            <span>🌲 Enter The Forgotten Forest (3D Wilderness)</span>
+            <span>🌲 Enter the Forgotten Forest</span>
             <span className="button-arrow">→</span>
           </button>
-        </div>
+        </div>}
 
         {/* 4 REGIONS CARTOGRAPHY */}
         <div className="location-section" style={{ marginBottom: '36px' }}>
@@ -91,7 +92,7 @@ export default function AdventureMap({
                   className={`location-card ${
                     location.unlocked ? 'unlocked' : 'locked'
                   }`}
-                  disabled={!location.unlocked}
+                  disabled={readOnly || !location.unlocked}
                   onClick={() => handleLocationClick(location)}
                 >
                   <span className="location-number">
@@ -105,7 +106,7 @@ export default function AdventureMap({
                   </span>
 
                   <span className="location-status">
-                    {location.unlocked ? 'Inspect Ruin →' : '🔒 Flow Dormant'}
+                    {location.unlocked ? (readOnly ? 'Available' : 'Inspect Ruin →') : '🔒 Flow Dormant'}
                   </span>
                 </button>
               )

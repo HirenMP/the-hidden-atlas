@@ -1,3 +1,4 @@
+import { useGameDialog } from '../useGameDialog'
 import { useEffect, useState } from 'react'
 import {
   getAudioPreferences,
@@ -43,10 +44,12 @@ export default function SettingsModal({
     setAudioPrefs(next)
   }
 
+  const dialogRef = useGameDialog(isOpen)
+
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.code === 'KeyG') {
+      if (!e.repeat && e.code === 'KeyG') {
         onClose()
       }
     }
@@ -59,10 +62,10 @@ export default function SettingsModal({
   const activePreset = GRAPHICS_PRESETS[preferences.quality]
 
   return (
-    <div
-      className="settings-modal-overlay"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="settings-modal-overlay game-modal-overlay"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
       aria-label="Graphics & World Settings"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -273,8 +276,8 @@ export default function SettingsModal({
               type="button"
               className="recover-btn"
               onClick={() => {
-                onRecoverPosition()
                 onClose()
+                requestAnimationFrame(onRecoverPosition)
               }}
             >
               🧭 Return to Ground / Unstuck [H]
@@ -282,6 +285,6 @@ export default function SettingsModal({
           )}
         </section>
       </div>
-    </div>
+    </dialog>
   )
 }

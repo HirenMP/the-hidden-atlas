@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ForestRegion } from '../../game/forestData'
 import { FOREST_REGIONS } from '../../game/forestData'
 import { Camera2D } from '../../game/engine/camera'
-import { resolveMovement } from '../../game/engine/collision'
+import { resolveMovement, testCircleRect } from '../../game/engine/collision'
 import type { CircleCollider, RectCollider, SporeParticle } from '../../game/engine/types'
 import {
   CAMP_SITE,
@@ -36,49 +36,99 @@ import {
 } from '../../game/audioSynth'
 import type { ForestSite, PlayerExplorerState } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
+import type { StoryProgressState } from '../../game/story/storyTypes'
 import { getActiveQuest, getDistanceToQuest } from '../../game/quests/questManager'
 import QuestJournal from '../quest/QuestJournal'
 import MissionDossierDrawer from './MissionDossierDrawer'
 import WorldHUD from './WorldHUD'
+import ThresholdRouteMap from './ThresholdRouteMap'
+import type { ThresholdProgress, ThresholdStation } from '../../game/threshold/thresholdProgress'
+import { CHAPTER5_LEAD, SOUTHERN_LEAD } from '../../game/threshold/thresholdProgress'
+import {
+  FOREST_APPROACH_POINT, fromThresholdMap, getThresholdAction, getThresholdStation, getThresholdTargets,
+  LOCAL_HEIGHT, LOCAL_SCALE, LOCAL_WIDTH, thresholdSpawn, THRESHOLD_STATIONS, toThresholdMap,
+} from '../../game/threshold/thresholdWorld'
+import {
+  drawSouthernApproach, drawThresholdMap, isOnSouthernApproach, THRESHOLD_POOL_COLLIDERS, THRESHOLD_STONE_COLLIDERS, THRESHOLD_TREE_COLLIDERS,
+} from '../../game/threshold/thresholdMap2D'
 import './ForestWorld.css'
 
 interface TopDownForestWorldProps {
+  threshold?: ThresholdProgress
+  southernTarget?: 'catacombs' | 'sanctuary'
+  southernObjective?: string
+  thresholdPanelOpen?: boolean
+  onThresholdStation?: (station: ThresholdStation) => void
+  onReplaySentinel?: () => void
   playerState: PlayerExplorerState
   quests: Quest[]
   activeQuestId: string | null
+  storyState: StoryProgressState
+  getMissionLockReason: (locationId: number) => string | null
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onLaunchMission: (site: ForestSite) => void
   onDiscoverQuest: (siteId: string) => void
   onSelectActiveQuest: (questId: string) => void
   onExitToMenu: () => void
   onOpenMap: () => void
+  onSwitchTo3D: () => void
+  rendererNotice?: string
+  canRetry3D: boolean
 }
 
 export default function TopDownForestWorld({
   playerState,
+  threshold,
+  southernTarget,
+  southernObjective,
+  thresholdPanelOpen,
+  onThresholdStation,
+  onReplaySentinel,
   quests,
   activeQuestId,
+  storyState,
+  getMissionLockReason,
   onUpdatePlayerState,
   onLaunchMission,
   onDiscoverQuest,
   onSelectActiveQuest,
   onExitToMenu,
   onOpenMap,
+  onSwitchTo3D,
+  rendererNotice,
+  canRetry3D,
 }: TopDownForestWorldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   // Quest Journal Modal state
   const [isJournalOpen, setIsJournalOpen] = useState(false)
+  const [routeMapPlayer, setRouteMapPlayer] = useState<{ x: number; y: number } | null>(null)
+
+  const localRoute = threshold?.inRoute === true
+  const thresholdRef = useRef(threshold)
+  const [nearStation, setNearStation] = useState<ThresholdStation | null>(null)
+  const nearStationRef = useRef<ThresholdStation | null>(null)
+  useEffect(() => { thresholdRef.current = threshold }, [threshold])
+  const localStart = localRoute ? thresholdSpawn(threshold.checkpoint, '2d') : playerState
 
   // Map obstacles & static objects (generated once)
-  const mapData = useMemo(() => generateForestObstacles(), [])
+  const approachOpen = Boolean(threshold)
+  const mapData = useMemo(() => {
+    const map = generateForestObstacles()
+    if (!approachOpen || localRoute) return map
+    return {
+      ...map,
+      trees: map.trees.filter((tree) => !isOnSouthernApproach(tree.x, tree.y, tree.trunkRadius)),
+      rocks: map.rocks.filter((rock) => !isOnSouthernApproach(rock.x, rock.y, rock.radius)),
+    }
+  }, [approachOpen, localRoute])
 
   // Player position & movement physics state
   const playerRef = useRef({
-    x: playerState.x || 480,
-    y: playerState.y || 480,
-    radius: 14,
+    x: localStart.x,
+    y: localStart.y,
+    radius: localRoute ? 11 : 14,
     facingAngle: 0,
     targetAngle: 0,
     walkCycle: 0,
@@ -113,7 +163,8 @@ export default function TopDownForestWorld({
 
   // Mission Dossier
   const [activeDossierSite, setActiveDossierSite] = useState<ForestSite | null>(null)
-  const activeDossierRef = useRef<ForestSite | null>(null)
+  const controlsLocked = Boolean(activeDossierSite) || isJournalOpen || Boolean(routeMapPlayer) || thresholdPanelOpen
+  const controlsLockedRef = useRef(controlsLocked)
   const nearbySiteRef = useRef<ForestSite | null>(null)
   const canInteractRef = useRef(false)
   const discoveredSiteIdsRef = useRef<Set<string>>(new Set(playerState.completedSiteIds))
@@ -157,10 +208,10 @@ export default function TopDownForestWorld({
     sitesRef.current = sites
   }, [sites])
 
-  // Keep active dossier ref in sync
   useEffect(() => {
-    activeDossierRef.current = activeDossierSite
-  }, [activeDossierSite])
+    controlsLockedRef.current = controlsLocked
+    if (controlsLocked) keysRef.current = {}
+  }, [controlsLocked])
 
   useEffect(() => {
     isRainingRef.current = isRaining
@@ -168,10 +219,23 @@ export default function TopDownForestWorld({
 
   // Callbacks
   const handleInspect = useCallback(() => {
-    if (nearbySiteRef.current) {
-      setActiveDossierSite(nearbySiteRef.current)
+    if (controlsLockedRef.current) return
+    if (nearStationRef.current) onThresholdStation?.(nearStationRef.current)
+    else if (canInteractRef.current && nearbySiteRef.current) setActiveDossierSite(nearbySiteRef.current)
+  }, [onThresholdStation])
+
+  const handleSwitchTo3D = () => {
+    const { x, y, stamina } = playerRef.current
+    if (!localRoute) {
+      onUpdatePlayerState((prev) => ({ ...prev, x: Math.round(x), y: Math.round(y), stamina: Math.round(stamina) }))
     }
-  }, [])
+    onSwitchTo3D()
+  }
+
+  const handleOpenMap = useCallback(() => {
+    if (localRoute) setRouteMapPlayer({ x: playerRef.current.x, y: playerRef.current.y })
+    else onOpenMap()
+  }, [localRoute, onOpenMap])
 
   const handleToggleAudio = useCallback(() => {
     const muted = toggleAudioMute()
@@ -188,11 +252,10 @@ export default function TopDownForestWorld({
   }, [])
 
   const handleVirtualKeyDown = useCallback((code: string) => {
-    keysRef.current[code] = true
-    if (code === 'KeyE' && nearbySiteRef.current && canInteractRef.current) {
-      setActiveDossierSite(nearbySiteRef.current)
-    }
-  }, [])
+    if (controlsLockedRef.current) return
+    if (code === 'KeyE') handleInspect()
+    else keysRef.current[code] = true
+  }, [handleInspect])
 
   const handleVirtualKeyUp = useCallback((code: string) => {
     keysRef.current[code] = false
@@ -201,13 +264,11 @@ export default function TopDownForestWorld({
   // Keyboard controls listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (activeDossierRef.current) {
-        if (e.key === 'Escape') setActiveDossierSite(null)
-        return
-      }
+      if (controlsLockedRef.current || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
 
       keysRef.current[e.code] = true
       if (e.shiftKey) keysRef.current.ShiftLeft = true
+      if (e.repeat) return
 
       if (e.code === 'KeyR') {
         setIsRaining((prev) => {
@@ -218,18 +279,14 @@ export default function TopDownForestWorld({
         })
       }
 
-      if (e.code === 'KeyE') {
-        if (nearbySiteRef.current && canInteractRef.current) {
-          setActiveDossierSite(nearbySiteRef.current)
-        }
-      }
+      if (e.code === 'KeyE') handleInspect()
 
       if (e.code === 'KeyM') {
-        onOpenMap()
+        handleOpenMap()
       }
 
       if (e.code === 'KeyJ') {
-        setIsJournalOpen((prev) => !prev)
+        setIsJournalOpen(true)
       }
     }
 
@@ -240,12 +297,15 @@ export default function TopDownForestWorld({
 
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
+    const clearKeys = () => { keysRef.current = {} }
+    window.addEventListener('blur', clearKeys)
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
+      window.removeEventListener('blur', clearKeys)
     }
-  }, [onOpenMap])
+  }, [handleOpenMap, handleInspect])
 
   // Periodic ambient wind sounds
   useEffect(() => {
@@ -275,7 +335,9 @@ export default function TopDownForestWorld({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const camera = new Camera2D(MAP_WIDTH, MAP_HEIGHT)
+    const worldWidth = localRoute ? LOCAL_WIDTH : MAP_WIDTH
+    const worldHeight = localRoute ? LOCAL_HEIGHT : MAP_HEIGHT
+    const camera = new Camera2D(worldWidth, worldHeight)
 
     const ZOOM = 1.55
 
@@ -292,61 +354,73 @@ export default function TopDownForestWorld({
     handleResize()
     window.addEventListener('resize', handleResize)
 
-    // Center camera on player immediately
-    camera.follow(playerRef.current, true)
-
     // Pre-calculate collision obstacles
     const circleColliders: CircleCollider[] = []
     const rectColliders: RectCollider[] = []
 
-    // Tree trunks
-    for (const tree of mapData.trees) {
+    const startingPlayer = playerRef.current
+    if (localRoute) {
+      circleColliders.push(...THRESHOLD_STONE_COLLIDERS, ...THRESHOLD_TREE_COLLIDERS)
+      rectColliders.push(...THRESHOLD_POOL_COLLIDERS)
+    } else {
+      // Tree trunks
+      for (const tree of mapData.trees) {
+        circleColliders.push({
+          x: tree.x,
+          y: tree.y,
+          radius: tree.trunkRadius,
+        })
+      }
+
+      // Rocks
+      for (const rock of mapData.rocks) {
+        circleColliders.push({
+          x: rock.x,
+          y: rock.y,
+          radius: rock.radius,
+        })
+      }
+
+      // Campsite tent obstacle
+      const campTent = {
+        x: CAMP_SITE.x - CAMP_SITE.tentWidth / 2,
+        y: CAMP_SITE.y - CAMP_SITE.tentHeight / 2,
+        width: CAMP_SITE.tentWidth,
+        height: CAMP_SITE.tentHeight,
+      }
+      rectColliders.push(campTent)
+
+      // Fresh and legacy 2D positions can be inside the tent.
+      if (testCircleRect(startingPlayer, campTent)) {
+        startingPlayer.y = Math.floor(campTent.y - startingPlayer.radius) - 2
+      }
+
+      // Campfire ring
       circleColliders.push({
-        x: tree.x,
-        y: tree.y,
-        radius: tree.trunkRadius,
+        x: CAMP_SITE.x + 40,
+        y: CAMP_SITE.y + 40,
+        radius: CAMP_SITE.fireRadius,
       })
+
+      // Discovery Site stone pillar obstacles
+      for (const site of DISCOVERY_SITES_PHASE1) {
+        const sx = site.worldPosition.x
+        const sy = site.worldPosition.y
+        // 4 stone pillars per site
+        circleColliders.push(
+          { x: sx - 32, y: sy - 32, radius: 10 },
+          { x: sx + 32, y: sy - 32, radius: 10 },
+          { x: sx - 32, y: sy + 32, radius: 10 },
+          { x: sx + 32, y: sy + 32, radius: 10 }
+        )
+      }
+
     }
-
-    // Rocks
-    for (const rock of mapData.rocks) {
-      circleColliders.push({
-        x: rock.x,
-        y: rock.y,
-        radius: rock.radius,
-      })
-    }
-
-    // Campsite tent obstacle
-    rectColliders.push({
-      x: CAMP_SITE.x - CAMP_SITE.tentWidth / 2,
-      y: CAMP_SITE.y - CAMP_SITE.tentHeight / 2,
-      width: CAMP_SITE.tentWidth,
-      height: CAMP_SITE.tentHeight,
-    })
-
-    // Campfire ring
-    circleColliders.push({
-      x: CAMP_SITE.x + 40,
-      y: CAMP_SITE.y + 40,
-      radius: CAMP_SITE.fireRadius,
-    })
-
-    // Discovery Site stone pillar obstacles
-    for (const site of DISCOVERY_SITES_PHASE1) {
-      const sx = site.worldPosition.x
-      const sy = site.worldPosition.y
-      // 4 stone pillars per site
-      circleColliders.push(
-        { x: sx - 32, y: sy - 32, radius: 10 },
-        { x: sx + 32, y: sy - 32, radius: 10 },
-        { x: sx - 32, y: sy + 32, radius: 10 },
-        { x: sx + 32, y: sy + 32, radius: 10 }
-      )
-    }
+    camera.follow(startingPlayer, true)
 
     let animId = 0
     let lastTime = performance.now()
+    let lastPositionSync = 0
     const spores: SporeParticle[] = mapData.spores.map((s) => ({ ...s }))
 
     // Campfire sparks
@@ -368,7 +442,7 @@ export default function TopDownForestWorld({
       const delta = Math.min((currentTime - lastTime) / 1000, 0.08)
       lastTime = currentTime
       const p = playerRef.current
-      const keys = keysRef.current
+      const keys = controlsLockedRef.current ? {} : keysRef.current
       const isRainingNow = isRainingRef.current
 
       // --- 1. MOVEMENT INPUT & PHYSICS ---
@@ -417,8 +491,8 @@ export default function TopDownForestWorld({
           p.radius,
           circleColliders,
           rectColliders,
-          MAP_WIDTH,
-          MAP_HEIGHT
+          worldWidth,
+          worldHeight
         )
         p.x = newPos.x
         p.y = newPos.y
@@ -454,60 +528,85 @@ export default function TopDownForestWorld({
       ctx.save()
       ctx.scale(ZOOM, ZOOM)
 
-      // Rich loamy forest floor, moss carpets, ferns, fallen leaves
-      drawForestGround(ctx, camera, camera.viewportWidth, camera.viewportHeight, currentTime)
+      const expedition = thresholdRef.current
+      if (localRoute && expedition) {
+        drawThresholdMap(ctx, camera, p, expedition, southernTarget)
+      } else {
+        // Rich loamy forest floor, moss carpets, ferns, fallen leaves
+        drawForestGround(ctx, camera, camera.viewportWidth, camera.viewportHeight, currentTime)
 
-      // Organic earthen trails with stepping stones
-      drawForestPaths(ctx, camera)
+        // Organic earthen trails with stepping stones
+        drawForestPaths(ctx, camera)
+        if (expedition) drawSouthernApproach(ctx, camera)
 
-      // Flowing translucent river with ripples and stepping stone crossing
-      drawForestRiver(ctx, camera, currentTime)
+        // Flowing translucent river with ripples and stepping stone crossing
+        drawForestRiver(ctx, camera, currentTime)
 
-      // Explorer campsite with A-frame tent, supply crates, and flickering campfire
-      drawCampsite(ctx, camera, CAMP_SITE, currentTime, fireSparks)
+        // Explorer campsite with A-frame tent, supply crates, and flickering campfire
+        drawCampsite(ctx, camera, CAMP_SITE, currentTime, fireSparks)
 
-      // Ancient hydraulic sanctuary ruins (Sanctuary platform, monolith pillars, glowing runes, floating relic)
-      drawAncientSites(ctx, camera, sitesRef.current, currentTime)
+        // Ancient hydraulic sanctuary ruins (Sanctuary platform, monolith pillars, glowing runes, floating relic)
+        drawAncientSites(ctx, camera, sitesRef.current, currentTime)
 
-      // Moss-covered granite boulders
-      drawRocks(ctx, camera, mapData.rocks)
+        // Moss-covered granite boulders
+        drawRocks(ctx, camera, mapData.rocks)
 
-      // Gnarled tree trunks and exposed root flares
-      drawTreeTrunksAndRoots(ctx, camera, mapData.trees)
+        // Gnarled tree trunks and exposed root flares
+        drawTreeTrunksAndRoots(ctx, camera, mapData.trees)
 
-      // Human explorer character (stride, boots, tunic, backpack, lantern beam, cyan amulet)
-      drawExplorerCharacter(ctx, camera, p)
+        // Human explorer character (stride, boots, tunic, backpack, lantern beam, cyan amulet)
+        drawExplorerCharacter(ctx, camera, p)
 
-      // Overhead leafy tree crowns (multi-lobed clouds with proximity transparency)
-      drawTreeCanopies(ctx, camera, mapData.trees, p)
+        // Overhead leafy tree crowns (multi-lobed clouds with proximity transparency)
+        drawTreeCanopies(ctx, camera, mapData.trees, p)
 
-      // Ambient bioluminescent spores & fireflies
-      drawBioluminescentSpores(ctx, camera, spores, currentTime)
+        // Ambient bioluminescent spores & fireflies
+        drawBioluminescentSpores(ctx, camera, spores, currentTime)
 
-      // Balanced ambient lighting, daylight sunbeams & framing vignette
-      drawAtmosphereAndLighting(
-        ctx,
-        camera,
-        camera.viewportWidth,
-        camera.viewportHeight,
-        p,
-        sitesRef.current,
-        currentTime,
-        isRainingNow
-      )
+        // Balanced ambient lighting, daylight sunbeams & framing vignette
+        drawAtmosphereAndLighting(
+          ctx,
+          camera,
+          camera.viewportWidth,
+          camera.viewportHeight,
+          p,
+          sitesRef.current,
+          currentTime,
+          isRainingNow
+        )
 
-      // Rain weather particles
-      if (isRainingNow) {
-        drawRainParticles(ctx, camera.viewportWidth, camera.viewportHeight, raindrops, delta)
+        // Rain weather particles
+        if (isRainingNow) {
+          drawRainParticles(ctx, camera.viewportWidth, camera.viewportHeight, raindrops, delta)
+        }
+
+        if (expedition && !localRoute) {
+          const sign = camera.worldToScreen(FOREST_APPROACH_POINT)
+          ctx.fillStyle = '#bde6bd'
+          ctx.fillRect(sign.x - 11, sign.y - 9, 22, 13)
+          ctx.fillStyle = '#234d36'
+          ctx.fillRect(sign.x - 2, sign.y + 4, 4, 10)
+          ctx.font = 'bold 12px system-ui'
+          ctx.fillStyle = '#e3f4e3'
+          ctx.fillText('Southern overflow', sign.x - 52, sign.y - 15)
+        }
       }
-
       ctx.restore()
+
+      const southernPos = localRoute ? fromThresholdMap(p.x, p.y) : null
+      const station = southernPos
+        ? getThresholdStation(southernPos.x, southernPos.z)
+        : expedition && Math.hypot(p.x - FOREST_APPROACH_POINT.x, p.y - FOREST_APPROACH_POINT.y) < 55 ? 'approach' : null
+      if (nearStationRef.current !== station) {
+        nearStationRef.current = station
+        setNearStation(station)
+      }
 
       // --- 15. PROXIMITY & DISCOVERY DETECTION ---
       let foundNearby: ForestSite | null = null
       let canAct = false
 
-      for (const site of sitesRef.current) {
+      for (const site of localRoute ? [] : sitesRef.current) {
         const d = Math.hypot(p.x - site.worldPosition.x, p.y - site.worldPosition.y)
         if (d <= site.discoveryRadius) {
           foundNearby = site
@@ -539,7 +638,7 @@ export default function TopDownForestWorld({
       // --- 16. LIVE COMPASS CALCULATION ---
       let closestSite: ForestSite | null = null
       let closestDist = Infinity
-      for (const s of sitesRef.current) {
+      for (const s of localRoute ? [] : sitesRef.current) {
         if (s.status === 'restored') continue
         const d = Math.hypot(s.worldPosition.x - p.x, s.worldPosition.y - p.y)
         if (d < closestDist) {
@@ -548,7 +647,19 @@ export default function TopDownForestWorld({
         }
       }
 
-      if (closestSite) {
+      const target = expedition && localRoute ? getThresholdTargets(expedition, southernTarget)[0] : null
+      if (target || (expedition && !expedition.completed && !expedition.entered && !localRoute &&
+        Math.hypot(p.x - FOREST_APPROACH_POINT.x, p.y - FOREST_APPROACH_POINT.y) < 850)) {
+        const pos = target ? THRESHOLD_STATIONS[target].position : null
+        const mark = pos ? toThresholdMap(pos.x, pos.z) : FOREST_APPROACH_POINT
+        const name = target ? THRESHOLD_STATIONS[target].name : 'Southern Overflow Trail'
+        const dist = Math.round(Math.hypot(mark.x - p.x, mark.y - p.y) / (localRoute ? LOCAL_SCALE : 1 / 0.14))
+        const dir = Math.round(Math.atan2(mark.x - p.x, p.y - mark.y) * 180 / Math.PI)
+        if (lastCompassRef.current?.name !== name || lastCompassRef.current.dist !== dist || lastCompassRef.current.dir !== dir) {
+          lastCompassRef.current = { name, dist, dir }
+          setNearestSiteInfo({ name, distMeters: dist, directionDeg: dir })
+        }
+      } else if (closestSite) {
         const angleRad = Math.atan2(
           closestSite.worldPosition.x - p.x,
           closestSite.worldPosition.y - p.y
@@ -582,6 +693,16 @@ export default function TopDownForestWorld({
         setCoordinates(`Grid [${gridX}, ${gridZ}] · Top-Down`)
       }
 
+      if (!localRoute && currentTime - lastPositionSync >= 500) {
+        lastPositionSync = currentTime
+        const savedStamina = Math.round(p.stamina)
+        onUpdatePlayerStateRef.current((prev) => (
+          prev.x === gridX && prev.y === gridZ && prev.stamina === savedStamina
+            ? prev
+            : { ...prev, x: gridX, y: gridZ, stamina: savedStamina }
+        ))
+      }
+
       const foundRegion = FOREST_REGIONS.find(
         (r) =>
           p.x >= r.rect.x &&
@@ -612,14 +733,14 @@ export default function TopDownForestWorld({
     return () => {
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', handleResize)
-      onUpdate((prev) => ({
+      if (!localRoute) onUpdate((prev) => ({
         ...prev,
         x: Math.round(player.x),
         y: Math.round(player.y),
         stamina: Math.round(player.stamina),
       }))
     }
-  }, [mapData, activeQuest])
+  }, [mapData, activeQuest, localRoute, southernTarget])
 
   return (
     <div ref={containerRef} className="forest-world-container">
@@ -640,12 +761,21 @@ export default function TopDownForestWorld({
 
       {/* TOP & BOTTOM WILDERNESS HUD */}
       <WorldHUD
-        currentRegion={currentRegion}
+        rendererNotice={rendererNotice}
+        onSwitchTo3D={canRetry3D ? handleSwitchTo3D : undefined}
+        currentRegion={localRoute ? {
+          name: 'The Abyssal Wilds', description: 'The southern tributaries',
+        } : currentRegion}
+        expeditionPrompt={nearStation ? {
+          name: THRESHOLD_STATIONS[nearStation].name,
+          action: getThresholdAction(nearStation, localRoute),
+        } : undefined}
+        expeditionObjective={threshold?.completed ? southernObjective ?? CHAPTER5_LEAD : threshold && !threshold.entered ? SOUTHERN_LEAD : undefined}
         coordinates={coordinates}
         xp={playerState.xp}
         level={playerState.level}
         relicsCount={playerState.relics.length}
-        totalRelics={DISCOVERY_SITES_PHASE1.length}
+        totalRelics={DISCOVERY_SITES_PHASE1.length + (threshold ? 1 : 0) + (threshold?.completed ? 1 : 0)}
         nearbySite={nearbySite}
         canInteract={canInteract}
         isRaining={isRaining}
@@ -659,7 +789,7 @@ export default function TopDownForestWorld({
         onToggleWeather={handleToggleWeather}
         onInspectSite={handleInspect}
         onExitToMenu={onExitToMenu}
-        onOpenMap={onOpenMap}
+        onOpenMap={handleOpenMap}
         onOpenJournal={() => setIsJournalOpen(true)}
         showTouchControls={showTouchControls}
         onToggleTouchControls={() => setShowTouchControls((prev) => !prev)}
@@ -667,10 +797,21 @@ export default function TopDownForestWorld({
         onVirtualKeyUp={handleVirtualKeyUp}
       />
 
+      {routeMapPlayer && threshold && (
+        <ThresholdRouteMap
+          progress={threshold}
+          southernTarget={southernTarget}
+          player={routeMapPlayer}
+          onClose={() => setRouteMapPlayer(null)}
+          onOpenMap={() => { setRouteMapPlayer(null); onOpenMap() }}
+        />
+      )}
+
       {/* CONTEXTUAL ANCIENT EXPEDITION MISSION DOSSIER */}
       <MissionDossierDrawer
         site={activeDossierSite}
         isOpen={Boolean(activeDossierSite)}
+        lockedReason={activeDossierSite ? getMissionLockReason(activeDossierSite.locationId) : null}
         onClose={() => setActiveDossierSite(null)}
         onAcceptMission={(site) => {
           setActiveDossierSite(null)
@@ -684,6 +825,8 @@ export default function TopDownForestWorld({
         isOpen={isJournalOpen}
         quests={quests}
         activeQuestId={activeQuestId}
+        storyState={storyState}
+        onReplaySentinel={onReplaySentinel}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={(id) => {
           onSelectActiveQuest(id)

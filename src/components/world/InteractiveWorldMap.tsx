@@ -1,3 +1,4 @@
+import { useGameDialog } from '../useGameDialog'
 import { memo, useEffect, useRef, useState } from 'react'
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
@@ -50,6 +51,7 @@ import type { ForestSite } from '../../types/game'
 import './InteractiveWorldMap.css'
 
 interface InteractiveWorldMapProps {
+  campaignMarks?: { name: string; position: { x: number; z: number } }[]
   isOpen: boolean
   playerPos3D: { x: number; z: number }
   facingYaw: number
@@ -140,6 +142,7 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
   discoveredRegions,
   discoveredViewpoints,
   customWaypoints,
+  campaignMarks,
   onAddWaypoint,
   onRemoveWaypoint,
   onClose,
@@ -162,10 +165,12 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
   // Lazily built static elevation bitmap cached at module scope
   const baseTerrainBitmap = isOpen ? getOrBuildTerrainBitmap() : null
 
+  const dialogRef = useGameDialog(isOpen)
+
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.code === 'KeyM') {
+      if (!e.repeat && e.code === 'KeyM') {
         e.preventDefault()
         onClose()
       }
@@ -226,19 +231,19 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
     }
 
     // 4. Camp & Ruins Markers
+    const drawPin = (x3: number, z3: number, color: string, label: string, alwaysShow = false) => {
+      const key = getFogCellKey3D(x3, z3)
+      if (!alwaysShow && !exploredSet.has(key)) return
+      const { sx, sy } = worldToScreen(x3, z3)
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(sx, sy, 5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#e2e8f0'
+      ctx.font = '600 10px Inter, sans-serif'
+      ctx.fillText(label, sx, sy - 9)
+    }
     if (filters.ruins) {
-      const drawPin = (x3: number, z3: number, color: string, label: string, alwaysShow = false) => {
-        const key = getFogCellKey3D(x3, z3)
-        if (!alwaysShow && !exploredSet.has(key)) return
-        const { sx, sy } = worldToScreen(x3, z3)
-        ctx.fillStyle = color
-        ctx.beginPath()
-        ctx.arc(sx, sy, 5, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = '#e2e8f0'
-        ctx.font = '600 10px Inter, sans-serif'
-        ctx.fillText(label, sx, sy - 9)
-      }
       drawPin(CAMP_POS_3D.x, CAMP_POS_3D.z, '#fb923c', 'Base Camp', true)
       drawPin(HIDDEN_CAVE_POS_3D.x, HIDDEN_CAVE_POS_3D.z, '#38bdf8', 'Hidden Cave')
       drawPin(WATERFALL_BASIN_POS_3D.x, WATERFALL_BASIN_POS_3D.z, '#22d3ee', 'Emerald Cascade')
@@ -290,6 +295,10 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
         ctx.font = '700 10px Inter, sans-serif'
         ctx.fillText(site.name, sx, sy + 16)
       }
+    }
+
+    if (filters.missions) {
+      for (const mark of campaignMarks ?? []) drawPin(mark.position.x, mark.position.z, '#8cf2b8', mark.name, true)
     }
 
     // 6. Discovered Viewpoints
@@ -374,6 +383,7 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
     exploredCells,
     discoveredRegions,
     discoveredViewpoints,
+    campaignMarks,
     customWaypoints,
     sites,
     activeQuestSiteId,
@@ -418,10 +428,10 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
   }
 
   return (
-    <div
-      className="world-map-overlay"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="world-map-overlay game-modal-overlay"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
       aria-label="Archaeological World Map"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -520,6 +530,12 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
               </div>
             </section>
 
+            {campaignMarks?.length ? (
+              <section className="map-panel-card" aria-label="Uncharted Tributaries objectives">
+                <span className="map-eyebrow">Uncharted Tributaries</span>
+                <ul>{campaignMarks.map((mark) => <li key={mark.name}>{mark.name}</li>)}</ul>
+              </section>
+            ) : null}
             <section className="map-panel-card">
               <span className="map-eyebrow">MARKER FILTERS</span>
               <div className="map-filter-grid">
@@ -576,7 +592,7 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
           </aside>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 })
 

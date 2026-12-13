@@ -7,6 +7,7 @@
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #050a07;
   user-select: none;
@@ -271,6 +272,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .forest-radar {
@@ -392,6 +394,8 @@
 
 .hud-action-buttons {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -405,7 +409,7 @@
   padding: 10px 16px;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   backdrop-filter: blur(12px);
 }
 
@@ -413,8 +417,99 @@
   background: rgba(52, 211, 153, 0.2);
   border-color: #34d399;
   box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
-  transform: translateY(-2px);
 }
+
+.renderer-notice {
+  margin: 8px 0 0;
+  color: #fde7a6;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.mission-dossier-overlay {
+  inset: 0;
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  width: min(36rem, calc(100% - 24px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #407867;
+  border-radius: 16px;
+  background: #0c1d19;
+  color: #ecfaf4;
+  text-align: left;
+}
+
+.mission-dossier-overlay::backdrop {
+  background: rgba(4, 11, 9, 0.76);
+}
+
+.mission-dossier-drawer {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+}
+
+.dossier-header,
+.dossier-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.dossier-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: #b8e0d1;
+  font-size: 0.8rem;
+}
+
+.dossier-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid #31554d;
+  padding: 12px 16px;
+}
+
+.dossier-title { margin: 0.25rem 0; }
+.dossier-identity p, .dossier-section p { margin: 0.3rem 0; }
+.dossier-section { margin: 0.9rem 0; }
+.dossier-section h3 { font-size: 1rem; margin-bottom: 0.3rem; }
+.dossier-section .rewards-grid { display: grid; gap: 8px; }
+.dossier-section .reward-card { display: flex; gap: 8px; }
+.dossier-section .reward-card p { color: #bed4cb; }
+.dossier-footer-note { color: #bed4cb; font-size: 0.8rem; }
+.dossier-locked-box { color: #fde7a6; }
+
+.dossier-actions { flex-wrap: wrap; justify-content: flex-start; }
+
+.dossier-btn, .dossier-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #407867;
+  border-radius: 8px;
+  background: #15332a;
+  color: #ecfaf4;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.dossier-btn:focus-visible, .dossier-close-btn:focus-visible, .dossier-body:focus-visible {
+  outline: 2px solid #8ae8bc;
+  outline-offset: -3px;
+}
+
+.dossier-btn-accept, .dossier-btn-replay { background: #255840; }
+.dossier-btn .button-arrow, .dossier-btn .btn-arrow { margin-inline-start: 8px; }
+.dossier-btn:disabled { cursor: not-allowed; }
 
 .weather-active {
   background: rgba(56, 189, 248, 0.3) !important;
@@ -510,7 +605,6 @@
 
 .forest-inspect-btn:hover {
   background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(16, 185, 129, 0.6);
 }
 
@@ -933,6 +1027,7 @@
   font-weight: 600;
   letter-spacing: 0.5px;
   z-index: 80;
+  pointer-events: none;
 }
 
 .perf-telemetry-pill {
@@ -1062,6 +1157,8 @@
 .settings-modal-card {
   width: 100%;
   max-width: 520px;
+  max-height: 100%;
+  overflow-y: auto;
   background: linear-gradient(160deg, rgba(10, 22, 16, 0.96), rgba(6, 14, 10, 0.98));
   border: 1px solid rgba(52, 211, 153, 0.4);
   border-radius: 18px;
@@ -1227,18 +1324,134 @@
   font-weight: 700;
 }
 
-.switch-3d-float-btn {
-  position: fixed;
-  right: 24px;
-  bottom: 72px;
-  z-index: 65;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: rgba(6, 20, 13, 0.9);
-  border: 1px solid rgba(52, 211, 153, 0.55);
-  color: #6ee7b7;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
+/* Give the action row its own space before it can overflow beside the region card. */
+@media (max-width: 1100px) {
+  .world-hud-container {
+    padding: 12px;
+  }
+
+  .world-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .hud-right-panel,
+  .hud-action-buttons,
+  .forest-hint-pill {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .hud-right-panel {
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  .hud-action-buttons {
+    gap: 6px;
+  }
+
+  .hud-action-buttons .hud-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .world-bottom-bar {
+    max-width: 100%;
+  }
+
 }
 
+@media (max-width: 600px), (max-height: 540px) {
+  .world-top-bar {
+    position: relative;
+    z-index: 51;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .world-top-bar .forest-hud-block {
+    max-width: none;
+    padding: 6px 10px;
+    transition: none;
+  }
+
+  .hud-collapsible-details {
+    max-height: min(18dvh, 8rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .world-top-bar > .hud-compass-pill,
+  .hud-right-panel > .forest-radar,
+  .hud-right-panel > .forest-stats {
+    display: none;
+  }
+
+  .hud-action-buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+    gap: 4px;
+  }
+
+  .hud-action-buttons > .hud-button {
+    padding: 4px;
+    min-height: 44px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .forest-prompt {
+    max-width: 100%;
+    padding: 6px 8px;
+    margin: 0;
+    animation: none;
+  }
+
+  .forest-prompt .prompt-content { gap: 8px; }
+  .forest-prompt .prompt-site-name { font-size: 1rem; }
+  .forest-prompt .prompt-landmark-hint,
+  .forest-prompt .prompt-status-line { display: none; }
+
+  .forest-inspect-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    max-width: 55%;
+    padding: 4px 8px;
+  }
+
+  .world-hud-container:has(.virtual-controls-layer) .forest-prompt {
+    margin-bottom: auto;
+  }
+
+  .forest-hint-pill {
+    padding: 6px 10px;
+  }
+
+  .minimap-widget {
+    right: 12px;
+  }
+}
+
+@media (max-height: 540px) {
+  .virtual-controls-layer {
+    padding: 0 12px max(36px, env(safe-area-inset-bottom));
+  }
+
+  .dpad-btn,
+  .dpad-center {
+    width: 44px;
+    height: 44px;
+  }
+
+  .virtual-actions { gap: 6px; }
+
+  .action-circle-btn {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+}

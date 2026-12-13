@@ -1,3 +1,5 @@
+import type { TileRotation } from '../puzzleTypes.ts'
+
 export type AqueductStageId =
   | 'descent'
   | 'distribution_hall'
@@ -43,6 +45,7 @@ export interface AqueductMissionSaveData {
   westRestored: boolean
   eastPressures: [number, number, number]
   eastRestored: boolean
+  masterPuzzleRotations?: Record<string, TileRotation>
   masterPuzzleSolved: boolean
   masterActivated: boolean
   sanctumGateOpen: boolean
@@ -129,38 +132,69 @@ export function sanitizeAqueductSaveData(raw: unknown): AqueductMissionSaveData 
   if (!raw || typeof raw !== 'object') return base
   const c = raw as Partial<AqueductMissionSaveData>
 
+  const readNotch = (value: unknown, fallback: number) => {
+    const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN
+    return Number.isFinite(number) ? Math.floor(number) : fallback
+  }
+  const westNotch = (value: unknown) => ((readNotch(value, 0) % 4) + 4) % 4
+  const eastNotch = (value: unknown) => Math.min(3, Math.max(1, readNotch(value, 1)))
+
   const westValves: [number, number, number] =
     Array.isArray(c.westValves) && c.westValves.length === 3
       ? [
-          ((Math.floor(Number(c.westValves[0])) % 4) + 4) % 4,
-          ((Math.floor(Number(c.westValves[1])) % 4) + 4) % 4,
-          ((Math.floor(Number(c.westValves[2])) % 4) + 4) % 4,
+          westNotch(c.westValves[0]),
+          westNotch(c.westValves[1]),
+          westNotch(c.westValves[2]),
         ]
       : base.westValves
 
   const eastPressures: [number, number, number] =
     Array.isArray(c.eastPressures) && c.eastPressures.length === 3
       ? [
-          Math.min(3, Math.max(1, Math.floor(Number(c.eastPressures[0])) || 1)),
-          Math.min(3, Math.max(1, Math.floor(Number(c.eastPressures[1])) || 1)),
-          Math.min(3, Math.max(1, Math.floor(Number(c.eastPressures[2])) || 1)),
+          eastNotch(c.eastPressures[0]),
+          eastNotch(c.eastPressures[1]),
+          eastNotch(c.eastPressures[2]),
         ]
       : base.eastPressures
 
-  const westRestored = Boolean(c.westRestored) || isWestValveSolved(westValves)
-  const eastRestored = Boolean(c.eastRestored) || isEastPressureSolved(eastPressures)
-  const masterPuzzleSolved = Boolean(c.masterPuzzleSolved) && westRestored && eastRestored
-  const masterActivated = Boolean(c.masterActivated) && masterPuzzleSolved
-  const sanctumGateOpen = Boolean(c.sanctumGateOpen) && masterActivated
-  const relicCollected = Boolean(c.relicCollected) && sanctumGateOpen
+  const westRestored = (c.westRestored === true) || isWestValveSolved(westValves)
+  const eastRestored = (c.eastRestored === true) || isEastPressureSolved(eastPressures)
+  const masterPuzzleSolved = (c.masterPuzzleSolved === true) && westRestored && eastRestored
+  const masterActivated = (c.masterActivated === true) && masterPuzzleSolved
+  // Activation and opening the gate are committed together in the mission.
+  const sanctumGateOpen = masterActivated
+  const relicCollected = (c.relicCollected === true) && sanctumGateOpen
+
+  const entered = c.entered === true
+  let checkpointId = c.checkpointId && VALID_CHECKPOINTS.includes(c.checkpointId)
+    ? c.checkpointId
+    : base.checkpointId
+  if (!entered) checkpointId = base.checkpointId
+  if (checkpointId === 'relic_sanctum' && !sanctumGateOpen) checkpointId = 'master_console'
+
+  let stage = c.stage && VALID_STAGES.includes(c.stage) ? c.stage : base.stage
+  if (!entered) stage = base.stage
+  else if (relicCollected) stage = 'completed'
+  else if (sanctumGateOpen) stage = 'sanctum_unlocked'
+  else if (westRestored && eastRestored) stage = 'master_console'
+  else if (westRestored) stage = 'eastern_pressure'
+  else if (eastRestored) stage = 'western_valves'
+  else if (stage === 'master_console' || stage === 'sanctum_unlocked' || stage === 'completed') {
+    stage = checkpointId === 'staircase_top' ? 'descent' : 'distribution_hall'
+  }
+
+  const rotations = c.masterPuzzleRotations
+  const masterPuzzleRotations = rotations && typeof rotations === 'object' && !Array.isArray(rotations)
+    ? Object.fromEntries(Object.entries(rotations).filter(([, value]) =>
+        value === 0 || value === 1 || value === 2 || value === 3
+      ))
+    : undefined
 
   return {
-    entered: Boolean(c.entered),
-    stage: c.stage && VALID_STAGES.includes(c.stage) ? c.stage : base.stage,
-    checkpointId:
-      c.checkpointId && VALID_CHECKPOINTS.includes(c.checkpointId)
-        ? c.checkpointId
-        : base.checkpointId,
+    entered,
+    stage,
+    checkpointId,
+    masterPuzzleRotations,
     westValves,
     westRestored,
     eastPressures,
@@ -173,7 +207,7 @@ export function sanitizeAqueductSaveData(raw: unknown): AqueductMissionSaveData 
       ? c.readInscriptions.filter((x): x is string => typeof x === 'string')
       : [],
     hintLevel:
-      typeof c.hintLevel === 'number' && Number.isFinite(c.hintLevel)
+      !relicCollected && typeof c.hintLevel === 'number' && Number.isFinite(c.hintLevel)
         ? Math.min(3, Math.max(0, Math.floor(c.hintLevel)))
         : 0,
   }
@@ -187,10 +221,10 @@ export function deriveAqueductObjective(state: AqueductMissionSaveData): string 
     return 'Inspect the Distribution Hall and restore both Western & Eastern branches'
   }
   if (!state.westRestored) {
-    return 'Restore the Western Valve Chamber (Quarter-turn valves to I · II · I)'
+    return 'Restore the Western Valve Chamber'
   }
   if (!state.eastRestored) {
-    return 'Restore the Eastern Pressure Chamber (Calibrate sluices to 2 · 3 · 1)'
+    return 'Restore the Eastern Pressure Chamber'
   }
   if (!state.masterActivated) {
     return 'Operate the Master Control Console in the southern chamber'
@@ -205,13 +239,13 @@ export function getProgressiveHintText(
   state: AqueductMissionSaveData,
   tier: number
 ): string {
-  if (tier <= 0) return ''
+  if (tier <= 0 || state.relicCollected) return ''
   if (!state.westRestored) {
     if (tier === 1) {
       return 'Hint I: Look to the Western Chamber where three towering bronze-bound wheels regulate the mountain intake.'
     }
     if (tier === 2) {
-      return 'Hint II: Read the Valve Harmonic Tablet near the Western entrance—each wheel rotates in quarter-turns (I–IV).'
+      return 'Hint II: Read the Valve Harmonic Tablet near the Western entrance—each wheel cycles from notch 0 through notch 3.'
     }
     return 'Hint III: Set Intake Wheel 1 to Notch I (1), Split Weir Wheel 2 to Notch II (2), and Chasm Seal Wheel 3 to Notch I (1).'
   }
@@ -236,5 +270,5 @@ export function getProgressiveHintText(
   if (!state.relicCollected) {
     return 'Hint: The Sanctum Gate is open to the south—claim the Aqualith Current Sigil from the central pedestal.'
   }
-  return 'Hint: The Current Sigil is secured. Ascend the northern staircase or press Return to Forest at the exit seal.'
+  return ''
 }

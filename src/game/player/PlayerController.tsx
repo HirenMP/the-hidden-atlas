@@ -53,6 +53,7 @@ interface PlayerControllerProps {
   controlsLocked?: boolean
   isInspecting?: boolean
   isUnderground?: boolean
+  undergroundBounds?: { halfWidth: number; minZ: number; maxZ: number }
   footstepType?: 'leaves' | 'stone' | 'mud' | 'water'
   lanternIntensity?: number
   onInteract?: () => void
@@ -66,6 +67,8 @@ interface PlayerControllerProps {
     grounded: boolean
   }) => void
 }
+
+const TEMPLE_BOUNDS = { halfWidth: 15, minZ: -34, maxZ: 22 }
 
 const WALK_SPEED = 2.55
 const JOG_SPEED = 4.75
@@ -96,6 +99,7 @@ export const PlayerController = memo(function PlayerController({
   controlsLocked = false,
   isInspecting = false,
   isUnderground = false,
+  undergroundBounds = TEMPLE_BOUNDS,
   footstepType = 'leaves',
   lanternIntensity = 1.6,
   onInteract,
@@ -125,6 +129,10 @@ export const PlayerController = memo(function PlayerController({
     isInspectingRef.current = isInspecting
     onInteractRef.current = onInteract
     onTelemetryTickRef.current = onTelemetryTick
+    if (controlsLocked) {
+      keysRef.current = {}
+      jumpBufferRef.current = 0
+    }
   }, [controlsLocked, isInspecting, onInteract, onTelemetryTick])
 
   const initial3D = useMemo(() => {
@@ -160,13 +168,13 @@ export const PlayerController = memo(function PlayerController({
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLElement && e.target.isContentEditable ||
+        controlsLockedRef.current
       ) {
         return
       }
       keysRef.current[e.code] = true
-
-      if (controlsLockedRef.current) return
 
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault()
@@ -221,7 +229,12 @@ export const PlayerController = memo(function PlayerController({
 
     // Safe boundary / fall-through guard
     if (isUnderground) {
-      if (pos.y < -3.5 || Math.abs(pos.x) > 15 || pos.z < -34 || pos.z > 22) {
+      if (
+        pos.y < -3.5 ||
+        Math.abs(pos.x) > undergroundBounds.halfWidth ||
+        pos.z < undergroundBounds.minZ ||
+        pos.z > undergroundBounds.maxZ
+      ) {
         body.setTranslation({ x: 0, y: 0.85, z: 6.0 }, true)
         body.setLinvel({ x: 0, y: 0, z: 0 }, true)
         pos.x = 0

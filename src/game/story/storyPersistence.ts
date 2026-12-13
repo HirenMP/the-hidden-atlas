@@ -25,10 +25,13 @@ export function sanitizeStoryState(raw: unknown): StoryProgressState {
     }
   }
 
+  const fallbackChapterId = chapters.chapter_2 === 'completed' && chapters.chapter_3 === 'completed'
+    ? 'chapter_4'
+    : chapters.chapter_2 === 'completed' ? 'chapter_2' : base.currentChapterId
   return {
     currentChapterId: isValidChapterId(candidate.currentChapterId)
       ? candidate.currentChapterId
-      : base.currentChapterId,
+      : fallbackChapterId,
     chapters,
     triggeredEvents: Array.isArray(candidate.triggeredEvents)
       ? candidate.triggeredEvents

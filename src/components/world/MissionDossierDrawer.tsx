@@ -1,3 +1,4 @@
+import { useGameDialog } from '../useGameDialog'
 import type { ForestSite } from '../../types/game'
 
 interface MissionDossierDrawerProps {
@@ -15,6 +16,8 @@ export default function MissionDossierDrawer({
   onClose,
   onAcceptMission,
 }: MissionDossierDrawerProps) {
+  const dialogRef = useGameDialog(isOpen && site !== null)
+
   if (!isOpen || !site) return null
 
   const isRestored = site.status === 'restored'
@@ -22,11 +25,14 @@ export default function MissionDossierDrawer({
   const region = site.regionName
 
   return (
-    <aside
+    <dialog
+      ref={dialogRef}
       className="mission-dossier-overlay"
-      role="dialog"
-      aria-modal="true"
       aria-label={`Mission Dossier: ${site.name}`}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -57,54 +63,59 @@ export default function MissionDossierDrawer({
           </button>
         </div>
 
-        {/* SITE IDENTITY */}
-        <div className="dossier-identity">
-          <p className="eyebrow-accent">{region}</p>
-          <h2 className="dossier-title">{site.name}</h2>
-          <p className="dossier-subtitle">{site.title}</p>
-        </div>
+        <div className="dossier-body" tabIndex={0} aria-label="Expedition details">
+          <div className="dossier-identity">
+            <p className="eyebrow-accent">{region}</p>
+            <h2 className="dossier-title">{site.name}</h2>
+            <p className="dossier-subtitle">{site.title}</p>
+          </div>
 
-        {/* LORE & ARCHAEOLOGICAL DOSSIER */}
-        <div className="dossier-section">
-          <h3>Expedition Intelligence</h3>
-          <p className="dossier-lore">{site.lore}</p>
-        </div>
+          {/* LORE & ARCHAEOLOGICAL DOSSIER */}
+          <div className="dossier-section">
+            <h3>Expedition Intelligence</h3>
+            <p className="dossier-lore">{site.lore}</p>
+          </div>
 
-        {/* MISSION OBJECTIVE */}
-        <div className="dossier-section dossier-objective-box">
-          <span className="objective-label">HYDRAULIC EXPEDITION OBJECTIVE</span>
-          <p className="objective-text">{site.objective}</p>
-        </div>
+          {/* MISSION OBJECTIVE */}
+          <div className="dossier-section dossier-objective-box">
+            <span className="objective-label">HYDRAULIC EXPEDITION OBJECTIVE</span>
+            <p className="objective-text">{site.objective}</p>
+          </div>
 
-        {/* REWARDS */}
-        <div className="dossier-section dossier-rewards">
-          <h3>Discovery Rewards</h3>
-          <div className="rewards-grid">
-            <div className="reward-card xp-reward">
-              <span className="reward-icon">⚡</span>
-              <div>
-                <strong>+{site.rewards.xp} EXP</strong>
-                <p>Wilderness Mastery</p>
+          {/* REWARDS */}
+          <div className="dossier-section dossier-rewards">
+            <h3>Discovery Rewards</h3>
+            <div className="rewards-grid">
+              <div className="reward-card xp-reward">
+                <span className="reward-icon">⚡</span>
+                <div>
+                  <strong>+{site.rewards.xp} EXP</strong>
+                  <p>Wilderness Mastery</p>
+                </div>
               </div>
-            </div>
 
-            <div className="reward-card relic-reward">
-              <span className="reward-icon">💎</span>
-              <div>
-                <strong>{site.rewards.relicName}</strong>
-                <p>{site.rewards.relicDescription}</p>
+              <div className="reward-card relic-reward">
+                <span className="reward-icon">💎</span>
+                <div>
+                  <strong>{site.rewards.relicName}</strong>
+                  <p>{site.rewards.relicDescription}</p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* LOCKED ACCESS WARNING */}
-        {lockedReason && (
-          <div className="dossier-section dossier-locked-box" role="alert">
-            <span className="objective-label">HYDROSTATIC SEAL ACTIVE</span>
-            <p className="objective-text">{lockedReason}</p>
-          </div>
-        )}
+          {/* LOCKED ACCESS WARNING */}
+          {lockedReason && (
+            <div className="dossier-section dossier-locked-box" role="alert">
+              <span className="objective-label">HYDROSTATIC SEAL ACTIVE</span>
+              <p className="objective-text">{lockedReason}</p>
+            </div>
+          )}
+
+          <p className="dossier-footer-note">
+            *Restoring the water flow harmonizes the forgotten forest ecosystem.
+          </p>
+        </div>
 
         {/* ACTION BUTTONS */}
         <div className="dossier-actions">
@@ -115,7 +126,7 @@ export default function MissionDossierDrawer({
               disabled
               style={{ opacity: 0.55, cursor: 'not-allowed' }}
             >
-              <span>REQUIRES CHAPTER 1 COMPLETION</span>
+              <span>EXPEDITION LOCKED</span>
             </button>
           ) : !isRestored ? (
             <button
@@ -145,11 +156,7 @@ export default function MissionDossierDrawer({
             Postpone Expedition
           </button>
         </div>
-
-        <p className="dossier-footer-note">
-          *Restoring the water flow harmonizes the forgotten forest ecosystem.
-        </p>
       </div>
-    </aside>
+    </dialog>
   )
 }

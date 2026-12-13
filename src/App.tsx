@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
+import { playAnomalyChime, playWaterSurgeChime } from './game/audioSynth'
 import HomeScreen from './components/HomeScreen'
 import AdventureMap from './components/AdventureMap'
 import LocationPreview from './components/LocationPreview'
@@ -9,8 +10,26 @@ import GameHeader from './components/GameHeader'
 import PuzzleBoard from './components/puzzle/PuzzleBoard'
 import TopDownForestWorld from './components/world/TopDownForestWorld'
 import ForestWorld3D from './game/world/ForestWorld3D'
+import SanctuaryInterior from './game/sanctuary/SanctuaryInterior'
+import SanctuaryPanel, { type SanctuaryPanelState } from './components/world/SanctuaryPanel'
+import QuestJournal from './components/quest/QuestJournal'
+import {
+  FINAL_LEAD, FINAL_LOCATION_ID, SANCTUARY_QUEST, SANCTUARY_REWARD, sanctuaryObjective,
+  verifyCrossingReturns, type SanctuaryProgress,
+} from './game/sanctuary/sanctuaryProgress'
+import { ThresholdDialog, ThresholdFieldPanel, TRANSIT_ORDER } from './components/world/ThresholdPanel'
+import {
+  CHAPTER5_LEAD, CHAPTER5_LOCATION_ID, getSentinelLockReason, recordThresholdStation,
+  SENTINEL_BOARD, SOUTHERN_LEAD, THRESHOLD_LOCATION_ID, THRESHOLD_QUEST_ID, THRESHOLD_REWARD,
+  type ThresholdProgress, type ThresholdStation,
+} from './game/threshold/thresholdProgress'
+import { FOREST_APPROACH_POINT, thresholdSpawn } from './game/threshold/thresholdWorld'
+import { to3DCoords, to2DCoords } from './game/engine/WorldCoords'
+import type { PuzzleLevel } from './game/puzzleTypes'
 import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
 import WhisperingAqueductTemple3D from './game/temple/WhisperingAqueductTemple3D'
+import { SceneBoundary } from './game/settings/SceneCanvas'
+import { GRAPHICS_MESSAGES, supportsWebGL2, type GraphicsIssue } from './game/settings/graphicsSupport'
 import {
   createInitialAqueductSaveData,
   type AqueductMissionSaveData,
@@ -18,19 +37,33 @@ import {
 
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
-import { loadGame, saveGame, type WorldExpansionSaveData } from './game/save/saveManager'
+import { SAVE_VERSION, type TidelineSaveData, type WorldExpansionSaveData } from './game/save/saveManager'
+import type { SaveSession } from './game/save/saveSession'
+import type { SurveyAlignment } from './game/observatory/silentMeridian'
 import {
   acceptQuest,
   completeQuest,
-  createInitialQuests,
   discoverQuest,
 } from './game/quests/questManager'
 import {
-  createInitialStoryState,
   markCinematicViewed,
   reconcileStoryWithPhase4Progress,
   triggerStoryEvent,
+  unlockCodexEntry,
 } from './game/story/storyManager'
+import {
+  applySanctuaryProgress,
+  applyThresholdProgress,
+  completeSanctuary,
+  reconcileSanctuaryQuest,
+  completeReservoir,
+  completeThreshold,
+  reconcileThresholdQuest,
+  getCampaignLockReason,
+  reconcileReservoirStory,
+  RESERVOIR_LOCATION_ID,
+  restoreCampaignProgress,
+} from './game/story/campaignProgress'
 import type {
   CinematicId,
   StoryEventId,
@@ -39,59 +72,74 @@ import type {
 import type { Quest, QuestState } from './game/quests/questTypes'
 import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/game'
 
-function App() {
-  const initialSave = loadGame()
-
+function App({ session }: { session: SaveSession }) {
+  const { initialSave, write, release } = session
   const [screen, setScreen] = useState<Screen>(() => {
     if (
       initialSave?.activeScreen === 'aqueduct_temple' &&
-      initialSave.aqueductTemple?.entered &&
-      !initialSave.aqueductTemple.relicCollected
+      initialSave.aqueductTemple?.entered
     ) {
       return 'aqueduct_temple'
     }
     return 'world'
   })
   const [previousScreen, setPreviousScreen] = useState<Screen>('world')
-  const [rendererMode, setRendererMode] = useState<'3d' | '2d'>(() => {
+  const [renderer, setRenderer] = useState<{ mode: '2d' | '3d'; issue?: GraphicsIssue }>(() => {
     try {
-      return window.localStorage.getItem('tideline_renderer_mode') === '2d' ? '2d' : '3d'
+      if (window.localStorage.getItem('tideline_renderer_mode') === '2d') return { mode: '2d' }
     } catch {
-      return '3d'
+      // Use the default when the preference cannot be read.
     }
+    return supportsWebGL2() ? { mode: '3d' } : { mode: '2d', issue: 'unsupported' }
   })
+  const rendererMode = renderer.mode
+  const underground = screen === 'temple' || screen === 'aqueduct_temple'
+  // Keep the underground checkpoint selected while displaying its surface fallback.
+  const viewScreen = underground && rendererMode === '2d' ? 'world' : screen
+  const forestPositionRef = useRef<Pick<PlayerExplorerState, 'x' | 'y' | 'stamina'> | null>(null)
 
   const switchRendererMode = useCallback((mode: '3d' | '2d') => {
-    setRendererMode(mode)
+    if (mode === '3d' && !supportsWebGL2()) {
+      setRenderer({ mode: '2d', issue: 'unsupported' })
+      return
+    }
+
+    forestPositionRef.current = null
+    setRenderer({ mode })
     try {
       window.localStorage.setItem('tideline_renderer_mode', mode)
     } catch {
       // Ignore storage failures
     }
   }, [])
-  const [locationsList, setLocationsList] = useState<Location[]>(() => {
-    if (initialSave?.unlockedLocationIds) {
-      return initialLocations.map((loc) => ({
-        ...loc,
-        unlocked: initialSave.unlockedLocationIds.includes(loc.id) || loc.id === 1,
-      }))
-    }
-    return initialLocations
-  })
   const [selectedLocation, setSelectedLocation] =
     useState<Location>(initialLocations[0])
+  const [initialCampaign] = useState(() => restoreCampaignProgress(initialSave))
+  const [threshold, setThreshold] = useState(initialCampaign.threshold)
+  const [sanctuary, setSanctuary] = useState(initialCampaign.sanctuary)
+  const [sanctuaryPanel, setSanctuaryPanel] = useState<SanctuaryPanelState | null>(null)
+  const [sanctuaryJournal, setSanctuaryJournal] = useState(false)
+  const sanctuaryWinHandled = useRef(initialCampaign.sanctuary.completed)
+  const sanctuaryInterior = sanctuary.room !== 'surface' && viewScreen === 'world'
+  const [worldRevision, setWorldRevision] = useState(0)
+  const [thresholdPanel, setThresholdPanel] = useState<
+    { station: ThresholdStation } | { board: 'mission' | 'replay' } | null
+  >(null)
+  const [thresholdWriteFailed, setThresholdWriteFailed] = useState(false)
+  const thresholdWinHandled = useRef(initialCampaign.threshold.completed)
 
   // Persistent Player state across Forest exploration
   const [playerState, setPlayerState] = useState<PlayerExplorerState>(() => {
     if (initialSave) {
       return {
-        x: initialSave.player.x,
-        y: initialSave.player.y,
+        ...(initialCampaign.threshold.inRoute && rendererMode === '3d'
+          ? thresholdSpawn(initialCampaign.threshold.checkpoint, '3d')
+          : { x: initialSave.player.x, y: initialSave.player.y }),
         facing: 'south',
         xp: initialSave.player.xp,
         level: initialSave.player.level,
         relics: initialSave.player.relics,
-        completedSiteIds: initialSave.quests.completedQuestIds,
+        completedSiteIds: initialCampaign.completedSiteIds,
         stamina: initialSave.player.stamina,
       }
     }
@@ -108,32 +156,53 @@ function App() {
   })
 
   // Quests state initialized from save
-  const [quests, setQuests] = useState<Quest[]>(() =>
-    createInitialQuests(initialSave?.quests.states)
-  )
+  const [quests, setQuests] = useState<Quest[]>(initialCampaign.quests)
 
-  const [activeQuestId, setActiveQuestId] = useState<string | null>(() =>
-    initialSave?.quests.activeQuestId ?? 'quest_sunken_gate'
-  )
+  const [activeQuestId, setActiveQuestId] = useState<string | null>(() => {
+    const saved = initialSave?.quests.activeQuestId
+    if (saved === null) return null
+    const quest = initialCampaign.quests.find((q) => q.id === saved || q.siteId === saved)
+    if (quest?.state === 'completed' && initialCampaign.threshold.completed) return null
+    if (quest) return getCampaignLockReason(quest.locationId, initialCampaign.story) ? null : quest.id
+    return 'quest_sunken_gate'
+  })
 
   const [discoveredSiteIds, setDiscoveredSiteIds] = useState<string[]>(() =>
     initialSave?.discoveredSiteIds ?? []
   )
 
-  const [storyState, setStoryState] = useState<StoryProgressState>(() => {
-    const base = initialSave?.story ?? createInitialStoryState()
-    return reconcileStoryWithPhase4Progress(
-      base,
-      initialSave?.quests.completedQuestIds ?? [],
-      initialSave?.player.relics ?? [],
-      createInitialQuests(initialSave?.quests.states)
-    )
-  })
+  const [storyState, setStoryState] = useState<StoryProgressState>(initialCampaign.story)
+  const getMissionLockReason = useCallback((locationId: number) =>
+    getCampaignLockReason(locationId, storyState), [storyState])
+  const thresholdEligible = !getMissionLockReason(THRESHOLD_LOCATION_ID)
+  const sanctuaryEligible = threshold.completed && !getMissionLockReason(CHAPTER5_LOCATION_ID)
+  const southernTarget = sanctuary.allocations ? 'sanctuary' : undefined
+  const southernObjective = sanctuary.entered ? sanctuaryObjective(sanctuary) : undefined
+  const locationsList = useMemo(() => initialLocations.map((loc) => ({
+    ...loc,
+    unlocked: !getMissionLockReason(loc.id),
+  })), [getMissionLockReason])
 
   // Play opening cinematic automatically ONLY for brand-new 3D games
   const [activeForestCinematic, setActiveForestCinematic] = useState<CinematicId | null>(() =>
     !initialSave && rendererMode === '3d' ? 'opening_prologue' : null
   )
+
+  const handleGraphicsFailure = useCallback((issue: GraphicsIssue) => {
+    const position = forestPositionRef.current
+    if (screen === 'world' && position) {
+      setPlayerState((player) => ({ ...player, ...position }))
+    }
+    if (position) {
+      const point = to3DCoords(position.x, position.y)
+      if (thresholdEligible && point.z >= 169 && point.x >= -128 && point.x <= 52 && !threshold.inRoute) {
+        setThreshold((progress) => ({ ...progress, inRoute: true }))
+      }
+    }
+    forestPositionRef.current = null
+    setActiveForestCinematic(null)
+    setRenderer({ mode: '2d', issue })
+  }, [screen, thresholdEligible, threshold.inRoute])
 
   const handleTriggerStoryEvent = useCallback(
     (
@@ -148,6 +217,14 @@ function App() {
   const handleMarkCinematicViewed = useCallback((cinematicId: CinematicId) => {
     setStoryState((prev) => markCinematicViewed(prev, cinematicId))
   }, [])
+
+  const handleUnlockDiscovery = useCallback((id: string) => {
+    setStoryState((prev) => unlockCodexEntry(prev, id))
+  }, [])
+
+  const [silentMeridian, setSilentMeridian] = useState<SurveyAlignment | undefined>(
+    () => initialSave?.silentMeridian
+  )
 
   const [worldExpansion, setWorldExpansion] = useState<WorldExpansionSaveData>(() => ({
     currentRegionId: initialSave?.worldExpansion?.currentRegionId ?? 'verdant_woods',
@@ -231,59 +308,252 @@ function App() {
     return () => clearTimeout(timer)
   }, [completionToast])
 
-  // Debounced auto-save to localStorage so exploration & fog updates never stall frames
-  const latestSavePayloadRef = useRef<Parameters<typeof saveGame>[0] | null>(null)
-  useEffect(() => {
+  const [autosaveFailed, setAutosaveFailed] = useState(false)
+  const latestSavePayloadRef = useRef<TidelineSaveData | null>(null)
+  const createSavePayload = useCallback((
+    player = playerState,
+    currentQuests = quests,
+    story = storyState,
+    focusedQuestId = activeQuestId,
+    southernExpedition = threshold,
+    sanctuaryExpedition = sanctuary,
+  ): TidelineSaveData => {
     const states: Record<string, QuestState> = {}
-    for (const q of quests) {
-      states[q.id] = q.state
+    for (const q of currentQuests) {
+      if (q.state !== 'locked' || (q.id !== THRESHOLD_QUEST_ID && q.id !== SANCTUARY_QUEST)) states[q.id] = q.state
     }
 
-    const payload: Parameters<typeof saveGame>[0] = {
-      version: 2,
+    return {
+      version: SAVE_VERSION,
       timestamp: Date.now(),
       player: {
-        x: Math.round(playerState.x),
-        y: Math.round(playerState.y),
-        stamina: playerState.stamina ?? 100,
-        xp: playerState.xp,
-        level: playerState.level,
-        relics: playerState.relics,
+        x: Math.round(player.x),
+        y: Math.round(player.y),
+        stamina: player.stamina ?? 100,
+        xp: player.xp,
+        level: player.level,
+        relics: player.relics,
       },
       quests: {
         states,
-        activeQuestId,
-        completedQuestIds: playerState.completedSiteIds,
+        activeQuestId: focusedQuestId,
+        completedQuestIds: player.completedSiteIds,
       },
       discoveredSiteIds,
-      unlockedLocationIds: locationsList.filter((l) => l.unlocked).map((l) => l.id),
+      unlockedLocationIds: initialLocations.filter((loc) => !getCampaignLockReason(loc.id, story)).map((loc) => loc.id),
       activeScreen:
         screen === 'aqueduct_temple' || screen === 'temple' ? screen : 'world',
-      story: storyState,
+      story,
       worldExpansion,
       aqueductTemple,
+      silentMeridian,
+      threshold: southernExpedition,
+      sanctuary: sanctuaryExpedition,
     }
-    latestSavePayloadRef.current = payload
+  }, [playerState, quests, activeQuestId, discoveredSiteIds, storyState, worldExpansion, aqueductTemple, silentMeridian, threshold, sanctuary, screen])
+
+  // Debounce exploration saves. A Reservoir win flushes its entire snapshot immediately.
+  useLayoutEffect(() => {
+    latestSavePayloadRef.current = createSavePayload()
     const timer = setTimeout(() => {
-      saveGame(payload)
+      const payload = latestSavePayloadRef.current
+      if (payload) setAutosaveFailed(!write(payload))
     }, 300)
     return () => clearTimeout(timer)
-  }, [playerState, quests, activeQuestId, discoveredSiteIds, locationsList, storyState, worldExpansion, aqueductTemple, screen])
+  }, [createSavePayload, write])
 
   useEffect(() => {
     const flushSave = () => {
-      if (latestSavePayloadRef.current) {
-        saveGame(latestSavePayloadRef.current)
-      }
+      const payload = latestSavePayloadRef.current
+      if (payload) write(payload)
+    }
+    const onPageHide = (event: PageTransitionEvent) => {
+      flushSave()
+      if (event.isTrusted) release()
     }
     window.addEventListener('beforeunload', flushSave)
-    window.addEventListener('pagehide', flushSave)
+    window.addEventListener('pagehide', onPageHide)
     return () => {
       window.removeEventListener('beforeunload', flushSave)
-      window.removeEventListener('pagehide', flushSave)
+      window.removeEventListener('pagehide', onPageHide)
       flushSave()
     }
+  }, [write, release])
+
+  const persistThreshold = (
+    progress: ThresholdProgress,
+    player = playerState,
+    story = applyThresholdProgress(storyState, progress),
+    currentQuests = reconcileThresholdQuest(quests, story, progress),
+    focused = progress.completed ? null : progress.entered ? THRESHOLD_QUEST_ID : activeQuestId,
+  ) => {
+    const payload = createSavePayload(player, currentQuests, story, focused, progress)
+    if (!write(payload)) {
+      setThresholdWriteFailed(true)
+      return false
+    }
+    latestSavePayloadRef.current = payload
+    setAutosaveFailed(false)
+    setThresholdWriteFailed(false)
+    setThreshold(progress)
+    setPlayerState(player)
+    setStoryState(story)
+    setQuests(currentQuests)
+    setActiveQuestId(focused)
+    return true
+  }
+
+  const placeOnThresholdRoute = (progress: ThresholdProgress) => {
+    if (!thresholdEligible) return false
+    const point = progress.inRoute
+      ? rendererMode === '3d' ? thresholdSpawn(progress.checkpoint, '3d') : FOREST_APPROACH_POINT
+      : to2DCoords(-40, 141)
+    const player = { ...playerState, ...point }
+    if (!persistThreshold(progress, player)) return false
+    forestPositionRef.current = null
+    setWorldRevision((revision) => revision + 1)
+    setScreen('world')
+    setThresholdPanel(null)
+    return true
+  }
+
+  const handleThresholdStation = useCallback((station: ThresholdStation) => {
+    setThresholdWriteFailed(false)
+    setThresholdPanel({ station })
   }, [])
+
+  const closeThresholdPanel = () => {
+    setThresholdPanel(null)
+    setThresholdWriteFailed(false)
+  }
+
+  const persistSanctuary = (
+    progress: SanctuaryProgress,
+    surface = threshold,
+    player = playerState,
+    story = applySanctuaryProgress(storyState, progress),
+    currentQuests = reconcileSanctuaryQuest(quests, story, progress),
+  ) => {
+    const focus = progress.completed ? null : SANCTUARY_QUEST
+    const payload = createSavePayload(player, currentQuests, story, focus, surface, progress)
+    if (!write(payload)) {
+      setThresholdWriteFailed(true)
+      return false
+    }
+    latestSavePayloadRef.current = payload
+    setThresholdWriteFailed(false)
+    setAutosaveFailed(false)
+    setSanctuary(progress)
+    setThreshold(surface)
+    setPlayerState(player)
+    setStoryState(story)
+    setQuests(currentQuests)
+    setActiveQuestId(focus)
+    return true
+  }
+
+  const enterSanctuary = (room: 'annex' | 'sanctuary', atGate = false) => {
+    if (!sanctuaryEligible || (room === 'sanctuary' && !sanctuary.allocations) ||
+      (atGate && !sanctuary.completed)) return
+    const progress: SanctuaryProgress = {
+      ...sanctuary, room, entered: true,
+      checkpoint: room === 'annex' && sanctuary.allocations ? 'rack'
+        : room === 'sanctuary' && sanctuary.completed ? 'gate'
+        : room === 'sanctuary' && sanctuary.crossingReturn ? 'console' : 'entry',
+    }
+    if (persistSanctuary(progress, { ...threshold, inRoute: true, checkpoint: room === 'annex' ? 'catacombs' : 'sanctuary' })) {
+      forestPositionRef.current = null
+      setScreen('world')
+      setThresholdPanel(null)
+    }
+  }
+
+  const leaveSanctuary = () => {
+    if (!sanctuaryInterior) return
+    const surface = { ...threshold, inRoute: true, checkpoint: sanctuary.room === 'annex' ? 'catacombs' as const : 'sanctuary' as const }
+    const player = { ...playerState, ...thresholdSpawn(surface.checkpoint, '3d') }
+    if (!persistSanctuary({ ...sanctuary, room: 'surface', checkpoint: 'entry' }, surface, player)) return
+    forestPositionRef.current = null
+    setWorldRevision((previous) => previous + 1)
+    setSanctuaryPanel(null)
+  }
+
+  const closeSanctuaryPanel = () => {
+    setSanctuaryPanel(null)
+    setThresholdWriteFailed(false)
+  }
+
+  const handleSanctuaryRecord = (record: 'rack' | 'tablet') => {
+    if (!sanctuaryEligible || sanctuaryPanel !== record) return
+    if (record === 'rack' && sanctuary.room === 'annex' && !sanctuary.allocations) {
+      if (persistSanctuary({ ...sanctuary, allocations: true, checkpoint: 'rack' })) playAnomalyChime()
+    } else if (record === 'tablet' && sanctuary.room === 'sanctuary' && sanctuary.completed && !sanctuary.floodMarks) {
+      if (persistSanctuary({ ...sanctuary, floodMarks: true })) playAnomalyChime()
+    }
+  }
+
+  const handleSanctuaryMatch = (seals: string[]) => {
+    if (!sanctuaryEligible || sanctuaryPanel !== 'gallery' || sanctuary.room !== 'sanctuary' ||
+      !sanctuary.allocations || sanctuary.crossingReturn || !verifyCrossingReturns(seals)) return
+    if (persistSanctuary({ ...sanctuary, crossingReturn: true, checkpoint: 'gallery' })) playAnomalyChime()
+  }
+
+  const openServiceBoard = (replay: boolean) => {
+    if (!sanctuaryEligible || sanctuary.room !== 'sanctuary' || !sanctuary.crossingReturn ||
+      sanctuaryPanel !== 'console' || replay !== sanctuary.completed) return
+    if (!replay && !persistSanctuary({ ...sanctuary, checkpoint: 'console' })) return
+    setSanctuaryPanel(replay ? 'replay' : 'board')
+  }
+
+  const handleSanctuaryWin = (level: PuzzleLevel) => {
+    if (!sanctuaryEligible || sanctuary.room !== 'sanctuary') return false
+    if (sanctuaryPanel === 'replay') return sanctuary.completed ? undefined : false
+    if (sanctuaryPanel !== 'board') return false
+    if (sanctuaryWinHandled.current) return
+    const rotations = Object.fromEntries(level.tiles.map(({ tile }) => [tile.id, tile.rotation]))
+    const result = completeSanctuary(storyState, quests, playerState, sanctuary, rotations)
+    if (!result || !persistSanctuary(result.progress, threshold, result.player, result.story, result.quests)) return false
+    sanctuaryWinHandled.current = true
+    playWaterSurgeChime()
+    setCompletionToast({ title: 'The Sealed Core', xp: SANCTUARY_REWARD.xp, relic: SANCTUARY_REWARD.relicName })
+  }
+
+  const handleThresholdAction = (station: ThresholdStation) => {
+    if (!thresholdEligible) return
+    if (station === 'approach') {
+      const next: ThresholdProgress = { ...threshold, inRoute: !threshold.inRoute, checkpoint: 'approach' }
+      if (rendererMode === '2d') placeOnThresholdRoute(next)
+      else if (persistThreshold(next)) closeThresholdPanel()
+      return
+    }
+    if (station === 'monolith') {
+      if (getSentinelLockReason(threshold)) return
+      const replay = threshold.completed
+      if (!replay && !persistThreshold({ ...threshold, inRoute: true, checkpoint: 'monolith' })) return
+      setThresholdPanel({ board: replay ? 'replay' : 'mission' })
+      return
+    }
+    if (station === 'catacombs' || station === 'sanctuary') {
+      enterSanctuary(station === 'catacombs' ? 'annex' : 'sanctuary')
+      return
+    }
+    const next = recordThresholdStation(threshold, station)
+    if (next && persistThreshold(next)) {
+      playAnomalyChime()
+    }
+  }
+
+  const handleSentinelWin = (level: PuzzleLevel) => {
+    if (!thresholdEligible || !thresholdPanel || !('board' in thresholdPanel)) return false
+    if (thresholdPanel.board === 'replay') return threshold.completed ? undefined : false
+    if (thresholdWinHandled.current) return
+    const rotations = Object.fromEntries(level.tiles.map(({ tile }) => [tile.id, tile.rotation]))
+    const result = completeThreshold(storyState, quests, playerState, threshold, rotations)
+    if (!result || !persistThreshold(result.progress, result.player, result.story, result.quests, null)) return false
+    thresholdWinHandled.current = true
+    playWaterSurgeChime()
+    setCompletionToast({ title: 'Uncharted Tributaries', xp: THRESHOLD_REWARD.xp, relic: THRESHOLD_REWARD.relicName })
+  }
 
   // Select the level matching the selected location
   const currentPuzzle =
@@ -297,46 +567,52 @@ function App() {
     (loc) => loc.id === selectedLocation.id + 1
   )
   const hasNextSection = Boolean(nextLocation)
+  const reservoirWinHandledRef = useRef(false)
+  const blockedMission = (viewScreen === 'location' || viewScreen === 'briefing' || viewScreen === 'puzzle') &&
+    Boolean(getMissionLockReason(selectedLocation.id))
+
+  const focusMission = useCallback((locationId: number) => {
+    const quest = quests.find((q) => q.locationId === locationId)
+    if (!quest || quest.state === 'completed') return
+    if (locationId === THRESHOLD_LOCATION_ID || locationId === CHAPTER5_LOCATION_ID) {
+      setActiveQuestId(quest.id)
+      return
+    }
+    setQuests((prev) => acceptQuest(prev, quest.id))
+    setActiveQuestId(quest.id)
+  }, [quests])
+
+  const startPuzzle = useCallback((location: Location, from: 'world' | 'map') => {
+    if (getMissionLockReason(location.id) || location.id >= THRESHOLD_LOCATION_ID) return
+    if (location.id === RESERVOIR_LOCATION_ID) handleTriggerStoryEvent('reservoir_entered')
+    focusMission(location.id)
+    setSelectedLocation(location)
+    setPreviousScreen(from)
+    setScreen('puzzle')
+  }, [getMissionLockReason, handleTriggerStoryEvent, focusMission])
 
   // Launch mission directly from Forest ruin inspection
   const handleLaunchMissionFromWorld = useCallback(
     (site: ForestSite) => {
       const loc = locationsList.find((l) => l.id === site.locationId)
-      if (loc) {
+      if (!loc || getMissionLockReason(loc.id)) return
+      if (rendererMode === '3d' && (site.id === 'site_sunken_gate' || site.id === 'site_whispering_aqueduct')) {
+        forestPositionRef.current = null
         setSelectedLocation(loc)
         setPreviousScreen('world')
-        setQuests((prev) => acceptQuest(prev, site.id))
-        setActiveQuestId(site.id)
-        if (site.id === 'site_sunken_gate' && rendererMode === '3d') {
-          // Transition into the 3D Subterranean Temple!
-          setScreen('temple')
-        } else if (site.id === 'site_whispering_aqueduct' && rendererMode === '3d') {
-          const ch1Done =
-            playerState.completedSiteIds.includes('site_sunken_gate') ||
-            storyState.chapters.chapter_1 === 'completed'
-          if (ch1Done) {
-            setScreen('aqueduct_temple')
-          }
-        } else {
-          setScreen('puzzle')
-        }
+        focusMission(loc.id)
+        setScreen(site.id === 'site_sunken_gate' ? 'temple' : 'aqueduct_temple')
+      } else {
+        startPuzzle(loc, 'world')
       }
     },
-    [locationsList, rendererMode, playerState.completedSiteIds, storyState.chapters.chapter_1]
+    [locationsList, rendererMode, getMissionLockReason, focusMission, startPuzzle]
   )
 
   // Complete Sunken Gate quest from the underground temple exploration
   const handleCompleteSunkenGateTemple = () => {
     const loc = locationsList.find((l) => l.id === 1) ?? locationsList[0]
     setSelectedLocation(loc)
-
-    if (nextLocation) {
-      setLocationsList((prev) =>
-        prev.map((l) =>
-          l.id === nextLocation.id ? { ...l, unlocked: true } : l
-        )
-      )
-    }
 
     const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 1)
     setQuests(updatedQuests)
@@ -390,10 +666,6 @@ function App() {
     const loc = locationsList.find((l) => l.id === 2) ?? locationsList[1]
     if (loc) setSelectedLocation(loc)
 
-    setLocationsList((prev) =>
-      prev.map((l) => (l.id === 3 ? { ...l, unlocked: true } : l))
-    )
-
     const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 2)
     setQuests(updatedQuests)
 
@@ -431,7 +703,10 @@ function App() {
       aqueductTemple.relicCollected
     const alreadyPlayedReturn = storyState.viewedCinematics.includes('aqueduct_return_epilogue')
     if (aqCompleted) {
-      handleTriggerStoryEvent('aqueduct_returned_to_forest')
+      setStoryState((prev) => reconcileReservoirStory(
+        triggerStoryEvent(prev, 'aqueduct_returned_to_forest').nextState,
+        quests, playerState.completedSiteIds, playerState.relics,
+      ))
       if (!alreadyPlayedReturn) {
         setActiveForestCinematic('aqueduct_return_epilogue')
       }
@@ -445,14 +720,28 @@ function App() {
     setScreen('world')
   }
 
-  // When a puzzle is completed, complete quest (idempotent), unlock next location, and award rewards
+  // The board and mission routes share the campaign prerequisite.
   const handleLevelComplete = () => {
-    if (nextLocation) {
-      setLocationsList((prev) =>
-        prev.map((loc) =>
-          loc.id === nextLocation.id ? { ...loc, unlocked: true } : loc
-        )
-      )
+    if (getMissionLockReason(selectedLocation.id)) return
+    if (selectedLocation.id === RESERVOIR_LOCATION_ID) {
+      if (reservoirWinHandledRef.current) return
+      const result = completeReservoir(storyState, quests, playerState)
+      if (!result) return false
+      const nextQuestId = activeQuestId === result.questId ? null : activeQuestId
+      const payload = createSavePayload(result.player, result.quests, result.story, nextQuestId)
+      if (!write(payload)) return false
+      reservoirWinHandledRef.current = true
+      latestSavePayloadRef.current = payload
+      setAutosaveFailed(false)
+
+      setPlayerState(result.player)
+      setQuests(result.quests)
+      setStoryState(result.story)
+      setActiveQuestId(nextQuestId)
+      if (result.reward) {
+        setCompletionToast({ title: result.questTitle, xp: result.reward.xp, relic: result.reward.relicName })
+      }
+      return
     }
 
     // Complete quest through quest manager (prevents duplicate rewards)
@@ -463,6 +752,12 @@ function App() {
     setQuests(updatedQuests)
 
     if (rewardGiven && completedQuest) {
+      // The map and 2D fallback use the existing legacy chapter handoff.
+      const completed = [...playerState.completedSiteIds, completedQuest.siteId]
+      setStoryState((prev) => reconcileReservoirStory(
+        reconcileStoryWithPhase4Progress(prev, completed, playerState.relics, updatedQuests),
+        updatedQuests, completed, playerState.relics,
+      ))
       setPlayerState((prev) => {
         const newXp = prev.xp + completedQuest.rewards.xp
         const newLevel = Math.floor(newXp / 300) + 1
@@ -498,9 +793,9 @@ function App() {
   }, [])
 
   const handleSelectActiveQuest = useCallback((questId: string) => {
-    setActiveQuestId(questId)
-    setQuests((prev) => acceptQuest(prev, questId))
-  }, [])
+    const quest = quests.find((q) => q.id === questId || q.siteId === questId)
+    if (quest && !getMissionLockReason(quest.locationId)) focusMission(quest.locationId)
+  }, [quests, getMissionLockReason, focusMission])
 
   const handleCompleteForestCinematic = useCallback(
     (cid: CinematicId) => {
@@ -516,7 +811,43 @@ function App() {
 
   const handleExitForestToMenu = useCallback(() => setScreen('home'), [])
   const handleOpenWorldMap = useCallback(() => setScreen('map'), [])
-  const handleSwitchWorldTo2D = useCallback(() => switchRendererMode('2d'), [switchRendererMode])
+  const handleSwitchWorldTo2D = useCallback(() => {
+    const position = forestPositionRef.current
+    if (position && thresholdEligible && !threshold.inRoute) {
+      const point = to3DCoords(position.x, position.y)
+      if (point.z >= 169 && point.x >= -128 && point.x <= 52) {
+        setThreshold((progress) => ({ ...progress, inRoute: true }))
+      }
+    }
+    switchRendererMode('2d')
+  }, [switchRendererMode, thresholdEligible, threshold.inRoute])
+
+  const handleSwitchWorldTo3D = () => {
+    if (threshold.inRoute) setPlayerState((player) => ({ ...player, ...thresholdSpawn(threshold.checkpoint, '3d') }))
+    switchRendererMode('3d')
+  }
+
+  const handleReplaySentinel = () => {
+    if (thresholdEligible && threshold.completed) setThresholdPanel({ board: 'replay' })
+  }
+
+  const handleMapSelection = (location: Location) => {
+    if (getMissionLockReason(location.id)) return
+    setSelectedLocation(location)
+    setScreen('location')
+  }
+
+  const handleMissionNavigation = (target: Screen) => {
+    if (target === 'map') setScreen('map')
+    else if (target === 'puzzle') {
+      if (selectedLocation.id === THRESHOLD_LOCATION_ID) placeOnThresholdRoute({ ...threshold, inRoute: true })
+      else if (selectedLocation.id === CHAPTER5_LOCATION_ID && sanctuaryEligible) {
+        placeOnThresholdRoute({ ...threshold, inRoute: true, checkpoint: southernTarget ?? 'catacombs' })
+      } else if (selectedLocation.id === FINAL_LOCATION_ID) enterSanctuary('sanctuary', true)
+      else startPuzzle(selectedLocation, 'map')
+    }
+    else if (!getMissionLockReason(selectedLocation.id)) setScreen(target)
+  }
 
   // Move to the next section or return to Forest
   const handleNextSection = () => {
@@ -525,14 +856,8 @@ function App() {
       return
     }
 
-    if (nextLocation) {
-      const unlockedNext = { ...nextLocation, unlocked: true }
-      setLocationsList((prev) =>
-        prev.map((loc) =>
-          loc.id === unlockedNext.id ? unlockedNext : loc
-        )
-      )
-      setSelectedLocation(unlockedNext)
+    if (nextLocation && !getMissionLockReason(nextLocation.id)) {
+      setSelectedLocation(nextLocation)
       setScreen('location')
     } else {
       setScreen('map')
@@ -549,8 +874,13 @@ function App() {
 
   return (
     <main className="home-screen">
+      {autosaveFailed && (
+        <p className="puzzle-feedback puzzle-error" role="alert">
+          Autosave failed. Check that browser storage is available.
+        </p>
+      )}
       {/* MISSION COMPLETION NOTIFICATION BANNER (shown outside temple so temple restoration banner stays clean) */}
-      {completionToast && screen !== 'temple' && screen !== 'aqueduct_temple' && (
+      {completionToast && viewScreen !== 'temple' && viewScreen !== 'aqueduct_temple' && (
         <aside className="forest-completion-toast" role="status" aria-live="polite">
           <div className="toast-icon">✦</div>
           <div className="toast-content">
@@ -564,91 +894,117 @@ function App() {
       )}
 
       {/* 1. FORGOTTEN FOREST WORLD (Persistent 3D WebGL + Rapier Primary to eliminate puzzle-return shader hitch, 2D Top-Down Fallback) */}
-      {rendererMode === '3d' && (
+      {rendererMode === '3d' && !underground && sanctuary.room === 'surface' && (
         <div
-          className={screen === 'world' ? 'world-stage-visible' : 'world-stage-hidden'}
-          aria-hidden={screen !== 'world'}
+          key={worldRevision}
+          className={viewScreen === 'world' ? 'world-stage-visible' : 'world-stage-hidden'}
+          aria-hidden={viewScreen !== 'world'}
+          inert={viewScreen !== 'world'}
         >
-          <ForestWorld3D
+          <SceneBoundary onFailure={handleGraphicsFailure}>
+            <ForestWorld3D
+              playerState={playerState}
+              quests={quests}
+              activeQuestId={activeQuestId}
+              storyState={storyState}
+              getMissionLockReason={getMissionLockReason}
+              threshold={thresholdEligible ? threshold : undefined}
+              southernTarget={southernTarget}
+              southernObjective={southernObjective}
+              thresholdPanelOpen={Boolean(thresholdPanel)}
+              onThresholdStation={handleThresholdStation}
+              onReplaySentinel={threshold.completed ? handleReplaySentinel : undefined}
+              surveyAlignment={silentMeridian}
+              onChangeSurveyAlignment={setSilentMeridian}
+              onUnlockDiscovery={handleUnlockDiscovery}
+              worldExpansion={worldExpansion}
+              activeCinematicId={activeForestCinematic}
+              isActive={viewScreen === 'world'}
+              positionRef={forestPositionRef}
+              onUpdatePlayerState={setPlayerState}
+              onLaunchMission={handleLaunchMissionFromWorld}
+              onDiscoverQuest={handleDiscoverQuest}
+              onSelectActiveQuest={handleSelectActiveQuest}
+              onTriggerStoryEvent={handleTriggerStoryEvent}
+              onExploreFogCells={handleExploreFogCells}
+              onDiscoverRegion={handleDiscoverRegion}
+              onDiscoverViewpoint={handleDiscoverViewpoint}
+              onAddWaypoint={handleAddWaypoint}
+              onRemoveWaypoint={handleRemoveWaypoint}
+              onStartCinematic={setActiveForestCinematic}
+              onCompleteCinematic={handleCompleteForestCinematic}
+              onExitToMenu={handleExitForestToMenu}
+              onOpenMap={handleOpenWorldMap}
+              onSwitchTo2D={handleSwitchWorldTo2D}
+            />
+          </SceneBoundary>
+        </div>
+      )}
+
+      {viewScreen === 'world' && rendererMode === '2d' && !sanctuaryInterior && (
+        <TopDownForestWorld
+          key={worldRevision}
+          threshold={thresholdEligible ? threshold : undefined}
+          southernTarget={southernTarget}
+          southernObjective={southernObjective}
+          thresholdPanelOpen={Boolean(thresholdPanel)}
+          onThresholdStation={handleThresholdStation}
+          onReplaySentinel={threshold.completed ? handleReplaySentinel : undefined}
+          playerState={playerState}
+          quests={quests}
+          activeQuestId={activeQuestId}
+          storyState={storyState}
+          getMissionLockReason={getMissionLockReason}
+          onUpdatePlayerState={setPlayerState}
+          onLaunchMission={handleLaunchMissionFromWorld}
+          onDiscoverQuest={handleDiscoverQuest}
+          onSelectActiveQuest={handleSelectActiveQuest}
+          onExitToMenu={() => setScreen('home')}
+          onOpenMap={() => setScreen('map')}
+          onSwitchTo3D={handleSwitchWorldTo3D}
+          rendererNotice={renderer.issue
+            ? `${GRAPHICS_MESSAGES[renderer.issue]} Playing in 2D.${underground ? ' Retry 3D to resume the underground expedition.' : ''}`
+            : underground ? 'The underground expedition requires 3D. Switch to 3D to resume it.' : undefined}
+          canRetry3D={renderer.issue !== 'unsupported'}
+        />
+      )}
+
+      {/* 1.5. SUBTERRANEAN ANCIENT TEMPLE: THE SUNKEN WATER GATE */}
+      {viewScreen === 'temple' && (
+        <SceneBoundary onFailure={handleGraphicsFailure}>
+          <SunkenWaterGateTemple3D
             playerState={playerState}
             quests={quests}
             activeQuestId={activeQuestId}
             storyState={storyState}
-            worldExpansion={worldExpansion}
-            activeCinematicId={activeForestCinematic}
-            isActive={screen === 'world'}
-            onUpdatePlayerState={setPlayerState}
-            onLaunchMission={handleLaunchMissionFromWorld}
-            onDiscoverQuest={handleDiscoverQuest}
-            onSelectActiveQuest={handleSelectActiveQuest}
             onTriggerStoryEvent={handleTriggerStoryEvent}
-            onExploreFogCells={handleExploreFogCells}
-            onDiscoverRegion={handleDiscoverRegion}
-            onDiscoverViewpoint={handleDiscoverViewpoint}
-            onAddWaypoint={handleAddWaypoint}
-            onRemoveWaypoint={handleRemoveWaypoint}
-            onStartCinematic={setActiveForestCinematic}
-            onCompleteCinematic={handleCompleteForestCinematic}
-            onExitToMenu={handleExitForestToMenu}
-            onOpenMap={handleOpenWorldMap}
+            onMarkCinematicViewed={handleMarkCinematicViewed}
+            onUpdatePlayerState={setPlayerState}
+            onCompleteQuest={handleCompleteSunkenGateTemple}
+            onReturnToForest={handleReturnFromTemple}
             onSwitchTo2D={handleSwitchWorldTo2D}
           />
-        </div>
-      )}
-
-      {screen === 'world' && rendererMode === '2d' && (
-        <>
-          <TopDownForestWorld
-            playerState={playerState}
-            quests={quests}
-            activeQuestId={activeQuestId}
-            onUpdatePlayerState={setPlayerState}
-            onLaunchMission={handleLaunchMissionFromWorld}
-            onDiscoverQuest={handleDiscoverQuest}
-            onSelectActiveQuest={handleSelectActiveQuest}
-            onExitToMenu={() => setScreen('home')}
-            onOpenMap={() => setScreen('map')}
-          />
-          <button
-            type="button"
-            className="switch-3d-float-btn"
-            onClick={() => switchRendererMode('3d')}
-          >
-            🌲 Switch to 3D Forest
-          </button>
-        </>
-      )}
-
-      {/* 1.5. SUBTERRANEAN ANCIENT TEMPLE: THE SUNKEN WATER GATE */}
-      {screen === 'temple' && (
-        <SunkenWaterGateTemple3D
-          playerState={playerState}
-          quests={quests}
-          activeQuestId={activeQuestId}
-          storyState={storyState}
-          onTriggerStoryEvent={handleTriggerStoryEvent}
-          onMarkCinematicViewed={handleMarkCinematicViewed}
-          onUpdatePlayerState={setPlayerState}
-          onCompleteQuest={handleCompleteSunkenGateTemple}
-          onReturnToForest={handleReturnFromTemple}
-        />
+        </SceneBoundary>
       )}
 
       {/* 1.6. SUBTERRANEAN COMPLEX: THE WHISPERING AQUEDUCT (CHAPTER 2) */}
-      {screen === 'aqueduct_temple' && (
-        <WhisperingAqueductTemple3D
-          playerState={playerState}
-          quests={quests}
-          activeQuestId={activeQuestId}
-          storyState={storyState}
-          initialAqueductSave={aqueductTemple}
-          onUpdateAqueductSave={setAqueductTemple}
-          onTriggerStoryEvent={handleTriggerStoryEvent}
-          onMarkCinematicViewed={handleMarkCinematicViewed}
-          onUpdatePlayerState={setPlayerState}
-          onCompleteQuest={handleCompleteWhisperingAqueductTemple}
-          onReturnToForest={handleReturnFromAqueductTemple}
-        />
+      {viewScreen === 'aqueduct_temple' && (
+        <SceneBoundary onFailure={handleGraphicsFailure}>
+          <WhisperingAqueductTemple3D
+            playerState={playerState}
+            quests={quests}
+            activeQuestId={activeQuestId}
+            storyState={storyState}
+            initialAqueductSave={aqueductTemple}
+            onUpdateAqueductSave={setAqueductTemple}
+            onTriggerStoryEvent={handleTriggerStoryEvent}
+            onMarkCinematicViewed={handleMarkCinematicViewed}
+            onUpdatePlayerState={setPlayerState}
+            onCompleteQuest={handleCompleteWhisperingAqueductTemple}
+            onReturnToForest={handleReturnFromAqueductTemple}
+            onSwitchTo2D={handleSwitchWorldTo2D}
+          />
+        </SceneBoundary>
       )}
 
       {/* 2. HOME SCREEN */}
@@ -657,32 +1013,46 @@ function App() {
       )}
 
       {/* 3. ADVENTURE MAP */}
-      {screen === 'map' && (
+      {(screen === 'map' || blockedMission) && (
         <AdventureMap
           locations={locationsList}
           onNavigate={setScreen}
-          onSelectLocation={setSelectedLocation}
+          onSelectLocation={handleMapSelection}
         />
       )}
 
       {/* 4. LOCATION PREVIEW */}
-      {screen === 'location' && (
+      {screen === 'location' && !blockedMission && (
         <LocationPreview
           location={selectedLocation}
-          onNavigate={setScreen}
+          onNavigate={handleMissionNavigation}
         />
       )}
 
       {/* 5. MISSION BRIEFING */}
-      {screen === 'briefing' && (
+      {screen === 'briefing' && !blockedMission && (
         <MissionBriefing
           location={selectedLocation}
-          onNavigate={setScreen}
+          onNavigate={handleMissionNavigation}
+          expeditionCopy={selectedLocation.id === THRESHOLD_LOCATION_ID ? {
+            title: 'Uncharted Tributaries',
+            instructions: ['Read the wardens’ plate at the Forbidden Threshold.', 'Survey Eternal Grove and Blackwater Basin in either order.', 'Test the Sentinel Bypass at the Monolith of Echoes.'],
+            action: threshold.inRoute ? 'Resume the expedition' : 'Follow the southern overflow',
+          } : selectedLocation.id === CHAPTER5_LOCATION_ID ? {
+            title: 'Chapter 5 · The Last Sanctuary',
+            instructions: [CHAPTER5_LEAD, 'Recover the crossing allocations, then follow the pylon trail to the bronze Sanctuary doors.'],
+            action: sanctuary.entered ? 'Resume The Last Sanctuary' : 'Travel to the Forgotten Catacombs',
+          } : selectedLocation.id === FINAL_LOCATION_ID ? {
+            title: 'The Return of the Tide',
+            instructions: [FINAL_LEAD, 'Visit the opened approach to review the three outlets.'],
+            action: 'Visit the Convergence Gallery entrance',
+          } : undefined}
+          saveFailed={thresholdWriteFailed}
         />
       )}
 
       {/* 6. INTERACTIVE CONDUIT PUZZLE */}
-      {screen === 'puzzle' && (
+      {screen === 'puzzle' && !blockedMission && (
         <div className="game-screen">
           <GameHeader
             onBack={handleReturnFromPuzzle}
@@ -691,6 +1061,11 @@ function App() {
           />
 
           <div className="game-content">
+            {selectedLocation.id === RESERVOIR_LOCATION_ID && storyState.chapters.chapter_3 === 'completed' && (
+              <p className="threshold-prologue-result" role="status">
+                The cistern is holding. The southern channel is answering. {SOUTHERN_LEAD}
+              </p>
+            )}
             <PuzzleBoard
               key={currentPuzzle.id}
               level={currentPuzzle}
@@ -703,8 +1078,70 @@ function App() {
         </div>
       )}
 
+      {viewScreen === 'world' && thresholdPanel && 'station' in thresholdPanel && (
+        <ThresholdFieldPanel
+          station={thresholdPanel.station}
+          eligible={thresholdEligible}
+          progress={threshold}
+          failed={thresholdWriteFailed}
+          archiveRead={sanctuary.allocations}
+          onAction={() => handleThresholdAction(thresholdPanel.station)}
+          onClose={closeThresholdPanel}
+        />
+      )}
+      {viewScreen === 'world' && thresholdPanel && 'board' in thresholdPanel && (
+        <ThresholdDialog title="Sentinel Bypass" board onClose={closeThresholdPanel}>
+          <PuzzleBoard
+            level={SENTINEL_BOARD}
+            initialRotations={thresholdPanel.board === 'mission' ? threshold.rotations : undefined}
+            onRotationsChange={thresholdPanel.board === 'mission'
+              ? (rotations) => setThreshold((progress) => progress.completed ? progress : { ...progress, rotations })
+              : undefined}
+            onComplete={handleSentinelWin}
+            onNextSection={closeThresholdPanel}
+            completionCopy={thresholdPanel.board === 'mission' ? {
+              title: 'Sentinel Bypass restored',
+              description: `The Monolith returns a clear signal. The expedition awarded 400 XP and the Tributary Warden’s Seal. ${TRANSIT_ORDER} ${CHAPTER5_LEAD} Chapter 5 is now available.`,
+              nextLabel: 'Return to the Monolith',
+            } : {
+              title: 'Sentinel Bypass replayed',
+              description: 'The test confirms that the bypass still holds. The restored expedition is recorded in your Journal.',
+              nextLabel: 'Return to exploration',
+            }}
+          />
+        </ThresholdDialog>
+      )}
+
+      {sanctuaryInterior && sanctuary.room !== 'surface' && (
+        <SanctuaryInterior
+          key={sanctuary.room}
+          room={sanctuary.room} progress={sanctuary} mode={rendererMode}
+          locked={Boolean(sanctuaryPanel) || sanctuaryJournal}
+          onStation={setSanctuaryPanel}
+          onSwitch={() => switchRendererMode(rendererMode === '2d' ? '3d' : '2d')}
+          onJournal={() => setSanctuaryJournal(true)}
+          onGraphicsFailure={handleGraphicsFailure}
+          allow3D={renderer.issue !== 'unsupported'}
+          graphicsNotice={renderer.issue && GRAPHICS_MESSAGES[renderer.issue]}
+        />
+      )}
+
+      {sanctuaryInterior && sanctuaryJournal && (
+        <QuestJournal isOpen quests={quests} activeQuestId={activeQuestId} storyState={storyState}
+          onClose={() => setSanctuaryJournal(false)}
+          onSelectActiveQuest={(id) => { handleSelectActiveQuest(id); setSanctuaryJournal(false) }} />
+      )}
+
+      {sanctuaryInterior && sanctuaryPanel && (
+        <SanctuaryPanel key={sanctuaryPanel} panel={sanctuaryPanel} progress={sanctuary}
+          failed={thresholdWriteFailed} onClose={closeSanctuaryPanel}
+          onRead={handleSanctuaryRecord} onMatch={handleSanctuaryMatch}
+          onOpenBoard={openServiceBoard} onLeave={leaveSanctuary} onWin={handleSanctuaryWin}
+          onRotate={(rotations) => setSanctuary((previous) => previous.completed ? previous : { ...previous, rotations })} />
+      )}
+
       {/* FOOTER (Shown on non-world non-temple screens) */}
-      {screen !== 'world' && screen !== 'temple' && screen !== 'aqueduct_temple' && (
+      {viewScreen !== 'world' && viewScreen !== 'temple' && viewScreen !== 'aqueduct_temple' && (
         <footer className="home-footer">
           <span>© TIDELINE — THE LOST CIVILIZATION</span>
           <span>EXPLORE · RESTORE · AWAKEN</span>

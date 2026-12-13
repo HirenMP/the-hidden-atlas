@@ -1,0 +1,61 @@
+.threshold-dialog {
+  width: min(46rem, calc(100vw - 1.25rem));
+  max-height: calc(100dvh - 1.25rem);
+  padding: 0;
+  border: 1px solid #396552;
+  border-radius: 0.9rem;
+  background: #12251f;
+  color: #eef9ef;
+  box-shadow: 0 1rem 4rem #020905cc;
+  overflow: hidden;
+}
+.threshold-dialog::backdrop { background: #061411bf; }
+.threshold-dialog-layout { display: flex; flex-direction: column; max-height: calc(100dvh - 1.25rem); }
+.threshold-dialog-header {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid #325344;
+}
+.threshold-dialog-header h2 { margin: .15rem 0 0; font-size: clamp(1.05rem, 4vw, 1.65rem); }
+.threshold-dialog-header .eyebrow { margin: 0; }
+.threshold-dialog-header button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  border: 1px solid #739582;
+  background: #234335;
+  border-radius: .45rem;
+  font-size: 1.5rem;
+}
+.threshold-dialog-body { overflow: auto; overscroll-behavior: contain; padding: 1rem; }
+.threshold-note { display: flex; align-items: flex-start; gap: .8rem; }
+.threshold-note p:first-child { margin-top: 0; }
+.threshold-glyph { font-size: 1.5rem; color: #9eefc9; }
+.threshold-lock { color: #ffdf98; }
+.threshold-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.threshold-actions button { min-height: 44px; }
+.threshold-dialog .puzzle-container { padding: 0; margin: 0 auto; }
+.threshold-dialog .puzzle-heading { margin: 0 0 .5rem; }
+.threshold-dialog .puzzle-heading > .eyebrow { display: none; }
+.threshold-dialog blockquote { margin: .75rem 0; padding-inline-start: .65rem; border-inline-start: 2px solid #72b596; }
+.threshold-prologue-result { margin: .4rem auto 1rem; max-width: 52rem; color: #b9ecd0; }
+.threshold-board-dialog .puzzle-board { max-width: 390px; }
+@media (max-width: 440px), (max-height: 480px) {
+  .threshold-dialog-header, .threshold-dialog-body { padding: .5rem .65rem; }
+  .threshold-board-dialog .puzzle-board { max-width: min(280px, 95%); }
+  .threshold-board-dialog .puzzle-heading h2 { font-size: 1.15rem; }
+  .threshold-board-dialog .puzzle-heading p { font-size: .86rem; }
+}
+.threshold-field-map {
+  display: block;
+  width: 100%;
+  max-height: 44dvh;
+  background: #101d17;
+  border: 1px solid #497260;
+  border-radius: .55rem;
+}

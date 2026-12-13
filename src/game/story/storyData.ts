@@ -1,3 +1,8 @@
+import { ALLOCATIONS_ID, CLOSING_ORDER_ID, FLOOD_MARKS_ID, NERA_ORDER, RETURN_ID, SELI_RETURN, WARD_ROSTER } from '../sanctuary/sanctuaryProgress.ts'
+import { SURVEY_CHART_ID, SURVEY_CHART_LOCATION, SURVEY_CHART_TITLE } from '../observatory/silentMeridian.ts'
+import {
+  CHAPTER5_LEAD, EMERGENCY_SPILL_ID, ROOT_FEED_ID, SOUTHERN_LEAD, SOUTHERN_LEAD_ID, TRANSIT_ORDER_ID,
+} from '../threshold/thresholdProgress.ts'
 import type {
   ChapterId,
   ChapterState,
@@ -87,6 +92,66 @@ export const INITIAL_CHAPTER_STATES: Record<ChapterId, ChapterState> = {
 }
 
 export const CODEX_ENTRIES: CodexEntry[] = [
+  {
+    id: ALLOCATIONS_ID, category: 'inscription', title: 'Crossing Allocations',
+    location: 'Forgotten Catacombs · Archive Annex', chapterId: 'chapter_5',
+    description: 'Crossing day · Dawn · ' + WARD_ROSTER.map(({ ward, people, seal }) => `${ward} · ${people} people · ${seal} seal`).join(' · '),
+    historicalSignificance: 'Seli logged the three groups assigned to the high crossing before the lower conduits were isolated.',
+  },
+  {
+    id: RETURN_ID, category: 'inscription', title: 'Seli’s Crossing Return',
+    location: 'The Last Sanctuary · Record Gallery', chapterId: 'chapter_5',
+    description: `Crossing day · Dusk · ${SELI_RETURN}`,
+    historicalSignificance: 'The matched seals confirm that all three groups listed in the departure allocations reached the high crossing.',
+  },
+  {
+    id: CLOSING_ORDER_ID, category: 'inscription', title: 'The Last Closing Order',
+    location: 'The Last Sanctuary · Sealed Core', chapterId: 'chapter_5',
+    description: NERA_ORDER,
+    historicalSignificance: 'Nera and the wardens deliberately isolated the damaged return after the crossing. The dry maintenance exit remained open. Safe outlets serve the root beds, spillway and lower channel.',
+  },
+  {
+    id: FLOOD_MARKS_ID, category: 'history', title: 'Reading the Flood Marks',
+    location: 'The Last Sanctuary · Record Gallery', chapterId: 'chapter_5',
+    description: 'The keepers paired wet rings on the wall with incised height lines. A broken ring across shifted masonry showed that the channels no longer agreed.',
+    historicalSignificance: 'The surviving measurements help explain Nera’s decision to leave the fractured return capped.',
+  },
+  {
+    id: SOUTHERN_LEAD_ID,
+    category: 'discovery',
+    title: 'The Southern Overflow',
+    location: 'Silent Reservoir · Restored pressure indicator',
+    description: 'The cistern is holding. The southern channel is answering. The revived indicator points to the wardens’ sentinel relay.',
+    historicalSignificance: SOUTHERN_LEAD,
+    chapterId: 'chapter_3',
+  },
+  {
+    id: ROOT_FEED_ID,
+    category: 'discovery',
+    title: 'Root Feed',
+    location: 'Eternal Grove · Isolation gate',
+    description: 'A dry feeder runs beside living root basins to a shut isolation gate. The wardens marked it with a branching root.',
+    historicalSignificance: 'The feeder was isolated to protect the Grove catchment after the southern stonework shifted.',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: EMERGENCY_SPILL_ID,
+    category: 'discovery',
+    title: 'Emergency Spill',
+    location: 'Blackwater Basin · Causeway',
+    description: 'High-water marks break at an offset in the spillway lining. The wardens marked the safe overflow with three wave cuts.',
+    historicalSignificance: 'The sump held excess water while the wardens isolated damaged southern conduits.',
+    chapterId: 'chapter_4',
+  },
+  {
+    id: TRANSIT_ORDER_ID,
+    category: 'inscription',
+    title: "The Warden's Transit Order",
+    location: 'Monolith of Echoes · Sentinel Bypass',
+    description: 'Nera sealed the southern conduits after deep tectonic shifts. The sentinel’s return signal confirms the bypass can hold without opening the damaged return.',
+    historicalSignificance: '“If the bypass holds, send the next keeper to the crossing rolls.” ' + CHAPTER5_LEAD,
+    chapterId: 'chapter_4',
+  },
   // Discoveries
   {
     id: 'codex_camp_crystal',
@@ -279,6 +344,17 @@ export const CODEX_ENTRIES: CodexEntry[] = [
       'Aqualith scholars tracked lunar and solar cycles here to forecast seasonal rainfall and regulate valley reservoirs.',
     symbol: '✨',
     chapterId: 'chapter_4',
+  },
+  {
+    id: SURVEY_CHART_ID,
+    category: 'discovery',
+    title: SURVEY_CHART_TITLE,
+    location: SURVEY_CHART_LOCATION,
+    description:
+      'The chart shows the same three-notch mark on two lines. The seasonal sight ends at the Skyfall Gauge. The survey line leaves the Observatory at 315° from fixed north, and its endpoint is blank.',
+    historicalSignificance:
+      'The fixed north reference distinguishes the survey from the seasonal sight. The northwest bearing may lead to another survey station. Its destination remains unknown.',
+    chapterId: 'chapter_3',
   },
   {
     id: 'codex_crown_of_cloudspire',

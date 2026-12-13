@@ -5,11 +5,15 @@ import type { Location, Screen } from '../types/game'
 interface MissionBriefingProps {
   location: Location
   onNavigate: (screen: Screen) => void
+  expeditionCopy?: { title: string; instructions: string[]; action: string }
+  saveFailed?: boolean
 }
 
 function MissionBriefing({
   location,
   onNavigate,
+  expeditionCopy,
+  saveFailed,
 }: MissionBriefingProps) {
   return (
     <main className="game-screen">
@@ -39,7 +43,7 @@ function MissionBriefing({
             PRIMARY OBJECTIVE
           </p>
 
-          <h3>Restore the Ancient Waters</h3>
+          <h3>{expeditionCopy?.title ?? 'Restore the Ancient Waters'}</h3>
 
           <p>{location.objective}</p>
 
@@ -50,13 +54,13 @@ function MissionBriefing({
 
           <h3>Your Mission</h3>
 
-          <ul>
+          {expeditionCopy ? <ul>{expeditionCopy.instructions.map((line) => <li key={line}>{line}</li>)}</ul> : <ul>
             <li>Examine the ancient water system.</li>
             <li>Study the connections between the pathways.</li>
             <li>Rotate tiles to create a continuous water route.</li>
             <li>Release the water when you are ready.</li>
             <li>Discover what happens when the system is restored.</li>
-          </ul>
+          </ul>}
 
         </div>
 
@@ -71,12 +75,13 @@ function MissionBriefing({
 
         </div>
 
+        {saveFailed && <p role="alert">Progress could not be saved. Try again.</p>}
         {/* START MISSION */}
         <button
           className="primary-button"
           onClick={() => onNavigate('puzzle')}
         >
-          Start Mission
+          {expeditionCopy?.action ?? 'Start Mission'}
           <span className="button-arrow">→</span>
         </button>
 

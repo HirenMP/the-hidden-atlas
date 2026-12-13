@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Licensed locally. Keep the raw character out of the handoff branch.
+/public/assets/models/explorer_base.glb
+
+# Local secrets, browser sessions and private save exports
+.env
+.env.*
+*.pem
+*.key
+/playwright/.auth/
+/private-saves/

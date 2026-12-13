@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import App from '../App'
+import { locations } from '../data/locations'
+import { readGameSave, SAVE_KEY } from '../game/save/saveManager'
+import { waitForSaveSession, type SaveSession, type SaveSessionIssue } from '../game/save/saveSession'
+import { getCampaignLockReason, restoreCampaignProgress } from '../game/story/campaignProgress'
+import { STORY_CHAPTERS } from '../game/story/storyData'
+import AdventureMap from './AdventureMap'
+
+type GateState =
+  | { status: 'waiting' }
+  | { status: 'blocked'; issue: SaveSessionIssue }
+  | { status: 'playing'; session: SaveSession }
+
+const ISSUE_MESSAGE: Record<SaveSessionIssue, string> = {
+  invalid: 'The existing save is invalid or unsupported. It has been left untouched. Restore a valid copy, then retry.',
+  read_failed: 'The save could not be read. Check browser storage access, then retry.',
+  locking_unavailable: 'Safe saving is unavailable here. Use a secure browser context that supports Web Locks to play.',
+  handoff_failed: 'The save handoff was interrupted. Retry to load the latest saved progress.',
+}
+
+export default function SaveSessionGate() {
+  const [state, setState] = useState<GateState>({ status: 'waiting' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const stop = waitForSaveSession(
+      (session) => setState({ status: 'playing', session }),
+      (issue) => setState({ status: 'blocked', issue }),
+    )
+    // A restored back/forward cache document must acquire a new lock and load
+    // the current save before mounting a playable game again.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && event.isTrusted) window.location.reload()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pageshow', onPageShow)
+      stop()
+    }
+  }, [attempt])
+
+  if (state.status === 'playing') return <App session={state.session} />
+
+  return (
+    <SavePreview
+      issue={state.status === 'blocked' ? state.issue : undefined}
+      onRetry={() => {
+        setState({ status: 'waiting' })
+        setAttempt((previous) => previous + 1)
+      }}
+    />
+  )
+}
+
+function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: () => void }) {
+  const [result, setResult] = useState(readGameSave)
+  const [showMap, setShowMap] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    const sync = (event: StorageEvent) => {
+      if (event.key === SAVE_KEY || event.key === null) setResult(readGameSave())
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'KeyM' && !event.repeat) setShowMap((open) => !open)
+    }
+    window.addEventListener('storage', sync)
+    window.addEventListener('keydown', onKeyDown)
+    // Re-read after subscribing in case a save arrived during the initial render.
+    queueMicrotask(() => {
+      if (mounted) setResult(readGameSave())
+    })
+    return () => {
+      mounted = false
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  const save = result.status === 'loaded' ? result.save : null
+  const story = save ? restoreCampaignProgress(save).story : undefined
+  const chapter = STORY_CHAPTERS.find((item) => item.id === story?.currentChapterId)
+
+  return (
+    <div className="home-screen">
+      <section className="game-content" aria-label="Shared save preview">
+        <h1>Shared save preview</h1>
+        {issue ? (
+          <>
+            <p role="alert">{ISSUE_MESSAGE[issue]}</p>
+            {issue !== 'locking_unavailable' && (
+              <button type="button" className="primary-button" onClick={onRetry}>Retry loading save</button>
+            )}
+          </>
+        ) : (
+          <p role="status">
+            Only one tab can play at a time. This tab shows saved progress while it waits. Close the playing tab to free the save.
+          </p>
+        )}
+        {save ? (
+          <>
+            <p>{chapter?.numberLabel} · {chapter?.title}</p>
+            <p>{save.player.xp} XP</p>
+            {save.player.relics.length ? <p>Relics · {save.player.relics.join(', ')}</p> : null}
+          </>
+        ) : <p>{result.status === 'missing' ? 'No saved game yet.' : 'Saved progress is unavailable.'}</p>}
+        {!showMap && (
+          <button
+            type="button"
+            className="primary-button"
+            title="Open Forest Expedition Map [M]"
+            onClick={() => setShowMap(true)}
+          >
+            Open Expedition Map
+          </button>
+        )}
+      </section>
+      {showMap && (
+        <AdventureMap
+          readOnly
+          locations={locations.map((location) => ({
+            ...location, unlocked: !getCampaignLockReason(location.id, story),
+          }))}
+          onNavigate={() => setShowMap(false)}
+        />
+      )}
+    </div>
+  )
+}

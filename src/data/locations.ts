@@ -30,11 +30,25 @@ export const locations: Location[] = [
   },
   {
     id: 4,
-    name: 'The Primordial Sanctuary',
+    name: 'The Forbidden Threshold',
     description:
-      'The sacred cradle of TIDELINE where the ancient world’s master aquifer once flowed eternal.',
+      'Follow the restored Reservoir’s southern overflow to the wardens’ stations in the Abyssal Wilds.',
     objective:
-      'Align the master nexus matrix and awaken the Mother Well of the forgotten forest.',
+      'Survey the root feed and the emergency spill, then test the Sentinel Bypass.',
+    unlocked: false,
+  },
+  {
+    id: 5,
+    name: 'The Last Sanctuary',
+    description: 'The Warden’s Transit Order leads to the Forgotten Catacombs and the sealed Sanctuary doors.',
+    objective: 'Follow the Warden’s Transit Order to the Forgotten Catacombs.',
+    unlocked: false,
+  },
+  {
+    id: 6,
+    name: 'Convergence of the Basin',
+    description: 'The Sanctuary Counterseal opens the approach to the final controls.',
+    objective: 'Reach the Convergence Gallery entrance beyond the service gate.',
     unlocked: false,
   },
 ]

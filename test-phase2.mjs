@@ -20,12 +20,16 @@ console.log('--- RUNNING PHASE 2 QUEST SYSTEM TEST SUITE ---\n')
 // 1. Initial Quests Setup
 console.log('1. Testing Quest Initialization...')
 const quests = createInitialQuests()
-assert.strictEqual(quests.length, 3, 'Should have 3 connected quests')
+assert.strictEqual(quests.length, 5, 'Should have five connected quests')
+assert.strictEqual(quests[4].id, 'quest_sealed_core')
+assert.strictEqual(quests[4].state, 'locked', 'The Last Sanctuary is initially locked')
+assert.strictEqual(quests[3].id, 'quest_uncharted_tributaries')
+assert.strictEqual(quests[3].state, 'locked', 'The Forbidden Threshold is initially locked')
 assert.strictEqual(quests[0].id, 'quest_sunken_gate')
 assert.strictEqual(quests[0].state, 'available', 'Starting quest is available')
 assert.strictEqual(quests[1].state, 'locked', 'Second quest is initially locked')
 assert.strictEqual(quests[2].state, 'locked', 'Third quest is initially locked')
-console.log('  ✔ 3 quests initialized with correct initial states')
+console.log('  ✔ Five quests initialized with correct initial states')
 
 // 2. Quest Discovery Transition
 console.log('\n2. Testing Quest Discovery Lifecycle...')

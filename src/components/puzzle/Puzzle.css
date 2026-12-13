@@ -390,3 +390,21 @@
   color: #64748b;
   font-family: 'JetBrains Mono', monospace;
 }
+
+@media (max-width: 600px) {
+  .puzzle-board {
+    padding: 8px;
+    gap: 5px;
+    margin-bottom: 16px;
+  }
+
+  .puzzle-controls {
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .puzzle-secondary-button,
+  .puzzle-release-button {
+    padding-inline: 14px;
+  }
+}

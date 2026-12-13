@@ -34,15 +34,16 @@ export const SHARED_WIND_UNIFORMS = {
 
 export function initializeLoaders(renderer: THREE.WebGLRenderer): GLTFLoader {
   if (!sharedKTX2Loader) {
-    sharedKTX2Loader = new KTX2Loader()
-    sharedKTX2Loader.setTranscoderPath('/basis/')
-    sharedKTX2Loader.detectSupport(renderer)
+    const loader = new KTX2Loader()
+    loader.setTranscoderPath('/basis/')
+    loader.detectSupport(renderer)
+    sharedKTX2Loader = loader
   }
   if (!sharedGLTFLoader) {
     sharedGLTFLoader = new GLTFLoader()
-    sharedGLTFLoader.setKTX2Loader(sharedKTX2Loader)
     sharedGLTFLoader.setMeshoptDecoder(MeshoptDecoder)
   }
+  sharedGLTFLoader.setKTX2Loader(sharedKTX2Loader)
   return sharedGLTFLoader
 }
 
@@ -65,7 +66,10 @@ export function loadGLTFWithDecoders(url: string): Promise<THREE.Group> {
         url,
         (gltf) => resolve(gltf.scene),
         undefined,
-        (err) => reject(err)
+        (err) => {
+          gltfCache.delete(url)
+          reject(err)
+        }
       )
     })
     gltfCache.set(url, p)
@@ -83,7 +87,10 @@ export function loadGLTFWithAnimations(
         url,
         (gltf) => resolve({ scene: gltf.scene, animations: gltf.animations }),
         undefined,
-        (err) => reject(err)
+        (err) => {
+          gltfClipsCache.delete(url)
+          reject(err)
+        }
       )
     })
     gltfClipsCache.set(url, p)

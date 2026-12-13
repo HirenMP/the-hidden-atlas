@@ -397,7 +397,7 @@ const DEFAULT_AUDIO_PREFS: AudioPreferences = {
 }
 
 export function loadAudioPreferences(): AudioPreferences {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  if (typeof window === 'undefined') {
     return { ...DEFAULT_AUDIO_PREFS }
   }
   try {

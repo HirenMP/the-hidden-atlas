@@ -1,6 +1,9 @@
+import { useGameDialog } from '../../components/useGameDialog'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
+import SceneCanvas from '../settings/SceneCanvas'
+import { GraphicsError } from '../settings/graphicsSupport'
 import {
   CuboidCollider,
   CylinderCollider,
@@ -47,6 +50,7 @@ import {
 import type { UserGraphicsPreferences } from '../settings/GraphicsSettings.ts'
 import type { PlayerExplorerState } from '../../types/game.ts'
 import type { Quest } from '../quests/questTypes.ts'
+import TempleTouchControls from './TempleTouchControls.tsx'
 import './SunkenTemple.css'
 
 interface TempleModels {
@@ -115,6 +119,7 @@ interface SunkenWaterGateTemple3DProps {
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onCompleteQuest: () => void
   onReturnToForest: () => void
+  onSwitchTo2D: () => void
 }
 
 /**
@@ -375,6 +380,7 @@ export default memo(function SunkenWaterGateTemple3D({
   onUpdatePlayerState,
   onCompleteQuest,
   onReturnToForest,
+  onSwitchTo2D,
 }: SunkenWaterGateTemple3DProps) {
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
@@ -382,6 +388,7 @@ export default memo(function SunkenWaterGateTemple3D({
   const isGateRestored = playerState.completedSiteIds.includes('site_sunken_gate')
 
   const [models, setModels] = useState<TempleModels | null>(null)
+  const [assetFailure, setAssetFailure] = useState<{ cause: unknown }>()
   const [isRestoringSequence, setIsRestoringSequence] = useState(false)
   const [restoreProgress, setRestoreProgress] = useState(isGateRestored ? 1 : 0)
   const [activeInscription, setActiveInscription] = useState<InscriptionData | null>(null)
@@ -472,7 +479,9 @@ export default memo(function SunkenWaterGateTemple3D({
           lantern,
         })
       }
-    )
+    ).catch((cause: unknown) => {
+      if (active) setAssetFailure({ cause })
+    })
     return () => {
       active = false
     }
@@ -562,6 +571,7 @@ export default memo(function SunkenWaterGateTemple3D({
     bodyHandle: null,
   })
 
+  const virtualKeysRef = useRef<Record<string, boolean>>({})
   const cameraControlRef = useRef<CameraControlState>({
     yaw: 0,
     pitch: 0.22,
@@ -687,27 +697,26 @@ export default memo(function SunkenWaterGateTemple3D({
   )
 
   // Hotkeys: [E] Interact, [J] Journal, [G] Settings, [H] Unstuck
+  const puzzleDialogRef = useGameDialog(isPuzzleOpen)
+  const inscriptionDialogRef = useGameDialog(Boolean(activeInscription))
+  const relicDialogRef = useGameDialog(relicModalOpen)
+  const modalOpen = isPuzzleOpen || Boolean(activeInscription) || relicModalOpen || isJournalOpen || isSettingsOpen
+
+  useEffect(() => {
+    if (modalOpen || isCinematicActive) virtualKeysRef.current = {}
+  }, [isCinematicActive, modalOpen])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.code === 'KeyE' && !e.repeat) {
-        if (interactionPrompt) {
-          interactionPrompt.action()
-        }
-      } else if (e.code === 'KeyJ' && !e.repeat && !isPuzzleOpen) {
-        setIsJournalOpen((prev) => !prev)
-      } else if (e.code === 'KeyG' && !e.repeat && !isPuzzleOpen) {
-        setIsSettingsOpen((prev) => !prev)
-      } else if (e.code === 'Escape') {
-        setActiveInscription(null)
-        setRelicModalOpen(false)
-        setIsJournalOpen(false)
-        setIsSettingsOpen(false)
-      }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || isCinematicActive) return
+      if (modalOpen || e.repeat) return
+      if (e.code === 'KeyE') interactionPrompt?.action()
+      else if (e.code === 'KeyJ') setIsJournalOpen(true)
+      else if (e.code === 'KeyG') setIsSettingsOpen(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [interactionPrompt, isPuzzleOpen])
+  }, [interactionPrompt, modalOpen, isCinematicActive])
 
   // Handle puzzle completion
   const handlePuzzleComplete = () => {
@@ -741,10 +750,14 @@ export default memo(function SunkenWaterGateTemple3D({
   // Temple level for puzzle
   const templePuzzle = puzzleLevels[0] // Level 1: The Sunken Gate
 
+  if (assetFailure) throw new GraphicsError('initialization', assetFailure)
+
   return (
     <div className="sunken-temple-stage" tabIndex={0} role="region" aria-label="The Sunken Water Gate">
       {/* 1. 3D WEBGL UNDERGROUND SCENE */}
-      <Canvas
+      <SceneCanvas
+        contentReady={Boolean(models)}
+        frameloop={modalOpen ? 'demand' : 'always'}
         shadows
         gl={{
           antialias: true,
@@ -776,12 +789,8 @@ export default memo(function SunkenWaterGateTemple3D({
             initialPos3D={{ x: 0, y: 3.4, z: 16.5 }}
             cameraControlRef={cameraControlRef}
             runtimeRef={runtimeRef}
-            controlsLocked={
-              isCinematicActive ||
-              isPuzzleOpen ||
-              Boolean(activeInscription) ||
-              relicModalOpen
-            }
+            virtualKeysRef={virtualKeysRef}
+            controlsLocked={isCinematicActive || modalOpen}
             isUnderground={true}
             footstepType="stone"
             lanternIntensity={2.2}
@@ -791,12 +800,7 @@ export default memo(function SunkenWaterGateTemple3D({
           <ThirdPersonCamera
             runtimeRef={runtimeRef}
             cameraControlRef={cameraControlRef}
-            controlsLocked={
-              isCinematicActive ||
-              isPuzzleOpen ||
-              Boolean(activeInscription) ||
-              relicModalOpen
-            }
+            controlsLocked={isCinematicActive || modalOpen}
             disabled={isCinematicActive}
             isUnderground={true}
           />
@@ -1118,7 +1122,7 @@ export default memo(function SunkenWaterGateTemple3D({
             </group>
           )}
         </Physics>
-      </Canvas>
+      </SceneCanvas>
 
       {/* 2. IN-TEMPLE EXPEDITION HUD */}
       <header className="temple-top-hud">
@@ -1179,7 +1183,7 @@ export default memo(function SunkenWaterGateTemple3D({
       </header>
 
       {/* FLOATING CONTEXTUAL INTERACTION PROMPT */}
-      {interactionPrompt && !isPuzzleOpen && !activeInscription && !relicModalOpen && (
+      {interactionPrompt && !modalOpen && !isCinematicActive && (
         <aside
           className="temple-interaction-prompt"
           role="status"
@@ -1202,6 +1206,10 @@ export default memo(function SunkenWaterGateTemple3D({
         </div>
       )}
 
+      {!isCinematicActive && !modalOpen && (
+        <TempleTouchControls keysRef={virtualKeysRef} />
+      )}
+
       {/* BOTTOM CONTROLS BAR */}
       <footer className="temple-bottom-bar">
         <div className="vital-track-inline">
@@ -1219,14 +1227,17 @@ export default memo(function SunkenWaterGateTemple3D({
 
       {/* ARCHAEOLOGICAL INSCRIPTION DRAWER */}
       {activeInscription && (
-        <div className="temple-modal-overlay" onClick={() => setActiveInscription(null)}>
-          <article
-            className="temple-lore-card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeInscription.title}
-          >
+        <dialog
+          ref={inscriptionDialogRef}
+          className="temple-modal-overlay game-modal-overlay"
+          aria-label={activeInscription.title}
+          onCancel={(event) => {
+            event.preventDefault()
+            setActiveInscription(null)
+          }}
+          onClick={(event) => { if (event.target === event.currentTarget) setActiveInscription(null) }}
+        >
+          <article className="temple-lore-card">
             <div className="lore-header">
               <span className="lore-era">{activeInscription.era}</span>
               <h2>{activeInscription.title}</h2>
@@ -1249,19 +1260,22 @@ export default memo(function SunkenWaterGateTemple3D({
               Close Inscription [ESC]
             </button>
           </article>
-        </div>
+        </dialog>
       )}
 
       {/* VERDANT SLUICE TALISMAN SACRED RELIC MODAL */}
       {relicModalOpen && (
-        <div className="temple-modal-overlay" onClick={() => setRelicModalOpen(false)}>
-          <article
-            className="temple-lore-card relic-dialog-card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Verdant Sluice Talisman"
-          >
+        <dialog
+          ref={relicDialogRef}
+          className="temple-modal-overlay game-modal-overlay"
+          aria-label="Verdant Sluice Talisman"
+          onCancel={(event) => {
+            event.preventDefault()
+            setRelicModalOpen(false)
+          }}
+          onClick={(event) => { if (event.target === event.currentTarget) setRelicModalOpen(false) }}
+        >
+          <article className="temple-lore-card relic-dialog-card">
             <div className="lore-header">
               <span className="lore-era">SACRED ANCIENT RELIC // AWAKENED</span>
               <h2>Verdant Sluice Talisman</h2>
@@ -1284,12 +1298,17 @@ export default memo(function SunkenWaterGateTemple3D({
               Secure Talisman [ESC]
             </button>
           </article>
-        </div>
+        </dialog>
       )}
 
       {/* HYDRAULIC PUZZLE OVERLAY */}
       {isPuzzleOpen && (
-        <div className="temple-puzzle-overlay">
+        <dialog
+          ref={puzzleDialogRef}
+          className="temple-puzzle-overlay game-modal-overlay"
+          aria-label="Sunken Water Gate Conduit Matrix"
+          onCancel={(event) => { event.preventDefault(); setIsPuzzleOpen(false) }}
+        >
           <div className="temple-puzzle-modal">
             <header className="temple-puzzle-header">
               <div>
@@ -1315,7 +1334,7 @@ export default memo(function SunkenWaterGateTemple3D({
               />
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* QUEST JOURNAL MODAL [J] */}
@@ -1370,7 +1389,7 @@ export default memo(function SunkenWaterGateTemple3D({
           setGraphicsPrefs(next)
           saveGraphicsPreferences(next)
         }}
-        onSwitchRenderer={() => {}}
+        onSwitchRenderer={(mode) => { if (mode === '2d') onSwitchTo2D() }}
         onRecoverPosition={() => {
           window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
           setIsSettingsOpen(false)

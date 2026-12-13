@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type {
   PuzzleLevel,
   PuzzleTileData,
+  TileRotation,
   WaterFlowResult,
 } from '../../game/puzzleTypes'
 
@@ -15,32 +16,50 @@ import './Puzzle.css'
 
 interface PuzzleBoardProps {
   level: PuzzleLevel
-  onComplete?: () => void
+  initialRotations?: Record<string, TileRotation>
+  onRotationsChange?: (rotations: Record<string, TileRotation>) => void
+  onComplete?: (level: PuzzleLevel) => void | false
+  completionCopy?: { title: string; description: string; nextLabel: string }
   onNextSection?: () => void
   hasNextSection?: boolean
   onReturnToMap?: () => void
 }
 
-function createInitialTiles(level: PuzzleLevel) {
+function createInitialTiles(level: PuzzleLevel, rotations?: Record<string, TileRotation>) {
   return level.tiles.map(cell => ({
     ...cell,
-    tile: { ...cell.tile },
+    tile: {
+      ...cell.tile,
+      rotation: cell.tile.fixed || cell.tile.kind === 'empty'
+        ? cell.tile.rotation
+        : rotations?.[cell.tile.id] ?? cell.tile.rotation,
+    },
   }))
 }
 
 function PuzzleBoard({
   level,
+  initialRotations,
+  onRotationsChange,
   onComplete,
+  completionCopy,
   onNextSection,
   hasNextSection = true,
   onReturnToMap,
 }: PuzzleBoardProps) {
-  const [tiles, setTiles] = useState(() => createInitialTiles(level))
+  const [tiles, setTiles] = useState(() => createInitialTiles(level, initialRotations))
   const [history, setHistory] = useState<PuzzleTileData[][]>([])
   const [waterResult, setWaterResult] =
     useState<WaterFlowResult | null>(null)
   const [hintVisible, setHintVisible] = useState(false)
   const [completed, setCompleted] = useState(false)
+
+  const updateTiles = (next: typeof tiles) => {
+    setTiles(next)
+    onRotationsChange?.(Object.fromEntries(next
+      .filter(({ tile }) => !tile.fixed && tile.kind !== 'empty')
+      .map(({ tile }) => [tile.id, tile.rotation])))
+  }
 
   // Rotate a movable tile.
   const handleRotate = (tileId: string) => {
@@ -62,13 +81,11 @@ function PuzzleBoard({
       tiles.map(cell => ({ ...cell.tile })),
     ])
 
-    setTiles(previous =>
-      previous.map(cell =>
-        cell.tile.id === tileId
-          ? { ...cell, tile: rotateTile(cell.tile) }
-          : cell
-      )
-    )
+    updateTiles(tiles.map(cell =>
+      cell.tile.id === tileId
+        ? { ...cell, tile: rotateTile(cell.tile) }
+        : cell
+    ))
 
     setWaterResult(null)
   }
@@ -79,17 +96,10 @@ function PuzzleBoard({
 
     const previousTiles = history[history.length - 1]
 
-    setTiles(current =>
-      current.map(cell => {
-        const previousTile = previousTiles.find(
-          tile => tile.id === cell.tile.id
-        )
-
-        return previousTile
-          ? { ...cell, tile: previousTile }
-          : cell
-      })
-    )
+    updateTiles(tiles.map(cell => {
+      const previousTile = previousTiles.find(tile => tile.id === cell.tile.id)
+      return previousTile ? { ...cell, tile: previousTile } : cell
+    }))
 
     setHistory(previous => previous.slice(0, -1))
     setWaterResult(null)
@@ -97,7 +107,7 @@ function PuzzleBoard({
 
   // Restart the puzzle.
   const handleRestart = () => {
-    setTiles(createInitialTiles(level))
+    updateTiles(createInitialTiles(level))
     setHistory([])
     setWaterResult(null)
     setHintVisible(false)
@@ -123,12 +133,17 @@ function PuzzleBoard({
 
     const result = simulateWater(currentLevel)
 
-    setWaterResult(result)
-
-    if (result.success && !completed) {
-      setCompleted(true)
-      onComplete?.()
+    if (result.success && onComplete?.(currentLevel) === false) {
+      setWaterResult({
+        ...result,
+        success: false,
+        message: 'Progress could not be saved. Release the water to retry.',
+      })
+      return
     }
+
+    setWaterResult(result)
+    if (result.success) setCompleted(true)
   }
 
   const handleNextClick = () => {
@@ -199,9 +214,10 @@ function PuzzleBoard({
           aria-live="polite"
         >
           <span className="completion-badge">✦ ANCIENT GATE RESTORED ✦</span>
-          <h3 className="completion-title">Pathway Awakening Complete!</h3>
+          <h3 className="completion-title">{completionCopy?.title ?? 'Pathway Awakening Complete!'}</h3>
           <p className="completion-desc">
-            Water surges freely through {level.name}. The mechanism awakens and unlocks the next section of your expedition.
+            {completionCopy?.description ??
+              `Water surges freely through ${level.name}. The mechanism awakens and unlocks the next section of your expedition.`}
           </p>
 
           <div className="completion-actions">
@@ -210,7 +226,7 @@ function PuzzleBoard({
               className="completion-next-button"
               onClick={handleNextClick}
             >
-              {hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map ✦'}
+              {completionCopy?.nextLabel ?? (hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map ✦')}
             </button>
 
             {onReturnToMap && (

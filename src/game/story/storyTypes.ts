@@ -31,6 +31,12 @@ export type StoryEventId =
   | 'aqueduct_master_restored'
   | 'aqueduct_relic_collected'
   | 'aqueduct_returned_to_forest'
+  | 'reservoir_entered'
+  | 'reservoir_restored'
+  | 'threshold_entered'
+  | 'sentinel_bypass_restored'
+  | 'last_sanctuary_entered'
+  | 'sealed_core_restored'
 
 export type CodexCategory = 'discovery' | 'inscription' | 'relic' | 'history'
 

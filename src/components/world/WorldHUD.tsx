@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react'
+import type { PointerEvent } from 'react'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
 import QuestTracker from '../quest/QuestTracker'
@@ -15,6 +16,8 @@ interface WorldHUDProps {
   level: number
   relicsCount: number
   totalRelics: number
+  expeditionPrompt?: { name: string; action: string }
+  expeditionObjective?: string
   nearbySite: ForestSite | null
   canInteract: boolean
   isRaining?: boolean
@@ -37,6 +40,8 @@ interface WorldHUDProps {
   onOpenJournal?: () => void
   onOpenSettings?: () => void
   qualityLabel?: string
+  rendererNotice?: string
+  onSwitchTo3D?: () => void
   showTouchControls?: boolean
   onToggleTouchControls?: () => void
   onVirtualKeyDown?: (code: string) => void
@@ -52,6 +57,8 @@ const WorldHUD = memo(function WorldHUD({
   relicsCount,
   totalRelics,
   nearbySite,
+  expeditionPrompt,
+  expeditionObjective,
   canInteract,
   isRaining = false,
   stamina = 100,
@@ -69,13 +76,17 @@ const WorldHUD = memo(function WorldHUD({
   onOpenJournal,
   onOpenSettings,
   qualityLabel,
+  rendererNotice,
+  onSwitchTo3D,
   showTouchControls = false,
   onToggleTouchControls,
   onVirtualKeyDown,
   onVirtualKeyUp,
   onJoystickMove,
 }: WorldHUDProps) {
-  const [isDetailsOpen, setIsDetailsOpen] = useState(!minimal3D)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(() => (
+    !minimal3D && !window.matchMedia('(max-width: 600px), (max-height: 540px)').matches
+  ))
   const [showControlsHint, setShowControlsHint] = useState(true)
   const [stickOffset, setStickOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
 
@@ -88,9 +99,14 @@ const WorldHUD = memo(function WorldHUD({
     return () => clearTimeout(timer)
   }, [minimal3D])
 
-  const activeObjectiveLine = activeQuest
+  const activeObjectiveLine = expeditionObjective ?? (activeQuest
     ? activeQuest.objectives.find((o) => !o.isCompleted)?.description ?? activeQuest.title
-    : 'Explore the Forgotten Forest'
+    : 'Explore the Forgotten Forest')
+
+  const holdControl = (event: PointerEvent<HTMLButtonElement>, code: string) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    onVirtualKeyDown?.(code)
+  }
 
   return (
     <div className="world-hud-container" aria-label="Tideline Forest Exploration HUD">
@@ -144,6 +160,8 @@ const WorldHUD = memo(function WorldHUD({
             </span>
             <span className="gps-readout compact-coords">{coordinates}</span>
           </div>
+
+          {rendererNotice && <p className="renderer-notice" role="status">{rendererNotice}</p>}
 
           {/* Collapsible secondary Rank / XP / Aquifers / Region description */}
           {isDetailsOpen && (
@@ -336,12 +354,28 @@ const WorldHUD = memo(function WorldHUD({
             >
               Sanctum
             </button>
+            {onSwitchTo3D && (
+              <button type="button" className="hud-button" onClick={onSwitchTo3D}>
+                {rendererNotice ? 'Retry 3D' : 'Switch to 3D Forest'}
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       {/* PROXIMITY DISCOVERY BANNER */}
-      {nearbySite && (
+      {expeditionPrompt ? (
+        <div className="proximity-prompt-banner forest-prompt prompt-active">
+          <div className="prompt-content">
+            <div className="prompt-text-group">
+              <h3 className="prompt-site-name">{expeditionPrompt.name}</h3>
+            </div>
+            <button type="button" className="prompt-inspect-btn forest-inspect-btn" onClick={onInspectSite}>
+              {expeditionPrompt.action} [E]
+            </button>
+          </div>
+        </div>
+      ) : nearbySite && (
         <div
           className={`proximity-prompt-banner forest-prompt ${
             canInteract ? 'prompt-active' : 'prompt-detecting'
@@ -406,7 +440,7 @@ const WorldHUD = memo(function WorldHUD({
                 setStickOffset({ x: 0, y: 0 })
                 onJoystickMove(0, 0)
               }}
-              onPointerCancel={() => {
+              onLostPointerCapture={() => {
                 setStickOffset({ x: 0, y: 0 })
                 onJoystickMove(0, 0)
               }}
@@ -421,8 +455,8 @@ const WorldHUD = memo(function WorldHUD({
               <button
                 type="button"
                 className="dpad-btn dpad-up"
-                onPointerDown={() => onVirtualKeyDown('KeyW')}
-                onPointerUp={() => onVirtualKeyUp('KeyW')}
+                onPointerDown={(event) => holdControl(event, 'KeyW')}
+                onLostPointerCapture={() => onVirtualKeyUp('KeyW')}
               >
                 ▲
               </button>
@@ -430,8 +464,8 @@ const WorldHUD = memo(function WorldHUD({
                 <button
                   type="button"
                   className="dpad-btn dpad-left"
-                  onPointerDown={() => onVirtualKeyDown('KeyA')}
-                  onPointerUp={() => onVirtualKeyUp('KeyA')}
+                  onPointerDown={(event) => holdControl(event, 'KeyA')}
+                  onLostPointerCapture={() => onVirtualKeyUp('KeyA')}
                 >
                   ◀
                 </button>
@@ -439,8 +473,8 @@ const WorldHUD = memo(function WorldHUD({
                 <button
                   type="button"
                   className="dpad-btn dpad-right"
-                  onPointerDown={() => onVirtualKeyDown('KeyD')}
-                  onPointerUp={() => onVirtualKeyUp('KeyD')}
+                  onPointerDown={(event) => holdControl(event, 'KeyD')}
+                  onLostPointerCapture={() => onVirtualKeyUp('KeyD')}
                 >
                   ▶
                 </button>
@@ -448,8 +482,8 @@ const WorldHUD = memo(function WorldHUD({
               <button
                 type="button"
                 className="dpad-btn dpad-down"
-                onPointerDown={() => onVirtualKeyDown('KeyS')}
-                onPointerUp={() => onVirtualKeyUp('KeyS')}
+                onPointerDown={(event) => holdControl(event, 'KeyS')}
+                onLostPointerCapture={() => onVirtualKeyUp('KeyS')}
               >
                 ▼
               </button>
@@ -460,24 +494,25 @@ const WorldHUD = memo(function WorldHUD({
             <button
               type="button"
               className="action-circle-btn btn-sprint"
-              onPointerDown={() => onVirtualKeyDown('ShiftLeft')}
-              onPointerUp={() => onVirtualKeyUp('ShiftLeft')}
+              onPointerDown={(event) => holdControl(event, 'ShiftLeft')}
+              onLostPointerCapture={() => onVirtualKeyUp('ShiftLeft')}
             >
               🏃 Sprint
             </button>
-            <button
-              type="button"
-              className="action-circle-btn btn-jump"
-              onPointerDown={() => onVirtualKeyDown('Space')}
-              onPointerUp={() => onVirtualKeyUp('Space')}
-            >
-              ▲ Jump
-            </button>
+            {minimal3D && (
+              <button
+                type="button"
+                className="action-circle-btn btn-jump"
+                onPointerDown={(event) => holdControl(event, 'Space')}
+                onLostPointerCapture={() => onVirtualKeyUp('Space')}
+              >
+                ▲ Jump
+              </button>
+            )}
             <button
               type="button"
               className="action-circle-btn btn-action-e"
-              onPointerDown={() => onVirtualKeyDown('KeyE')}
-              onPointerUp={() => onVirtualKeyUp('KeyE')}
+              onClick={onInspectSite}
             >
               💧 Act [E]
             </button>
@@ -500,15 +535,16 @@ const WorldHUD = memo(function WorldHUD({
             <span className="key-cap">SHIFT</span>
             <span className="hint-label">Sprint</span>
 
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">SPACE</span>
-            <span className="hint-label">Jump</span>
-
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">DRAG / WHEEL</span>
-            <span className="hint-label">Camera [V]</span>
+            {minimal3D && (
+              <>
+                <span className="hint-pipe">|</span>
+                <span className="key-cap">SPACE</span>
+                <span className="hint-label">Jump</span>
+                <span className="hint-pipe">|</span>
+                <span className="key-cap">DRAG / WHEEL</span>
+                <span className="hint-label">Camera [V]</span>
+              </>
+            )}
 
             <span className="hint-pipe">|</span>
 
@@ -520,10 +556,13 @@ const WorldHUD = memo(function WorldHUD({
             <span className="key-cap">J</span>
             <span className="hint-label">Journal</span>
 
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">G</span>
-            <span className="hint-label">Graphics</span>
+            {onOpenSettings && (
+              <>
+                <span className="hint-pipe">|</span>
+                <span className="key-cap">G</span>
+                <span className="hint-label">Graphics</span>
+              </>
+            )}
           </div>
         </footer>
       )}

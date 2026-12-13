@@ -108,3 +108,22 @@ button:focus-visible {
   background: var(--neon-cyan);
   box-shadow: 0 0 10px var(--neon-cyan);
 }
+
+dialog.game-modal-overlay {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: hidden;
+}
+
+.game-modal-overlay::backdrop {
+  background: transparent;
+}

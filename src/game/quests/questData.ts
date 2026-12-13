@@ -1,4 +1,8 @@
+import { SANCTUARY_QUEST, SANCTUARY_REWARD, SANCTUARY_SITE } from '../sanctuary/sanctuaryProgress.ts'
 import type { Quest } from './questTypes'
+import {
+  SOUTHERN_LEAD, THRESHOLD_LOCATION_ID, THRESHOLD_QUEST_ID, THRESHOLD_REWARD, THRESHOLD_SITE_ID,
+} from '../threshold/thresholdProgress.ts'
 
 export const INITIAL_QUESTS: Quest[] = [
   {
@@ -103,5 +107,36 @@ export const INITIAL_QUESTS: Quest[] = [
         'An ancient spherical valve core pulsating with pure hydraulic resonance.',
     },
   },
+  {
+    id: THRESHOLD_QUEST_ID,
+    locationId: THRESHOLD_LOCATION_ID,
+    siteId: THRESHOLD_SITE_ID,
+    title: 'Uncharted Tributaries',
+    category: 'Main Story',
+    difficulty: 'Master',
+    regionName: 'The Abyssal Wilds',
+    summary: SOUTHERN_LEAD,
+    lore: 'Deep tectonic shifts forced the wardens to isolate the southern tributaries. Their sentinel relay tests whether the bypass still holds.',
+    state: 'locked',
+    objectives: [
+      { id: 'threshold_plate', description: SOUTHERN_LEAD, targetSiteId: THRESHOLD_SITE_ID, isCompleted: false },
+      { id: 'threshold_root_feed', description: 'Record the root feed at Eternal Grove.', targetSiteId: 'threshold_grove', isCompleted: false },
+      { id: 'threshold_spill', description: 'Record the emergency spill across the Blackwater causeway.', targetSiteId: 'threshold_blackwater', isCompleted: false },
+      { id: 'threshold_sentinel', description: 'Test the Sentinel Bypass at the Monolith of Echoes.', targetSiteId: 'threshold_monolith', isCompleted: false },
+    ],
+    rewards: THRESHOLD_REWARD,
+  },
+  {
+    id: SANCTUARY_QUEST, locationId: 5, siteId: SANCTUARY_SITE,
+    title: 'The Sealed Core', category: 'Main Story', difficulty: 'Master', regionName: 'The Abyssal Wilds',
+    summary: 'Follow the Warden’s Transit Order to the Forgotten Catacombs.',
+    lore: 'A closing order and a crossing record explain why the keepers sealed the old return.',
+    state: 'locked',
+    objectives: [
+      { id: 'crossing_allocations', description: 'Recover Seli’s crossing allocations in the Catacombs annex.', targetSiteId: 'catacombs', isCompleted: false },
+      { id: 'crossing_return', description: 'Match the crossing return at the Last Sanctuary record gallery.', targetSiteId: SANCTUARY_SITE, isCompleted: false },
+      { id: 'service_gate', description: 'Route the service feed to open the maintenance gate.', targetSiteId: SANCTUARY_SITE, isCompleted: false },
+    ],
+    rewards: SANCTUARY_REWARD,
+  },
 ]
-

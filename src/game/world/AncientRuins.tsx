@@ -1,6 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { SurveyCabinet } from '../observatory/SurveyCabinet.tsx'
+import type { SurveyAlignment, SurveyBeam } from '../observatory/silentMeridian.ts'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import {
   createSoftCircleTexture,
@@ -70,6 +72,11 @@ interface AncientRuinsProps {
   playerPosRef?: React.MutableRefObject<THREE.Vector3>
   drawDistance?: number
   onAssetsReady?: () => void
+  surveyAlignment: SurveyAlignment
+  surveyBeam: SurveyBeam
+  surveyEligible: boolean
+  surveyChartVisible: boolean
+  reducedMotion: boolean
 }
 
 interface PooledLightSource {
@@ -101,6 +108,11 @@ const AncientRuins = memo(function AncientRuins({
   playerPosRef,
   drawDistance = 135,
   onAssetsReady,
+  surveyAlignment,
+  surveyBeam,
+  surveyEligible,
+  surveyChartVisible,
+  reducedMotion,
 }: AncientRuinsProps) {
   const [models, setModels] = useState<RuinModels | null>(null)
 
@@ -376,7 +388,7 @@ const AncientRuins = memo(function AncientRuins({
           if (landmarkNearRef.current.get(child) !== near) {
             landmarkNearRef.current.set(child, near)
             child.traverse((obj) => {
-              if ((obj as THREE.Mesh).isMesh) {
+              if ((obj as THREE.Mesh).isMesh && !obj.userData.excludeLandmarkShadow) {
                 obj.castShadow = near
               }
             })
@@ -1546,6 +1558,15 @@ const AncientRuins = memo(function AncientRuins({
           <torusGeometry args={[1.05, 0.08, 8, 24]} />
           <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.85} />
         </mesh>
+        <SurveyCabinet
+          alignment={surveyAlignment}
+          beam={surveyBeam}
+          eligible={surveyEligible}
+          chartVisible={surveyChartVisible}
+          reducedMotion={reducedMotion}
+          stoneMaterial={mossyStoneMat}
+          playerPosRef={playerPosRef}
+        />
       </group>
 
       {/* ================================================================= */}

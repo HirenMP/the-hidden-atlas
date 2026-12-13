@@ -153,7 +153,7 @@ const primordialSanctuaryTiles: PuzzleCell[] = [
   { row: 4, col: 1, tile: { id: 'ps41', kind: 'empty', rotation: 0 } },
   { row: 4, col: 2, tile: { id: 'ps42', kind: 'empty', rotation: 0 } },
   { row: 4, col: 3, tile: { id: 'ps43', kind: 'corner', rotation: 2 } },
-  { row: 4, col: 4, tile: { id: 'ps44', kind: 'destination', rotation: 3, fixed: true } },
+  { row: 4, col: 4, tile: { id: 'ps44', kind: 'destination', rotation: 0, fixed: true } },
 ]
 
 export const puzzleLevels: PuzzleLevel[] = [

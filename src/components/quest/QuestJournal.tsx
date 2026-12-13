@@ -1,4 +1,7 @@
+import { useGameDialog } from '../useGameDialog'
 import { useEffect, useState } from 'react'
+import { SurveyChartImage } from '../../game/observatory/SilentMeridianPanel'
+import { isSurveyAvailable, SURVEY_CHART_ID } from '../../game/observatory/silentMeridian'
 import type { Quest, QuestState } from '../../game/quests/questTypes'
 import {
   CODEX_ENTRIES,
@@ -14,6 +17,8 @@ import type {
   CodexCategory,
   StoryProgressState,
 } from '../../game/story/storyTypes'
+import { CHAPTER5_LEAD, THRESHOLD_QUEST_ID } from '../../game/threshold/thresholdProgress'
+import { FINAL_LEAD, SANCTUARY_QUEST } from '../../game/sanctuary/sanctuaryProgress'
 import './Quest.css'
 
 interface QuestJournalProps {
@@ -23,6 +28,7 @@ interface QuestJournalProps {
   storyState?: StoryProgressState
   onClose: () => void
   onSelectActiveQuest: (questId: string) => void
+  onReplaySentinel?: () => void
   onReplayCinematic?: (cinematicId: CinematicId) => void
 }
 
@@ -44,6 +50,7 @@ export default function QuestJournal({
   onClose,
   onSelectActiveQuest,
   onReplayCinematic,
+  onReplaySentinel,
 }: QuestJournalProps) {
   const [section, setSection] = useState<JournalSection>('quests')
   const [filter, setFilter] = useState<JournalFilter>('all')
@@ -53,10 +60,12 @@ export default function QuestJournal({
   const selectedQuestId = userSelectedQuestId || activeQuestId || quests[0]?.id || ''
 
   // Hotkey Escape or J to close
+  const dialogRef = useGameDialog(isOpen)
+
   useEffect(() => {
     if (!isOpen) return
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.code === 'KeyJ') {
+      if (!e.repeat && e.code === 'KeyJ') {
         onClose()
       }
     }
@@ -107,10 +116,10 @@ export default function QuestJournal({
   }
 
   return (
-    <div
-      className="quest-journal-overlay"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="quest-journal-overlay game-modal-overlay"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
       aria-label="Expedition Field Journal"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -254,6 +263,8 @@ export default function QuestJournal({
             <div className="codex-grid">
               {CODEX_ENTRIES.filter((e) => e.category === (section as CodexCategory)).map((entry) => {
                 const unlocked = resolvedStory.unlockedCodexIds.includes(entry.id)
+                const isSurveyChart = entry.id === SURVEY_CHART_ID
+                if (isSurveyChart && !unlocked) return null
                 const linkedMemory =
                   section === 'relic'
                     ? RELIC_MEMORIES.find((m) => m.relicName === entry.title)
@@ -286,11 +297,16 @@ export default function QuestJournal({
                       <span className="quest-state-indicator state-completed">✦ RECORDED</span>
                     </div>
                     <h3>{entry.title}</h3>
+                    {isSurveyChart && <SurveyChartImage />}
                     <p className="codex-desc">{entry.description}</p>
                     <div className="codex-significance">
                       <strong>HISTORICAL SIGNIFICANCE</strong>
                       <p>{entry.historicalSignificance}</p>
                     </div>
+                    {entry.id === 'codex_celestial_observatory' && isSurveyAvailable(resolvedStory) &&
+                      !resolvedStory.unlockedCodexIds.includes(SURVEY_CHART_ID) && (
+                      <p className="codex-desc">A survey instrument on the terrace bears the same mark on two rings.</p>
+                    )}
                     {memoryUnlocked && linkedMemory && (
                       <div className="codex-memory-box">
                         <strong>{linkedMemory.symbol} RELIC MEMORY: {linkedMemory.title}</strong>
@@ -443,9 +459,14 @@ export default function QuestJournal({
                   </button>
                 )}
 
+                {selectedQuest.id === THRESHOLD_QUEST_ID && selectedQuest.state === 'completed' && onReplaySentinel && (
+                  <button type="button" className="btn-track-quest" onClick={() => { onClose(); onReplaySentinel() }}>
+                    Replay Sentinel Bypass
+                  </button>
+                )}
                 {selectedQuest.state === 'completed' && (
                   <span style={{ color: '#34d399', fontSize: '0.85rem', fontWeight: 700 }}>
-                    ✦ Conduit Restored · Master Aquifer Awakened
+                    {selectedQuest.id === THRESHOLD_QUEST_ID ? CHAPTER5_LEAD : selectedQuest.id === SANCTUARY_QUEST ? FINAL_LEAD : '✦ Conduit Restored · Master Aquifer Awakened'}
                   </span>
                 )}
               </div>
@@ -456,6 +477,6 @@ export default function QuestJournal({
         </div>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }

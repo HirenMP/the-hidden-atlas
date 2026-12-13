@@ -1,5 +1,6 @@
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import SceneCanvas from '../settings/SceneCanvas'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
 import { type ForestRegion } from '../forestData'
@@ -93,7 +94,15 @@ import InteractiveWorldMap from '../../components/world/InteractiveWorldMap'
 import SettingsModal from '../../components/world/SettingsModal'
 import MissionDossierDrawer from '../../components/world/MissionDossierDrawer'
 import QuestJournal from '../../components/quest/QuestJournal'
+import { SilentMeridianPanel } from '../observatory/SilentMeridianPanel.tsx'
+import {
+  INITIAL_ALIGNMENT, OBSERVATORY_VIEWPOINT, SURVEY_CHART_ID, inSurveyRange, isSurveyAvailable,
+  stepDetent, traceSurveyBeam, type SurveyAlignment,
+} from '../observatory/silentMeridian.ts'
 import type { WorldExpansionSaveData } from '../save/saveManager'
+import ThresholdMarkers from '../threshold/ThresholdMarkers'
+import { CHAPTER5_LEAD, SOUTHERN_LEAD, type ThresholdProgress, type ThresholdStation } from '../threshold/thresholdProgress'
+import { getThresholdAction, getThresholdStation, getThresholdTargets, THRESHOLD_STATIONS } from '../threshold/thresholdWorld'
 import '../../components/world/ForestWorld.css'
 
 const IDLE_MAP_POS_3D = { x: 0, z: 0 }
@@ -364,13 +373,24 @@ const WORLD_VIEWPOINTS: WorldViewpointDef[] = [
 ]
 
 export interface ForestWorld3DProps {
+  threshold?: ThresholdProgress
+  southernTarget?: 'catacombs' | 'sanctuary'
+  southernObjective?: string
+  thresholdPanelOpen?: boolean
+  onThresholdStation?: (station: ThresholdStation) => void
+  onReplaySentinel?: () => void
   playerState: PlayerExplorerState
   quests: Quest[]
   activeQuestId: string | null
   storyState?: StoryProgressState
+  getMissionLockReason: (locationId: number) => string | null
+  surveyAlignment?: SurveyAlignment
+  onChangeSurveyAlignment: React.Dispatch<React.SetStateAction<SurveyAlignment | undefined>>
+  onUnlockDiscovery: (id: string) => void
   worldExpansion?: WorldExpansionSaveData
   activeCinematicId?: CinematicId | null
   isActive?: boolean
+  positionRef: React.RefObject<Pick<PlayerExplorerState, 'x' | 'y' | 'stamina'> | null>
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onLaunchMission: (site: ForestSite) => void
   onDiscoverQuest: (siteId: string) => void
@@ -478,13 +498,24 @@ const SceneTelemetryBridge = memo(function SceneTelemetryBridge({
 })
 
 const ForestWorld3D = memo(function ForestWorld3D({
+  threshold,
+  southernTarget,
+  southernObjective,
+  thresholdPanelOpen,
+  onThresholdStation,
+  onReplaySentinel,
   playerState,
   quests,
   activeQuestId,
   storyState,
+  getMissionLockReason,
+  surveyAlignment = INITIAL_ALIGNMENT,
+  onChangeSurveyAlignment,
+  onUnlockDiscovery,
   worldExpansion,
   activeCinematicId = null,
   isActive = true,
+  positionRef,
   onUpdatePlayerState,
   onLaunchMission,
   onDiscoverQuest,
@@ -505,6 +536,8 @@ const ForestWorld3D = memo(function ForestWorld3D({
   const [cinematicPaused, setCinematicPaused] = useState(false)
   const [cinematicUIState, setCinematicUIState] = useState<CinematicUIState | null>(null)
   const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
+  const [nearThresholdStation, setNearThresholdStation] = useState<ThresholdStation | null>(null)
+  const nearThresholdRef = useRef<ThresholdStation | null>(null)
   const [nearViewpointDef, setNearViewpointDef] = useState<WorldViewpointDef | null>(null)
   const nearViewpointRef = useRef<WorldViewpointDef | null>(null)
   const [isWorldMapOpen, setIsWorldMapOpen] = useState(false)
@@ -557,6 +590,15 @@ const ForestWorld3D = memo(function ForestWorld3D({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isJournalOpen, setIsJournalOpen] = useState(false)
   const [activeDossierSite, setActiveDossierSite] = useState<ForestSite | null>(null)
+  const [surveyOpen, setSurveyOpen] = useState(false)
+  const [nearSurvey, setNearSurvey] = useState(false)
+  const nearSurveyRef = useRef(false)
+  const surveyButtonRef = useRef<HTMLButtonElement>(null)
+  const surveyEligible = isSurveyAvailable(storyState)
+  const surveyRecorded = storyState?.unlockedCodexIds.includes(SURVEY_CHART_ID) ?? false
+  const surveyBeam = useMemo(() => traceSurveyBeam(surveyAlignment), [surveyAlignment])
+  const modalLocked = !isActive || isSettingsOpen || isJournalOpen || isWorldMapOpen ||
+    Boolean(activeDossierSite) || surveyOpen || thresholdPanelOpen
   const [discoveryToast, setDiscoveryToast] = useState<{ name: string; title: string } | null>(
     null
   )
@@ -640,11 +682,6 @@ const ForestWorld3D = memo(function ForestWorld3D({
   const virtualKeysRef = useRef<Record<string, boolean>>({})
   const joystickVectorRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
-  const latestPos2DRef = useRef<{ x: number; y: number; stamina: number }>({
-    x: playerState.x ?? CAMP_SITE.x,
-    y: playerState.y ?? CAMP_SITE.y,
-    stamina: playerState.stamina ?? 100,
-  })
   const initialSpawnPos2D = useMemo(
     () => ({
       x: playerState.x ?? CAMP_SITE.x,
@@ -692,21 +729,9 @@ const ForestWorld3D = memo(function ForestWorld3D({
   }, [])
 
   const syncPositionToAppState = useCallback(() => {
-    const latest = latestPos2DRef.current
-    onUpdatePlayerStateRef.current((prev) => ({
-      ...prev,
-      x: Math.round(latest.x),
-      y: Math.round(latest.y),
-      stamina: Math.round(latest.stamina),
-    }))
-  }, [])
-
-  // Persist explorer position cleanly on exit/navigation
-  useEffect(() => {
-    return () => {
-      syncPositionToAppState()
-    }
-  }, [syncPositionToAppState])
+    const latest = positionRef.current
+    if (latest) onUpdatePlayerStateRef.current((prev) => ({ ...prev, ...latest }))
+  }, [positionRef])
 
   // Auto-dismiss discovery toast
   useEffect(() => {
@@ -727,7 +752,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
 
   // Global world hotkeys (UI modals & toggles — only active when world screen is shown)
   useEffect(() => {
-    if (!isActive) return
+    if (!isActive || surveyOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
@@ -735,8 +760,8 @@ const ForestWorld3D = memo(function ForestWorld3D({
       ) {
         return
       }
-      if (e.code === 'KeyG' && !e.repeat) {
-        setIsSettingsOpen((prev) => !prev)
+      if (e.code === 'KeyG' && !e.repeat && !modalLocked && !isCinematicActive) {
+        setIsSettingsOpen(true)
       } else if (e.code === 'F3' && !e.repeat) {
         e.preventDefault()
         setGraphicsPrefs((prev) => {
@@ -747,50 +772,79 @@ const ForestWorld3D = memo(function ForestWorld3D({
           saveGraphicsPreferences(next)
           return next
         })
-      } else if (e.code === 'KeyR' && !e.repeat && !isSettingsOpen && !isJournalOpen && !isWorldMapOpen && !activeDossierSite) {
+      } else if (e.code === 'KeyR' && !e.repeat && !modalLocked && !isCinematicActive) {
         setIsRaining((prev) => {
           const next = !prev
           if (next) playMonsoonThunder()
           return next
         })
-      } else if (e.code === 'KeyJ' && !e.repeat && !isSettingsOpen && !isWorldMapOpen && !activeDossierSite) {
-        setIsJournalOpen((prev) => !prev)
-      } else if (e.code === 'KeyM' && !e.repeat && !isSettingsOpen && !isJournalOpen && !activeDossierSite) {
+      } else if (e.code === 'KeyJ' && !e.repeat && !modalLocked && !isCinematicActive) {
+        setIsJournalOpen(true)
+      } else if (e.code === 'KeyM' && !e.repeat && !modalLocked && !isCinematicActive) {
         syncPositionToAppState()
-        setIsWorldMapOpen((prev) => !prev)
-      } else if (e.key === 'Escape') {
-        if (activeDossierSite) setActiveDossierSite(null)
-        else if (isWorldMapOpen) setIsWorldMapOpen(false)
-        else if (isSettingsOpen) setIsSettingsOpen(false)
-        else if (isJournalOpen) setIsJournalOpen(false)
+        setIsWorldMapOpen(true)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isActive, isSettingsOpen, isJournalOpen, isWorldMapOpen, activeDossierSite, syncPositionToAppState])
+  }, [isActive, isCinematicActive, modalLocked, syncPositionToAppState, surveyOpen])
+
+  useEffect(() => {
+    if (modalLocked || isCinematicActive) {
+      virtualKeysRef.current = {}
+      joystickVectorRef.current = { x: 0, y: 0 }
+    }
+  }, [isCinematicActive, modalLocked])
+
+  const discoverViewpoint = useCallback((vp: WorldViewpointDef) => {
+    if (!discoveredViewpointsRef.current.has(vp.id)) {
+      discoveredViewpointsRef.current.add(vp.id)
+      onDiscoverViewpoint?.(vp.id)
+    }
+    if (vp.codexId) onUnlockDiscovery(vp.codexId)
+  }, [onDiscoverViewpoint, onUnlockDiscovery])
+
+  const handlePanorama = useCallback(() => {
+    const vp = nearViewpointRef.current
+    if (modalLocked || isCinematicActive || !vp) return
+    discoverViewpoint(vp)
+    onStartCinematic?.(vp.cinematicId)
+  }, [modalLocked, isCinematicActive, discoverViewpoint, onStartCinematic])
+
+  const handleSurveyInspect = useCallback(() => {
+    if (modalLocked || isCinematicActive || !surveyEligible ||
+      !inSurveyRange(runtimeRef.current.position3D)) return false
+    syncPositionToAppState()
+    setSurveyOpen(true)
+    return true
+  }, [modalLocked, isCinematicActive, surveyEligible, syncPositionToAppState])
+
+  const closeSurvey = useCallback(() => {
+    setSurveyOpen(false)
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) surveyButtonRef.current?.focus()
+    })
+  }, [])
 
   const handleInspect = useCallback(() => {
-    if (nearbySiteRef.current && canInteractRef.current) {
+    if (modalLocked || isCinematicActive || handleSurveyInspect()) return
+    const pos = runtimeRef.current.position3D
+    const station = threshold ? getThresholdStation(pos.x, pos.z, pos.y) : null
+    if (station) {
+      syncPositionToAppState()
+      onThresholdStation?.(station)
+    } else if (nearbySiteRef.current && canInteractRef.current) {
       setActiveDossierSite(nearbySiteRef.current)
-    } else if (nearViewpointRef.current) {
-      const vp = nearViewpointRef.current
-      if (!discoveredViewpointsRef.current.has(vp.id)) {
-        discoveredViewpointsRef.current.add(vp.id)
-        onDiscoverViewpoint?.(vp.id)
-      }
-      if (vp.codexId) {
-        onTriggerStoryEvent?.('ancient_site_discovered', { codexId: vp.codexId })
-      }
-      onStartCinematic?.(vp.cinematicId)
+    } else {
+      handlePanorama()
     }
-  }, [onStartCinematic, onDiscoverViewpoint, onTriggerStoryEvent])
+  }, [modalLocked, isCinematicActive, handleSurveyInspect, handlePanorama, threshold, syncPositionToAppState, onThresholdStation])
 
   const handleVirtualKeyDown = useCallback((code: string) => {
-    virtualKeysRef.current[code] = true
-    if (code === 'KeyE' && nearbySiteRef.current && canInteractRef.current) {
-      setActiveDossierSite(nearbySiteRef.current)
-    }
-  }, [])
+    if (modalLocked || isCinematicActive) return
+    if (code === 'KeyE') handleInspect()
+    else virtualKeysRef.current[code] = true
+  }, [modalLocked, isCinematicActive, handleInspect])
 
   const handleVirtualKeyUp = useCallback((code: string) => {
     virtualKeysRef.current[code] = false
@@ -807,7 +861,19 @@ const ForestWorld3D = memo(function ForestWorld3D({
       grounded: boolean
     }) => {
       const pos2D = to2DCoords(tick.x3d, tick.z3d)
-      latestPos2DRef.current = { x: pos2D.x, y: pos2D.y, stamina: tick.stamina }
+      positionRef.current = { x: Math.round(pos2D.x), y: Math.round(pos2D.y), stamina: Math.round(tick.stamina) }
+
+      const southern = threshold ? getThresholdStation(tick.x3d, tick.z3d, tick.y3d) : null
+      if (nearThresholdRef.current !== southern) {
+        nearThresholdRef.current = southern
+        setNearThresholdStation(southern)
+      }
+
+      const surveyInRange = inSurveyRange(runtimeRef.current.position3D)
+      if (nearSurveyRef.current !== surveyInRange) {
+        nearSurveyRef.current = surveyInRange
+        setNearSurvey(surveyInRange)
+      }
 
       const hud = lastHudSyncRef.current
       const roundSta = Math.round(tick.stamina)
@@ -917,9 +983,14 @@ const ForestWorld3D = memo(function ForestWorld3D({
         }
       }
 
-      if (closestSite) {
-        const sx3d = (closestSite.worldPosition.x - 1200) * 0.14
-        const sz3d = (closestSite.worldPosition.y - 1200) * 0.14
+      const target = threshold && tick.z3d > 42
+        ? tick.z3d < 141 && !threshold.entered ? 'approach' : getThresholdTargets(threshold, southernTarget)[0]
+        : null
+      const mark = target ? THRESHOLD_STATIONS[target] : null
+      const targetPos = mark?.position ?? (closestSite ? to3DCoords(closestSite.worldPosition.x, closestSite.worldPosition.y) : null)
+      const targetName = mark?.name ?? closestSite?.name
+      if (targetPos && targetName) {
+        const { x: sx3d, z: sz3d } = targetPos
         const dx3 = sx3d - tick.x3d
         const dz3 = sz3d - tick.z3d
         const distMeters = Math.round(Math.hypot(dx3, dz3))
@@ -927,15 +998,15 @@ const ForestWorld3D = memo(function ForestWorld3D({
         const rgtComp = dx3 * crx + dz3 * crz
         const directionDeg = Math.round((Math.atan2(rgtComp, fwdComp) * 180) / Math.PI / 4) * 4
         if (
-          closestSite.name !== hud.nearestName ||
+          targetName !== hud.nearestName ||
           distMeters !== hud.nearestDist ||
           directionDeg !== hud.nearestDeg
         ) {
-          hud.nearestName = closestSite.name
+          hud.nearestName = targetName
           hud.nearestDist = distMeters
           hud.nearestDeg = directionDeg
           setNearestSiteInfo({
-            name: closestSite.name,
+            name: targetName,
             distMeters,
             directionDeg,
           })
@@ -965,18 +1036,10 @@ const ForestWorld3D = memo(function ForestWorld3D({
       if ((foundVp?.id ?? null) !== (nearViewpointRef.current?.id ?? null)) {
         nearViewpointRef.current = foundVp
         setNearViewpointDef(foundVp)
-        if (foundVp) {
-          if (!discoveredViewpointsRef.current.has(foundVp.id)) {
-            discoveredViewpointsRef.current.add(foundVp.id)
-            onDiscoverViewpoint?.(foundVp.id)
-          }
-          if (foundVp.codexId) {
-            onTriggerStoryEvent?.('ancient_site_discovered', { codexId: foundVp.codexId })
-          }
-        }
+        if (foundVp) discoverViewpoint(foundVp)
       }
     },
-    [showDialogue, onTriggerStoryEvent, onDiscoverRegion, onExploreFogCells, onDiscoverViewpoint]
+    [showDialogue, onTriggerStoryEvent, onDiscoverRegion, onExploreFogCells, discoverViewpoint, positionRef, threshold, southernTarget]
   )
 
   const handleRecoverPosition = useCallback(() => {
@@ -1022,15 +1085,14 @@ const ForestWorld3D = memo(function ForestWorld3D({
     joystickVectorRef.current = { x, y }
   }, [])
 
-  const modalLocked =
-    !isActive || isSettingsOpen || isJournalOpen || isWorldMapOpen || Boolean(activeDossierSite)
-
   return (
     <div className="forest-world-container forest-3d-container">
       {/* FULL-SCREEN PERSISTENT HARDWARE-ACCELERATED 3D SCENE */}
-      <Canvas
+      <SceneCanvas
         className="forest-canvas forest-3d-canvas"
-        frameloop={isActive ? 'always' : 'demand'}
+        active={isActive}
+        contentReady={rendererReady && assetsReadySeq >= 2}
+        frameloop={isActive && (!modalLocked || surveyOpen) ? 'always' : 'demand'}
         shadows={preset.shadowsEnabled}
         dpr={preset.dpr}
         camera={{ fov: 50, near: 0.2, far: 340, position: [-95, 16, -92] }}
@@ -1045,7 +1107,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
         }}
       >
         {rendererReady && (
-          <Suspense fallback={null}>
+          <>
             <SceneTelemetryBridge
               isActive={isActive}
               assetsReadySeq={assetsReadySeq}
@@ -1085,7 +1147,14 @@ const ForestWorld3D = memo(function ForestWorld3D({
                 playerPosRef={playerPosVecRef}
                 drawDistance={preset.drawDistance}
                 onAssetsReady={handleSubAssetsReady}
+                surveyAlignment={surveyAlignment}
+                surveyBeam={surveyBeam}
+                surveyEligible={surveyEligible}
+                surveyChartVisible={surveyRecorded || (surveyEligible && surveyBeam.solved)}
+                reducedMotion={audioPrefs.reducedMotion}
               />
+
+              {threshold && <ThresholdMarkers progress={threshold} southernTarget={southernTarget} />}
 
               <PlayerController
                 initialPos2D={initialSpawnPos2D}
@@ -1094,7 +1163,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
                 virtualKeysRef={virtualKeysRef}
                 joystickVectorRef={joystickVectorRef}
                 controlsLocked={modalLocked || isCinematicActive}
-                isInspecting={canInteract}
+                isInspecting={canInteract || Boolean(nearThresholdStation) || (nearSurvey && surveyEligible)}
                 lanternIntensity={Math.max(0.9, 1.5 * graphicsPrefs.brightness)}
                 onInteract={handleInspect}
                 onTelemetryTick={handleTelemetryTick}
@@ -1119,16 +1188,9 @@ const ForestWorld3D = memo(function ForestWorld3D({
                 />
               )}
             </Physics>
-          </Suspense>
+          </>
         )}
-      </Canvas>
-
-      {/* BRIEF INITIAL STREAMING STATUS BAR */}
-      {!rendererReady && (
-        <div className="world-loading-badge" role="status">
-          Initializing 3D Valley...
-        </div>
-      )}
+      </SceneCanvas>
 
       {/* LIVE PERFORMANCE TELEMETRY PILL [F3] */}
       {!isCinematicActive && graphicsPrefs.showPerformanceMetrics && metrics && (
@@ -1164,7 +1226,12 @@ const ForestWorld3D = memo(function ForestWorld3D({
         xp={playerState.xp}
         level={playerState.level}
         relicsCount={playerState.relics.length}
-        totalRelics={DISCOVERY_SITES_PHASE1.length}
+        totalRelics={DISCOVERY_SITES_PHASE1.length + (threshold ? 1 : 0) + (threshold?.completed ? 1 : 0)}
+        expeditionPrompt={nearThresholdStation ? {
+          name: THRESHOLD_STATIONS[nearThresholdStation].name,
+          action: getThresholdAction(nearThresholdStation, threshold?.inRoute === true),
+        } : undefined}
+        expeditionObjective={threshold?.completed ? southernObjective ?? CHAPTER5_LEAD : threshold && !threshold.entered ? SOUTHERN_LEAD : undefined}
         nearbySite={nearbySite}
         canInteract={canInteract}
         isRaining={isRaining}
@@ -1217,6 +1284,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
         discoveredRegions={worldExpansion?.discoveredRegions ?? ['verdant_woods']}
         discoveredViewpoints={worldExpansion?.discoveredViewpoints ?? []}
         customWaypoints={worldExpansion?.customWaypoints ?? []}
+        campaignMarks={threshold ? getThresholdTargets(threshold, southernTarget).map((id) => THRESHOLD_STATIONS[id]) : undefined}
         onAddWaypoint={handleAddCustomWaypoint}
         onRemoveWaypoint={handleRemoveCustomWaypoint}
         onClose={handleCloseMapModal}
@@ -1252,13 +1320,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
       <MissionDossierDrawer
         site={activeDossierSite}
         isOpen={Boolean(activeDossierSite)}
-        lockedReason={
-          activeDossierSite?.id === 'site_whispering_aqueduct' &&
-          !playerState.completedSiteIds.includes('site_sunken_gate') &&
-          storyState?.chapters.chapter_1 !== 'completed'
-            ? 'The subterranean seal beneath the Whispering Aqueduct resonates only with the Verdant Sluice Talisman. Complete Chapter 1: The Sunken Water Gate first.'
-            : null
-        }
+        lockedReason={activeDossierSite ? getMissionLockReason(activeDossierSite.locationId) : null}
         onClose={() => setActiveDossierSite(null)}
         onAcceptMission={(site) => {
           setActiveDossierSite(null)
@@ -1274,6 +1336,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
         quests={quests}
         activeQuestId={activeQuestId}
         storyState={storyState}
+        onReplaySentinel={onReplaySentinel}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={(id) => {
           onSelectActiveQuest(id)
@@ -1291,7 +1354,21 @@ const ForestWorld3D = memo(function ForestWorld3D({
       />
 
       {/* CONTEXTUAL EXPLORER DIALOGUE & VIEWPOINT PROMPT */}
-      {!isCinematicActive && nearViewpointDef && !canInteract && (
+      {!isCinematicActive && !modalLocked && nearViewpointDef?.id === OBSERVATORY_VIEWPOINT && !canInteract && (
+        <aside className="contextual-dialogue-toast silent-meridian-prompt" aria-label="Celestial Observatory actions">
+          <span className="dialogue-speaker">PANORAMIC VIEWPOINT // {nearViewpointDef.title}</span>
+          {nearSurvey && surveyEligible && (
+            <button ref={surveyButtonRef} type="button" onClick={handleSurveyInspect}>
+              {surveyRecorded ? 'Read survey chart' : 'Inspect survey instrument'}
+            </button>
+          )}
+          {nearSurvey && !surveyEligible && (
+            <p className="dialogue-line"><strong>Survey instrument sealed</strong><br />Return after the Whispering Aqueduct.</p>
+          )}
+          <button type="button" onClick={handlePanorama}>Survey panorama</button>
+        </aside>
+      )}
+      {!isCinematicActive && !modalLocked && nearViewpointDef && nearViewpointDef.id !== OBSERVATORY_VIEWPOINT && !canInteract && !nearThresholdStation && (
         <aside
           className="contextual-dialogue-toast"
           role="status"
@@ -1300,6 +1377,22 @@ const ForestWorld3D = memo(function ForestWorld3D({
           <span className="dialogue-speaker">PANORAMIC VIEWPOINT // {nearViewpointDef.title}</span>
           <p className="dialogue-line">{nearViewpointDef.prompt}</p>
         </aside>
+      )}
+
+      {isActive && surveyOpen && (
+        <SilentMeridianPanel
+          alignment={surveyAlignment}
+          beam={surveyBeam}
+          recorded={surveyRecorded}
+          onClose={closeSurvey}
+          onTurn={(mirror, step) => onChangeSurveyAlignment((prev = INITIAL_ALIGNMENT) => ({
+            ...prev, [mirror]: stepDetent(prev[mirror], step),
+          }))}
+          onReset={() => onChangeSurveyAlignment(INITIAL_ALIGNMENT)}
+          onRecord={() => {
+            if (surveyEligible && surveyBeam.solved) onUnlockDiscovery(SURVEY_CHART_ID)
+          }}
+        />
       )}
       {!isCinematicActive && (
         <ContextualDialogueBanner

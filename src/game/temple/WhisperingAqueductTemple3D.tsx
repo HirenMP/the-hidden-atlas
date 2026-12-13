@@ -1,6 +1,9 @@
+import { useGameDialog } from '../../components/useGameDialog'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
+import SceneCanvas from '../settings/SceneCanvas'
+import { GraphicsError } from '../settings/graphicsSupport'
 import {
   CuboidCollider,
   CylinderCollider,
@@ -40,6 +43,7 @@ import PuzzleBoard from '../../components/puzzle/PuzzleBoard.tsx'
 import QuestJournal from '../../components/quest/QuestJournal.tsx'
 import SettingsModal from '../../components/world/SettingsModal.tsx'
 import {
+  GRAPHICS_PRESETS,
   loadGraphicsPreferences,
   saveGraphicsPreferences,
 } from '../settings/GraphicsSettings.ts'
@@ -66,6 +70,7 @@ import {
   RotatingValveWheel,
   SlidingStoneGate,
 } from './HydraulicMechanisms.tsx'
+import TempleTouchControls from './TempleTouchControls.tsx'
 import './SunkenTemple.css'
 
 interface AqueductModels {
@@ -215,7 +220,10 @@ interface WhisperingAqueductTemple3DProps {
   onUpdatePlayerState: React.Dispatch<React.SetStateAction<PlayerExplorerState>>
   onCompleteQuest: () => void
   onReturnToForest: () => void
+  onSwitchTo2D: () => void
 }
+
+const AQUEDUCT_BOUNDS = { halfWidth: 37, minZ: -51, maxZ: 33 }
 
 const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   playerState,
@@ -229,8 +237,10 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   onUpdatePlayerState,
   onCompleteQuest,
   onReturnToForest,
+  onSwitchTo2D,
 }: WhisperingAqueductTemple3DProps) {
   const [models, setModels] = useState<AqueductModels | null>(null)
+  const [assetFailure, setAssetFailure] = useState<{ cause: unknown }>()
   const [aqState, setAqState] = useState<AqueductMissionSaveData>(initialAqueductSave)
   const aqStateRef = useRef(aqState)
   const [fadeOpacity, setFadeOpacity] = useState(1)
@@ -238,6 +248,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
   )
+  const preset = GRAPHICS_PRESETS[graphicsPrefs.quality]
   const audioPrefs = useMemo(() => getAudioPreferences(), [])
 
   const initialSpawn = useMemo(() => {
@@ -245,6 +256,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
     return { x: pt[0], y: pt[1], z: pt[2] }
   }, [initialAqueductSave.checkpointId])
 
+  const virtualKeysRef = useRef<Record<string, boolean>>({})
   const cameraControlRef = useRef<CameraControlState>({
     yaw: 0,
     pitch: 0.24,
@@ -275,7 +287,6 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const [activeInscription, setActiveInscription] = useState<InscriptionData | null>(null)
   const [relicModalOpen, setRelicModalOpen] = useState(false)
   const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
-  const [hintTier, setHintTier] = useState(initialAqueductSave.hintLevel)
   const [statusNotice, setStatusNotice] = useState<string | null>(null)
 
   const [activeCinematicId, setActiveCinematicId] = useState<CinematicId | null>(() =>
@@ -291,12 +302,19 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const commitAqState = useCallback(
     (updater: (prev: AqueductMissionSaveData) => AqueductMissionSaveData) => {
       const next = updater(aqStateRef.current)
+      if (next === aqStateRef.current) return
       aqStateRef.current = next
       setAqState(next)
       onUpdateAqueductSave(next)
     },
     [onUpdateAqueductSave]
   )
+
+  const cycleHint = useCallback(() => {
+    commitAqState((prev) => prev.relicCollected
+      ? prev
+      : { ...prev, hintLevel: (prev.hintLevel + 1) % 4 })
+  }, [commitAqState])
 
   useEffect(() => {
     const t = setTimeout(() => setFadeOpacity(0), 120)
@@ -333,6 +351,8 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
     ]).then(([arch, column, columnBroken, stairs, wall, basin, relic, lantern]) => {
       if (!active) return
       setModels({ arch, column, columnBroken, stairs, wall, basin, relic, lantern })
+    }).catch((cause: unknown) => {
+      if (active) setAssetFailure({ cause })
     })
     return () => {
       active = false
@@ -342,7 +362,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const { floorMat, wallMat, archMat, bronzeMat, rootMat } = useMemo(() => {
     const mossTex = loadPBRTextureBundle('brick_moss_001', 4)
     const wallTex = loadPBRTextureBundle('rustic_stone_wall', 3)
-    const barkTex = loadPBRTextureBundle('forest_floor', 2)
+    const barkTex = loadPBRTextureBundle('bark_brown_01', 2)
 
     return {
       floorMat: new THREE.MeshStandardMaterial({
@@ -424,6 +444,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         ...prev,
         westValves: nextValves,
         westRestored: solved,
+        hintLevel: solved ? 0 : prev.hintLevel,
         stage: solved
           ? prev.eastRestored
             ? 'master_console'
@@ -440,7 +461,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         }
       } else {
         setStatusNotice(
-          `Western Valve ${idx + 1} rotated → Notch ${nextValves[idx]} (Target: 1 · 2 · 1)`
+          `Western Valve ${idx + 1} rotated → Notch ${nextValves[idx]}`
         )
       }
     },
@@ -471,6 +492,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         ...prev,
         eastPressures: nextPressures,
         eastRestored: solved,
+        hintLevel: solved ? 0 : prev.hintLevel,
         stage: solved
           ? prev.westRestored
             ? 'master_console'
@@ -490,7 +512,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         }
       } else {
         setStatusNotice(
-          `Eastern Cistern ${idx + 1} set → Measure ${nextPressures[idx]} (Target head: 2 · 3 · 1)`
+          `Eastern Cistern ${idx + 1} set → Measure ${nextPressures[idx]}`
         )
       }
     },
@@ -725,6 +747,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
                 ...prev,
                 relicCollected: true,
                 stage: 'completed',
+                hintLevel: 0,
               }))
               onCompleteQuest()
               onTriggerStoryEvent?.('aqueduct_relic_collected', {
@@ -756,44 +779,31 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
     ]
   )
 
+  const puzzleDialogRef = useGameDialog(isPuzzleOpen)
+  const inscriptionDialogRef = useGameDialog(Boolean(activeInscription))
+  const relicDialogRef = useGameDialog(relicModalOpen)
+  const modalOpen = isPuzzleOpen || Boolean(activeInscription) || relicModalOpen || isJournalOpen || isSettingsOpen
+
+  useEffect(() => {
+    if (modalOpen || isCinematicActive) virtualKeysRef.current = {}
+  }, [isCinematicActive, modalOpen])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.code === 'KeyE' && !e.repeat) {
-        if (interactionPrompt && !isPuzzleOpen && !activeInscription && !relicModalOpen) {
-          interactionPrompt.action()
-        }
-      } else if (e.code === 'KeyQ' && !e.repeat && !isPuzzleOpen) {
-        setHintTier((prev) => {
-          const next = (prev + 1) % 4
-          commitAqState((s) => ({ ...s, hintLevel: next }))
-          return next
-        })
-      } else if (e.code === 'KeyJ' && !e.repeat && !isPuzzleOpen) {
-        setIsJournalOpen((p) => !p)
-      } else if (e.code === 'KeyG' && !e.repeat && !isPuzzleOpen) {
-        setIsSettingsOpen((p) => !p)
-      } else if (e.code === 'Escape') {
-        if (activeInscription) setActiveInscription(null)
-        else if (relicModalOpen) setRelicModalOpen(false)
-        else if (isJournalOpen) setIsJournalOpen(false)
-        else if (isSettingsOpen) setIsSettingsOpen(false)
-      }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || isCinematicActive) return
+      if (modalOpen || e.repeat) return
+      if (e.code === 'KeyE') interactionPrompt?.action()
+      else if (e.code === 'KeyJ') setIsJournalOpen(true)
+      else if (e.code === 'KeyG') setIsSettingsOpen(true)
+      else if (e.code === 'KeyQ') cycleHint()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [
-    interactionPrompt,
-    isPuzzleOpen,
-    activeInscription,
-    relicModalOpen,
-    isJournalOpen,
-    isSettingsOpen,
-    commitAqState,
-  ])
+  }, [interactionPrompt, modalOpen, isCinematicActive, cycleHint])
 
   const handleMasterPuzzleComplete = () => {
     setIsPuzzleOpen(false)
+    if (aqStateRef.current.masterActivated) return
     playWaterSurgeChime()
     playStoneGateGrindSound()
     commitAqState((prev) => ({
@@ -802,6 +812,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
       masterActivated: true,
       sanctumGateOpen: true,
       stage: 'sanctum_unlocked',
+      hintLevel: 0,
     }))
     onTriggerStoryEvent?.('aqueduct_master_restored')
     setActiveCinematicId('aqueduct_master_restoration')
@@ -809,12 +820,17 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
   const masterPuzzleLevel = puzzleLevels[1] // Level 2: The Whispering Aqueduct
   const objectiveText = deriveAqueductObjective(aqState)
-  const activeHint = getProgressiveHintText(aqState, hintTier)
+  const activeHint = getProgressiveHintText(aqState, aqState.hintLevel)
+
+  if (assetFailure) throw new GraphicsError('initialization', assetFailure)
 
   return (
     <div className="sunken-temple-stage" tabIndex={0} role="region" aria-label="The Whispering Aqueduct">
-      <Canvas
-        shadows
+      <SceneCanvas
+        contentReady={Boolean(models)}
+        frameloop={modalOpen ? 'demand' : 'always'}
+        shadows={preset.shadowsEnabled}
+        dpr={preset.dpr}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -838,34 +854,26 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         />
 
         <Physics gravity={[0, -18.0, 0]} timeStep={1 / 60}>
-          <PlayerController
-            initialPos2D={{ x: 1510, y: 745 }}
-            initialPos3D={initialSpawn}
-            cameraControlRef={cameraControlRef}
-            runtimeRef={runtimeRef}
-            controlsLocked={
-              isCinematicActive ||
-              isPuzzleOpen ||
-              Boolean(activeInscription) ||
-              relicModalOpen ||
-              isJournalOpen ||
-              isSettingsOpen
-            }
-            isUnderground={true}
-            footstepType="stone"
-            lanternIntensity={2.3}
-            onTelemetryTick={handleTelemetryTick}
-          />
+          {cloned && (
+            <PlayerController
+              initialPos2D={{ x: 1510, y: 745 }}
+              initialPos3D={initialSpawn}
+              cameraControlRef={cameraControlRef}
+              runtimeRef={runtimeRef}
+              virtualKeysRef={virtualKeysRef}
+              controlsLocked={isCinematicActive || modalOpen}
+              isUnderground={true}
+              undergroundBounds={AQUEDUCT_BOUNDS}
+              footstepType="stone"
+              lanternIntensity={2.3}
+              onTelemetryTick={handleTelemetryTick}
+            />
+          )}
 
           <ThirdPersonCamera
             runtimeRef={runtimeRef}
             cameraControlRef={cameraControlRef}
-            controlsLocked={
-              isCinematicActive ||
-              isPuzzleOpen ||
-              Boolean(activeInscription) ||
-              relicModalOpen
-            }
+            controlsLocked={isCinematicActive || modalOpen}
             disabled={isCinematicActive}
             isUnderground={true}
           />
@@ -890,16 +898,16 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
                 </mesh>
               </RigidBody>
 
-              {/* AREA A — SMOOTH WALKABLE DESCENT RAMP (z: 26 -> 11, y: 4.8 -> 0) */}
+              {/* AREA A — SMOOTH WALKABLE DESCENT RAMP — joins the landing and hall */}
               <RigidBody
                 type="fixed"
                 colliders={false}
-                position={[0, 2.15, 18.5]}
-                rotation={[Math.atan2(4.8, 15.0), 0, 0]}
+                position={[0, 2.14, 18.4]}
+                rotation={[-Math.atan2(4.8, 12.8), 0, 0]}
               >
-                <CuboidCollider args={[4.6, 0.25, 8.2]} />
+                <CuboidCollider args={[4.6, 0.25, 7]} />
                 <mesh receiveShadow material={floorMat}>
-                  <boxGeometry args={[9.2, 0.5, 16.4]} />
+                  <boxGeometry args={[9.2, 0.5, 14]} />
                 </mesh>
               </RigidBody>
 
@@ -953,6 +961,19 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
                 stoneMat={wallMat}
                 bronzeMat={bronzeMat}
               />
+
+              {/* The opened doorway joins floors whose heights differ by 0.3 m. */}
+              <RigidBody
+                type="fixed"
+                colliders={false}
+                position={[0, 0.027, -28.35]}
+                rotation={[Math.atan2(0.3, 1.3), 0, 0]}
+              >
+                <CuboidCollider args={[2.8, 0.12, 0.75]} />
+                <mesh receiveShadow material={floorMat}>
+                  <boxGeometry args={[5.6, 0.24, 1.5]} />
+                </mesh>
+              </RigidBody>
 
               {/* AREA F — RELIC SANCTUM FLOOR (x: -11..11, z: -50..-29, y: +0.3) */}
               <RigidBody type="fixed" colliders={false} position={[0, 0.05, -39.5]}>
@@ -1196,7 +1217,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
             </group>
           )}
         </Physics>
-      </Canvas>
+      </SceneCanvas>
 
       {/* HUD OVERLAY */}
       <header className="temple-top-hud">
@@ -1212,8 +1233,8 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
             <div>
               <strong>{objectiveText}</strong>
               <p className="aqueduct-branch-badges">
-                West Valve: {aqState.westRestored ? 'RESTORED' : `I·II·I (${aqState.westValves.join('·')})`} ·
-                East Pressure: {aqState.eastRestored ? 'RESTORED' : `2·3·1 (${aqState.eastPressures.join('·')})`} ·
+                West Valve: {aqState.westRestored ? 'RESTORED' : aqState.westValves.join(' · ')} ·
+                East Pressure: {aqState.eastRestored ? 'RESTORED' : aqState.eastPressures.join(' · ')} ·
                 Sanctum: {aqState.sanctumGateOpen ? 'OPEN' : 'SEALED'}
               </p>
             </div>
@@ -1223,16 +1244,11 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
             <button
               type="button"
               className="temple-hud-btn temple-hint-btn"
-              onClick={() =>
-                setHintTier((prev) => {
-                  const next = (prev + 1) % 4
-                  commitAqState((s) => ({ ...s, hintLevel: next }))
-                  return next
-                })
-              }
+              onClick={cycleHint}
+              disabled={aqState.relicCollected}
               title="Toggle Optional Progressive Hint [Q]"
             >
-              💡 Hint {hintTier > 0 ? `(${hintTier}/3)` : '[Q]'}
+              💡 Hint {aqState.hintLevel > 0 ? `(${aqState.hintLevel}/3)` : '[Q]'}
             </button>
             {!aqState.masterActivated && (
               <button
@@ -1277,7 +1293,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
       </header>
 
       {/* OPTIONAL PROGRESSIVE HINT PILL */}
-      {hintTier > 0 && activeHint && (
+      {activeHint && (
         <aside className="aqueduct-hint-banner" role="note">
           <strong>{activeHint}</strong>
         </aside>
@@ -1291,7 +1307,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
       )}
 
       {/* FLOATING INTERACTION PROMPT */}
-      {interactionPrompt && !isPuzzleOpen && !activeInscription && !relicModalOpen && !isCinematicActive && (
+      {interactionPrompt && !modalOpen && !isCinematicActive && (
         <aside
           className="temple-interaction-prompt"
           data-mechanism-id={interactionPrompt.id}
@@ -1302,6 +1318,10 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
           <span className="prompt-key">E</span>
           <span className="prompt-text">{interactionPrompt.text}</span>
         </aside>
+      )}
+
+      {!isCinematicActive && !modalOpen && (
+        <TempleTouchControls keysRef={virtualKeysRef} />
       )}
 
       {/* BOTTOM CONTROLS BAR */}
@@ -1320,14 +1340,17 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
       {/* INSCRIPTION MODAL */}
       {activeInscription && (
-        <div className="temple-modal-overlay" onClick={() => setActiveInscription(null)}>
-          <article
-            className="temple-lore-card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeInscription.title}
-          >
+        <dialog
+          ref={inscriptionDialogRef}
+          className="temple-modal-overlay game-modal-overlay"
+          aria-label={activeInscription.title}
+          onCancel={(event) => {
+            event.preventDefault()
+            setActiveInscription(null)
+          }}
+          onClick={(event) => { if (event.target === event.currentTarget) setActiveInscription(null) }}
+        >
+          <article className="temple-lore-card">
             <div className="lore-header">
               <span className="lore-era">{activeInscription.era}</span>
               <h2>{activeInscription.title}</h2>
@@ -1345,12 +1368,17 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               Continue Exploring [ESC]
             </button>
           </article>
-        </div>
+        </dialog>
       )}
 
       {/* MASTER CONDUIT PUZZLE OVERLAY */}
       {isPuzzleOpen && (
-        <div className="temple-puzzle-overlay" role="dialog" aria-modal="true" aria-label="Master Hydraulic Console">
+        <dialog
+          ref={puzzleDialogRef}
+          className="temple-puzzle-overlay game-modal-overlay"
+          aria-label="Master Hydraulic Console"
+          onCancel={(event) => { event.preventDefault(); setIsPuzzleOpen(false) }}
+        >
           <div className="temple-puzzle-frame">
             <div className="puzzle-frame-head">
               <div>
@@ -1369,6 +1397,12 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               <PuzzleBoard
                 key={masterPuzzleLevel.id}
                 level={masterPuzzleLevel}
+                initialRotations={aqState.masterPuzzleRotations}
+                onRotationsChange={(masterPuzzleRotations) => {
+                  if (!aqStateRef.current.masterActivated) {
+                    commitAqState((prev) => ({ ...prev, masterPuzzleRotations }))
+                  }
+                }}
                 hasNextSection={false}
                 onComplete={handleMasterPuzzleComplete}
                 onNextSection={handleMasterPuzzleComplete}
@@ -1376,19 +1410,22 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               />
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* RELIC ACQUISITION MODAL */}
       {relicModalOpen && (
-        <div className="temple-modal-overlay" onClick={() => setRelicModalOpen(false)}>
-          <article
-            className="temple-relic-card"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Aqualith Current Sigil"
-          >
+        <dialog
+          ref={relicDialogRef}
+          className="temple-modal-overlay game-modal-overlay"
+          aria-label="Aqualith Current Sigil"
+          onCancel={(event) => {
+            event.preventDefault()
+            setRelicModalOpen(false)
+          }}
+          onClick={(event) => { if (event.target === event.currentTarget) setRelicModalOpen(false) }}
+        >
+          <article className="temple-relic-card">
             <div className="relic-icon-badge">🔷</div>
             <span className="lore-era">CHAPTER 2 RELIC RECOVERED</span>
             <h2>Aqualith Current Sigil</h2>
@@ -1404,7 +1441,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               Accept Current Sigil [ESC]
             </button>
           </article>
-        </div>
+        </dialog>
       )}
 
       <SettingsModal
@@ -1417,7 +1454,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
           setGraphicsPrefs(next)
           saveGraphicsPreferences(next)
         }}
-        onSwitchRenderer={() => {}}
+        onSwitchRenderer={(mode) => { if (mode === '2d') onSwitchTo2D() }}
         onRecoverPosition={() => {
           window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }))
           setIsSettingsOpen(false)

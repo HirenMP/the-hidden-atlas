@@ -73,6 +73,19 @@ export function triggerStoryEvent(
 ): { nextState: StoryProgressState; isNewEvent: boolean } {
   const alreadyTriggered = state.triggeredEvents.includes(eventId)
 
+  if (
+    (eventId === 'reservoir_entered' || eventId === 'reservoir_restored') &&
+    state.chapters.chapter_2 !== 'completed'
+  ) {
+    return { nextState: state, isNewEvent: false }
+  }
+  if (eventId === 'reservoir_entered' && (alreadyTriggered || state.chapters.chapter_3 === 'completed')) {
+    return { nextState: state, isNewEvent: false }
+  }
+  if (eventId === 'reservoir_restored' && alreadyTriggered && state.chapters.chapter_3 === 'completed') {
+    return { nextState: state, isNewEvent: false }
+  }
+
   let next: StoryProgressState = {
     ...state,
     chapters: { ...state.chapters },
@@ -109,7 +122,9 @@ export function triggerStoryEvent(
       if (next.chapters.chapter_1 === 'locked' || next.chapters.chapter_1 === 'available') {
         next.chapters.chapter_1 = 'started'
       }
-      next.currentChapterId = 'chapter_1'
+      if (!alreadyTriggered && next.chapters.chapter_1 !== 'completed') {
+        next.currentChapterId = 'chapter_1'
+      }
       next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'codex_camp_crystal')
       break
 
@@ -118,10 +133,13 @@ export function triggerStoryEvent(
       break
 
     case 'ancient_site_discovered':
+      if (payload?.codexId && payload.codexId !== 'codex_sunken_gate_site') {
+        return { nextState: unlockCodexEntry(state, payload.codexId), isNewEvent: false }
+      }
       if (next.chapters.chapter_1 !== 'completed') {
         next.chapters.chapter_1 = 'in_progress'
+        next.currentChapterId = 'chapter_1'
       }
-      next.currentChapterId = 'chapter_1'
       next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'codex_sunken_gate_site')
       break
 
@@ -172,8 +190,8 @@ export function triggerStoryEvent(
     case 'aqueduct_entered':
       if (next.chapters.chapter_2 !== 'completed') {
         next.chapters.chapter_2 = 'in_progress'
+        next.currentChapterId = 'chapter_2'
       }
-      next.currentChapterId = 'chapter_2'
       next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_entrance')
       next.unlockedCodexIds = appendUnique(next.unlockedCodexIds, 'codex_whispering_ravine')
       break
@@ -182,8 +200,8 @@ export function triggerStoryEvent(
     case 'aqueduct_east_restored':
       if (next.chapters.chapter_2 !== 'completed') {
         next.chapters.chapter_2 = 'in_progress'
+        next.currentChapterId = 'chapter_2'
       }
-      next.currentChapterId = 'chapter_2'
       next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_branch_restored')
       break
 
@@ -211,6 +229,24 @@ export function triggerStoryEvent(
         next.viewedCinematics = appendUnique(next.viewedCinematics, 'aqueduct_return_epilogue')
       }
       break
+
+    case 'reservoir_entered':
+      next.chapters.chapter_3 = 'in_progress'
+      if (state.currentChapterId === 'prologue' || state.currentChapterId === 'chapter_1' || state.currentChapterId === 'chapter_2') {
+        next.currentChapterId = 'chapter_3'
+      }
+      break
+
+    case 'reservoir_restored':
+      next.chapters.chapter_3 = 'completed'
+      if (next.chapters.chapter_4 === 'locked') {
+        next.chapters.chapter_4 = 'available'
+      }
+      if (state.currentChapterId === 'prologue' || state.currentChapterId === 'chapter_1' ||
+        state.currentChapterId === 'chapter_2' || state.currentChapterId === 'chapter_3') {
+        next.currentChapterId = 'chapter_4'
+      }
+      break
   }
 
   return {
@@ -230,9 +266,12 @@ export function reconcileStoryWithPhase4Progress(
   quests: Quest[]
 ): StoryProgressState {
   let next = { ...story, chapters: { ...story.chapters } }
+  // Legacy milestones can reconstruct a missing chapter pointer. Keep established post-Aqueduct progress.
+  const hasPostAqueductStory = story.chapters.chapter_2 === 'completed'
 
   const gateDone =
     completedSiteIds.includes('site_sunken_gate') ||
+    completedSiteIds.includes('quest_sunken_gate') ||
     relics.includes('Verdant Sluice Talisman') ||
     quests.some((q) => q.siteId === 'site_sunken_gate' && q.state === 'completed')
 
@@ -243,7 +282,7 @@ export function reconcileStoryWithPhase4Progress(
     if (next.chapters.chapter_2 === 'locked') {
       next.chapters.chapter_2 = 'available'
     }
-    next.currentChapterId = 'chapter_1'
+    if (!hasPostAqueductStory) next.currentChapterId = 'chapter_1'
     for (const ev of [
       'intro_cinematic_completed',
       'first_crystal_activation',
@@ -272,6 +311,7 @@ export function reconcileStoryWithPhase4Progress(
 
   const aqueductDone =
     completedSiteIds.includes('site_whispering_aqueduct') ||
+    completedSiteIds.includes('quest_whispering_aqueduct') ||
     relics.includes('Prism of Still Waters') ||
     quests.some((q) => q.siteId === 'site_whispering_aqueduct' && q.state === 'completed')
 
@@ -280,7 +320,7 @@ export function reconcileStoryWithPhase4Progress(
     if (next.chapters.chapter_3 === 'locked') {
       next.chapters.chapter_3 = 'available'
     }
-    next.currentChapterId = 'chapter_2'
+    if (!hasPostAqueductStory) next.currentChapterId = 'chapter_2'
     for (const ev of [
       'aqueduct_entered',
       'aqueduct_west_restored',
@@ -305,6 +345,9 @@ export function reconcileStoryWithPhase4Progress(
     next.unlockedMemories = appendUnique(next.unlockedMemories, 'memory_rivers_beneath')
   }
 
+  if (next.chapters.chapter_2 === 'completed' && next.chapters.chapter_3 === 'locked') {
+    next.chapters.chapter_3 = 'available'
+  }
   return next
 }
 

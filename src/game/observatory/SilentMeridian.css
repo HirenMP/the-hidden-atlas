@@ -1,0 +1,113 @@
+.silent-meridian-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.65rem;
+  width: max-content;
+  cursor: auto;
+}
+
+.silent-meridian-prompt .dialogue-speaker { flex-basis: 100%; }
+
+.forest-3d-container:has(.virtual-controls-layer) .silent-meridian-prompt {
+  bottom: min(18rem, 48dvh);
+}
+
+.silent-meridian-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #9a8452;
+  border-radius: 0.6rem;
+  background: #0b1c18;
+  color: #f4eddb;
+  box-shadow: 0 1rem 4rem #000a;
+}
+
+.silent-meridian-dialog::backdrop { background: #05100cc4; }
+
+.silent-meridian-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.silent-meridian-header h2,
+.silent-meridian-chart h3 { margin: 0; }
+
+.silent-meridian-dialog p { margin: 0.5rem 0; }
+
+.silent-meridian-dialog button,
+.silent-meridian-prompt button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #a18c5c;
+  border-radius: 0.35rem;
+  background: #20382d;
+  color: #fcf3d6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.silent-meridian-dialog button:hover,
+.silent-meridian-prompt button:hover { background: #304c3d; }
+
+.silent-meridian-dialog button:focus-visible,
+.silent-meridian-prompt button:focus-visible { outline: 2px solid #fbe29f; }
+
+.silent-meridian-board {
+  display: block;
+  width: min(100%, 22rem);
+  margin-inline: auto;
+  border: 1px solid #49645a;
+  border-radius: 0.35rem;
+}
+
+.silent-meridian-board text {
+  fill: #fcf3d6;
+  font: 0.32px system-ui, sans-serif;
+}
+
+.silent-meridian-feedback { text-align: center; }
+
+.silent-meridian-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.silent-meridian-controls > div {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.silent-meridian-controls span { flex: 1; min-width: 7.2rem; }
+.silent-meridian-controls button { font-size: 1.3rem; padding: 0.2rem; }
+.silent-meridian-reset { margin-top: 0.5rem; }
+
+.silent-meridian-chart {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+
+.survey-chart-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.25rem;
+  margin-block: 0.35rem;
+}
+
+.silent-meridian-inscription { font-size: 0.83rem; }
