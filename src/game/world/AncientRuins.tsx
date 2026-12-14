@@ -9,6 +9,7 @@ import {
   loadGLTFWithDecoders,
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
+import { applyStoneWeathering, ensureProjectedUVs } from '../engine/stoneWeathering'
 import {
   AQUEDUCT_OVERLOOK_POS_3D,
   AQUEDUCT_POS_3D,
@@ -96,6 +97,7 @@ function applyStoneMat(obj: THREE.Object3D, mat: THREE.Material) {
   obj.traverse((c) => {
     if ((c as THREE.Mesh).isMesh) {
       const m = c as THREE.Mesh
+      ensureProjectedUVs(m.geometry)
       m.material = mat
       m.castShadow = true
       m.receiveShadow = true
@@ -122,32 +124,34 @@ const AncientRuins = memo(function AncientRuins({
 
   const mossyStoneMat = useMemo(() => {
     const tex = loadPBRTextureBundle('brick_moss_001', 2)
-    return new THREE.MeshStandardMaterial({
+    return applyStoneWeathering(new THREE.MeshStandardMaterial({
       map: tex.diffuse,
       normalMap: tex.normal,
       normalScale: new THREE.Vector2(1.1, 1.1),
       roughnessMap: tex.roughness,
       aoMap: tex.ao,
       aoMapIntensity: 0.72,
-      color: '#b4cab9',
+      // Phase 7: neutral stone tint; green now comes from procedural moss, not a global cast.
+      color: '#dcdccf',
       roughness: 0.84,
       metalness: 0.05,
-    })
+    }), { moss: 0.6, streaks: 0.45, macro: 0.7 })
   }, [])
 
   const weatheredWallMat = useMemo(() => {
     const tex = loadPBRTextureBundle('rustic_stone_wall', 2)
-    return new THREE.MeshStandardMaterial({
+    return applyStoneWeathering(new THREE.MeshStandardMaterial({
       map: tex.diffuse,
       normalMap: tex.normal,
       normalScale: new THREE.Vector2(1.2, 1.2),
       roughnessMap: tex.roughness,
       aoMap: tex.ao,
       aoMapIntensity: 0.9,
-      color: '#a3ab9f',
+      // Phase 7: lighter weathered-limestone tint so moss, lichen and streaks read under forest shade.
+      color: '#cfcdc2',
       roughness: 0.92,
       metalness: 0.04,
-    })
+    }), { moss: 0.4, streaks: 0.65, macro: 0.7 })
   }, [])
 
   useEffect(() => {

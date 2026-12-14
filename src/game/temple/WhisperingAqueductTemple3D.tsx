@@ -14,6 +14,7 @@ import {
   loadGLTFWithDecoders,
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
+import { applyStoneWeathering } from '../engine/stoneWeathering'
 import {
   getAudioPreferences,
   playAnomalyChime,
@@ -364,8 +365,14 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
     const wallTex = loadPBRTextureBundle('rustic_stone_wall', 3)
     const barkTex = loadPBRTextureBundle('bark_brown_01', 2)
 
+    // Phase 7: neutral weathered stone instead of slate-blue tints, plus render-only weathering.
+    const weathered = (m: THREE.MeshStandardMaterial, color: string, opts: Parameters<typeof applyStoneWeathering>[1]) => {
+      m.color.set(color)
+      return applyStoneWeathering(m, opts)
+    }
+
     return {
-      floorMat: new THREE.MeshStandardMaterial({
+      floorMat: weathered(new THREE.MeshStandardMaterial({
         map: mossTex.diffuse,
         normalMap: mossTex.normal,
         roughnessMap: mossTex.roughness,
@@ -373,8 +380,8 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         aoMapIntensity: 0.78,
         color: '#cbd5e1',
         roughness: 0.84,
-      }),
-      wallMat: new THREE.MeshStandardMaterial({
+      }), '#c2bdb1', { moss: 0.3, streaks: 0.2, macro: 0.6 }),
+      wallMat: weathered(new THREE.MeshStandardMaterial({
         map: wallTex.diffuse,
         normalMap: wallTex.normal,
         roughnessMap: wallTex.roughness,
@@ -382,14 +389,14 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         aoMapIntensity: 0.85,
         color: '#94a3b8',
         roughness: 0.88,
-      }),
-      archMat: new THREE.MeshStandardMaterial({
+      }), '#a29c91', { moss: 0.15, streaks: 0.7, macro: 0.6 }),
+      archMat: weathered(new THREE.MeshStandardMaterial({
         map: wallTex.diffuse,
         normalMap: wallTex.normal,
         roughnessMap: wallTex.roughness,
         color: '#64748b',
         roughness: 0.86,
-      }),
+      }), '#7c766c', { moss: 0.1, streaks: 0.6, macro: 0.5 }),
       bronzeMat: new THREE.MeshStandardMaterial({
         color: '#b48a4e',
         roughness: 0.42,

@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo } from 'react'
+import { WORLD_REGIONS_PHASE6 } from './worldRegions'
 import * as THREE from 'three'
 import { HeightfieldCollider, RigidBody } from '@react-three/rapier'
 import { loadPBRTextureBundle } from '../engine/AssetManager.ts'
@@ -8,6 +9,42 @@ import {
   getTerrainSurfaceWeights,
   TERRAIN_SIZE_3D,
 } from '../engine/WorldCoords.ts'
+
+/**
+ * Phase 7 regional ground character (render-only). Region weights come from the existing
+ * WORLD_REGIONS_PHASE6 bounds with an 18 m soft edge; no new textures are sampled.
+ * Verdant Woods is the reference and is left unchanged.
+ */
+const regionBounds = (id: string) => {
+  const r = WORLD_REGIONS_PHASE6.find((region) => region.id === id)
+  if (!r) return 'vec4(1e6, -1e6, 1e6, -1e6)'
+  const { minX, maxX, minZ, maxZ } = r.bounds3D
+  return `vec4(${minX.toFixed(1)}, ${maxX.toFixed(1)}, ${minZ.toFixed(1)}, ${maxZ.toFixed(1)})`
+}
+const REGION_GROUND_GLSL = /* glsl */ `
+  #define RG_W(b) (smoothstep(b.x - 18.0, b.x + 18.0, vWorldXZ.x) * (1.0 - smoothstep(b.y - 18.0, b.y + 18.0, vWorldXZ.x)) * smoothstep(b.z - 18.0, b.z + 18.0, vWorldXZ.y) * (1.0 - smoothstep(b.w - 18.0, b.w + 18.0, vWorldXZ.y)))
+  float rgThicket = RG_W(${regionBounds('shadow_thicket')});
+  float rgRuins = RG_W(${regionBounds('forgotten_ruins')});
+  float rgDrowned = RG_W(${regionBounds('drowned_valley')});
+  float rgAbyssal = RG_W(${regionBounds('abyssal_wilds')});
+  float rgCloud = RG_W(${regionBounds('cloudspire_ridge')});
+  float rgLuma = dot(finalAlbedo.rgb, vec3(0.299, 0.587, 0.114));
+  float rgRockNoise = terrainNoise(vWorldXZ * 0.31 + vec2(3.0, 11.0));
+  // Shadow Thicket: darker, damper leaf litter under closed canopy.
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, finalAlbedo.rgb * vec3(0.74, 0.76, 0.70), rgThicket);
+  // Forgotten Ruins: drier, paler trodden soil and fine masonry dust.
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, mix(finalAlbedo.rgb, vec3(rgLuma) * vec3(1.12, 1.06, 0.96), 0.35) * 1.06, rgRuins);
+  // Drowned Valley: saturated silt and dark, wet soil.
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, finalAlbedo.rgb * vec3(0.72, 0.74, 0.70) + vec3(0.0, 0.006, 0.008), rgDrowned);
+  // Abyssal Wilds: rugged, darker exposed rock on slopes.
+  float rgAbyRock = rgAbyssal * clamp(slopeStone * 1.4 + rgRockNoise * 0.25, 0.0, 1.0);
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, vec3(rgLuma) * vec3(0.78, 0.74, 0.70) * (0.8 + 0.3 * rgRockNoise), rgAbyRock * 0.8);
+  finalAlbedo.rgb *= mix(1.0, 0.86, rgAbyssal);
+  // Cloudspire Ridge: thinner, cooler grass and exposed pale rock with altitude-like bleaching.
+  float rgCloudRock = rgCloud * clamp(slopeStone * 1.6 + smoothstep(0.55, 0.85, rgRockNoise) * 0.6, 0.0, 1.0);
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, mix(finalAlbedo.rgb, vec3(rgLuma), 0.45) * vec3(0.98, 1.0, 1.04), rgCloud);
+  finalAlbedo.rgb = mix(finalAlbedo.rgb, vec3(rgLuma) * vec3(1.18, 1.18, 1.2) * (0.85 + 0.25 * rgRockNoise), rgCloudRock * 0.75);
+`
 
 const ForestTerrain = memo(function ForestTerrain() {
   const heightfield = useMemo(
@@ -131,6 +168,7 @@ const ForestTerrain = memo(function ForestTerrain() {
         // and the uniform orange cast across the basin floor.
         float macroVar = terrainNoise(vWorldXZ * 0.045 + vec2(17.0, 5.0));
         finalAlbedo.rgb *= mix(vec3(0.84, 0.86, 0.82), vec3(1.06, 1.03, 0.96), macroVar);
+        ${REGION_GROUND_GLSL}
         diffuseColor *= finalAlbedo;
         `
       )
@@ -163,7 +201,7 @@ const ForestTerrain = memo(function ForestTerrain() {
         `
       )
     }
-    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v5'
+    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v6_regional'
     return mat
   }, [])
 

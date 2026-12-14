@@ -14,6 +14,7 @@ import {
   loadGLTFWithDecoders,
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
+import { applyStoneWeathering, ensureProjectedUVs } from '../engine/stoneWeathering'
 import {
   getAudioPreferences,
   playAnomalyChime,
@@ -520,6 +521,11 @@ export default memo(function SunkenWaterGateTemple3D({
       roughness: 0.88,
     })
 
+    // Phase 7: neutral weathered stone instead of slate-blue tints, plus render-only weathering.
+    floor.color.set('#c2bdb1'); wall.color.set('#a29c91'); arch.color.set('#7c766c')
+    applyStoneWeathering(floor, { moss: 0.3, streaks: 0.2, macro: 0.6 })
+    applyStoneWeathering(wall, { moss: 0.15, streaks: 0.7, macro: 0.6 })
+    applyStoneWeathering(arch, { moss: 0.1, streaks: 0.6, macro: 0.5 })
     return { floorMat: floor, wallMat: wall, archMat: arch }
   }, [])
 
@@ -531,6 +537,7 @@ export default memo(function SunkenWaterGateTemple3D({
       c.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const m = child as THREE.Mesh
+          ensureProjectedUVs(m.geometry)
           m.material = mat
           m.castShadow = true
           m.receiveShadow = true
