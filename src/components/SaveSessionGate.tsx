@@ -1,3 +1,4 @@
+import { exportSave } from '../game/save/exportSave'
 import { useEffect, useState } from 'react'
 import App from '../App'
 import { locations } from '../data/locations'
@@ -25,12 +26,16 @@ const ISSUE_MESSAGE: Record<SaveSessionIssue, string> = {
 
 export default function SaveSessionGate() {
   const [state, setState] = useState<GateState>({ status: 'waiting' })
+  const [original, setOriginal] = useState<string>()
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const stop = waitForSaveSession(
-      (session) => setState({ status: 'playing', session }),
-      (issue) => setState({ status: 'blocked', issue }),
+      (session) => { setOriginal(undefined); setState({ status: 'playing', session }) },
+      (issue, raw) => {
+        if (raw !== undefined) setOriginal(first => first ?? raw)
+        setState({ status: 'blocked', issue })
+      },
     )
     // A restored back/forward cache document must acquire a new lock and load
     // the current save before mounting a playable game again.
@@ -52,7 +57,7 @@ export default function SaveSessionGate() {
     }} />
 
   return (
-    <SavePreview
+    <SavePreview original={original}
       issue={state.status === 'blocked' ? state.issue : undefined}
       onRetry={() => {
         setState({ status: 'waiting' })
@@ -62,33 +67,34 @@ export default function SaveSessionGate() {
   )
 }
 
-function ExportSave() {
+function ExportSave({ original }: { original?: string }) {
   const [message, setMessage] = useState('')
   const download = () => {
     try {
-      const raw = window.localStorage.getItem(SAVE_KEY)
+      const raw = original ?? window.localStorage.getItem(SAVE_KEY)
       if (raw === null) {
         setMessage('No stored file was found.')
         return
       }
-      const url = URL.createObjectURL(new Blob([raw], { type: 'application/octet-stream' }))
+      const file = exportSave(raw)
+      const url = URL.createObjectURL(new Blob([file.text], { type: 'application/octet-stream' }))
       const link = document.createElement('a')
-      link.download = 'tideline-save.json'
+      link.download = (original === undefined ? 'tideline-save' : 'tideline-original') + file.suffix
       link.href = url
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(url), 30000)
-      setMessage('Check your downloads for the stored file. It excludes unsaved changes.')
+      setMessage(file.damaged ? 'Damaged text saved as a JSON string. Decode once to recover the original UTF-16 text.' : 'Check your downloads for the save.')
     } catch {
       setMessage('Export unavailable. Check storage and download permissions.')
     }
   }
   return <>
-    <button type="button" className="primary-button" onClick={download}>Export stored save</button>
+    <button type="button" className="primary-button" onClick={download}>{original === undefined ? 'Export stored save' : 'Export original save'}</button>
     {message && <p role="status">{message}</p>}
   </>
 }
 
-function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: () => void }) {
+function SavePreview({ issue, onRetry, original }: { original?: string; issue?: SaveSessionIssue; onRetry: () => void }) {
   const [result, setResult] = useState(readGameSave)
   const [showMap, setShowMap] = useState(false)
 
@@ -125,6 +131,10 @@ function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: ()
           <>
             <p role="alert">{ISSUE_MESSAGE[issue]}</p>
             <p>Read-only recovery. Retry loads the stored checkpoint. No changes are saved here.</p>
+            {original !== undefined && <>
+              <p>Export this original before closing or refreshing. Older tabs can overwrite the stored save. Retry uses current storage.</p>
+              <ExportSave original={original} />
+            </>}
             {result.status !== 'missing' && <ExportSave />}
             {issue !== 'locking_unavailable' && (
               <button type="button" className="primary-button" onClick={onRetry}>Retry loading save</button>

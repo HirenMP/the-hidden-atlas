@@ -13,8 +13,9 @@ export type SaveSessionIssue = WriteIssue | 'read_failed' | 'locking_unavailable
 
 export function waitForSaveSession(
   onAcquired: (session: SaveSession) => void,
-  onBlocked: (issue: SaveSessionIssue) => void,
+  onBlocked: (issue: SaveSessionIssue, original?: string) => void,
 ): () => void {
+  let original: string | undefined
   const pending = new AbortController()
   let release = () => {}
 
@@ -32,7 +33,10 @@ export function waitForSaveSession(
       let expected: string | null = null
       if (result.status === 'loaded') {
         const migration = migrateUnderLock(result)
-        if (!migration.ok) return migration.issue
+        if (!migration.ok) {
+          original = result.raw
+          return migration.issue
+        }
         expected = migration.raw
       }
       let lastIssue: WriteIssue | undefined
@@ -70,7 +74,7 @@ export function waitForSaveSession(
   }
 
   void acquire().then(
-    (issue) => { if (issue && !pending.signal.aborted) onBlocked(issue) },
+    (issue) => { if (issue && !pending.signal.aborted) onBlocked(issue, original) },
     () => { if (!pending.signal.aborted) onBlocked('handoff_failed') },
   )
 

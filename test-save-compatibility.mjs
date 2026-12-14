@@ -114,6 +114,7 @@ for (const checkpoint of ['partial','draft','released']) {
 console.log('PASS partial Gallery, draft Basin and M2 win survive migration without awarding completion')
 for (const data of [
   {...fixture,version:6}, {...fixture, future:{keep:true}},
+  ...[4,5].map(version => ({...fixture,version,sanctuary:{...fixture.sanctuary,records:[...fixture.sanctuary.records,'future_station']}})),
   {...fixture, player:{...fixture.player,newSkill:7}},
   {...fixture, sanctuary:{...fixture.sanctuary, ending:{...fixture.sanctuary.ending, future:1}}},
   {...fixture, story:{...fixture.story,chapters:{...fixture.story.chapters,chapter_7:'in_progress'}}},
@@ -154,3 +155,19 @@ for (const [fault,issue] of [['read','read_failed'],['quota','quota'],['write','
   owner.release()
 }
 console.log('PASS corruption, failed migration, interrupted write, retry and stale owner')
+
+const {exportSave} = await import('./src/game/save/exportSave.ts')
+for (const raw of ['🌊','{broken','\ud800','\udc00','\ud800🌊\udfff']) {
+  const file = exportSave(raw)
+  const downloaded = await new Blob([file.text]).text()
+  assert.equal(file.damaged ? JSON.parse(downloaded) : downloaded,raw)
+  assert.equal(file.damaged,!raw.isWellFormed())
+}
+bytes=JSON.stringify(fixture,null,2)
+failure='quota'
+const blocked=await new Promise(resolve=>waitForSaveSession(()=>assert.fail('unexpected owner'),
+  (issue,original)=>resolve({issue,original})))
+const expected=bytes
+bytes='overwritten'
+assert.deepEqual(blocked,{issue:'quota',original:expected})
+console.log('PASS lossless exports and immutable migration recovery input')

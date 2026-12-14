@@ -1,3 +1,4 @@
+import { inspectionIds } from '../sanctuary/convergence.ts'
 import { INITIAL_QUESTS } from '../quests/questData.ts'
 import { INITIAL_CHAPTER_STATES } from '../story/storyData.ts'
 import type { QuestState } from '../quests/questTypes.ts'
@@ -138,6 +139,13 @@ function decode(raw: string): SaveReadResult {
       typeof parsed.version === 'number' && parsed.version > SAVE_VERSION) return { status: 'unsupported' }
     if (!isValidSaveData(parsed)) return { status: 'invalid' }
 
+    const records = parsed.sanctuary?.records
+    if (records !== undefined) {
+      if (!isStringArray(records)) return { status: 'invalid' }
+      if (records.some(id => id !== 'basin' && !inspectionIds.some(known => known === id))) {
+        return { status: 'unsupported' }
+      }
+    }
     const story = sanitizeStoryState(parsed.story)
     const candidate = { ...parsed, story }
     if (hasInvalidThresholdCompletion(candidate) || hasInvalidSanctuaryCompletion(candidate)) return { status: 'invalid' }
