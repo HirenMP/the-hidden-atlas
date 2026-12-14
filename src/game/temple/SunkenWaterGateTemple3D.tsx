@@ -14,6 +14,7 @@ import {
   loadGLTFWithDecoders,
   loadPBRTextureBundle,
 } from '../engine/AssetManager.ts'
+import { applyStoneWeathering, ensureProjectedUVs } from '../engine/stoneWeathering'
 import {
   getAudioPreferences,
   playAnomalyChime,
@@ -488,6 +489,7 @@ export default memo(function SunkenWaterGateTemple3D({
   }, [])
 
   // PBR stone materials
+  const weathering = graphicsPrefs.quality !== 'low'
   const { floorMat, wallMat, archMat } = useMemo(() => {
     const mossTex = loadPBRTextureBundle('brick_moss_001', 4)
     const wallTex = loadPBRTextureBundle('rustic_stone_wall', 3)
@@ -520,8 +522,15 @@ export default memo(function SunkenWaterGateTemple3D({
       roughness: 0.88,
     })
 
+    // Phase 7: neutral weathered stone instead of slate-blue tints, plus render-only weathering.
+    floor.color.set('#c2bdb1'); wall.color.set('#a29c91'); arch.color.set('#7c766c')
+    if (weathering) {
+      applyStoneWeathering(floor, { moss: 0.3, streaks: 0.2, macro: 0.6 })
+      applyStoneWeathering(wall, { moss: 0.15, streaks: 0.7, macro: 0.6 })
+      applyStoneWeathering(arch, { moss: 0.1, streaks: 0.6, macro: 0.5 })
+    }
     return { floorMat: floor, wallMat: wall, archMat: arch }
-  }, [])
+  }, [weathering])
 
   // Cloned object tree with cohesive PBR ancient stonework materials
   const cloned = useMemo(() => {
@@ -531,6 +540,7 @@ export default memo(function SunkenWaterGateTemple3D({
       c.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const m = child as THREE.Mesh
+          m.geometry = ensureProjectedUVs(m.geometry)
           m.material = mat
           m.castShadow = true
           m.receiveShadow = true

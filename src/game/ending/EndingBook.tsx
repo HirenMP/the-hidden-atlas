@@ -112,7 +112,7 @@ export function EndingBook({start, presentation, save, onClose, lastIssue, onRec
         <Morning placed />
         <p>The Explorer sets a copy of Seli’s record beside the expedition notes. As the current passes camp, the Aquifer Crystal gives one soft pulse.</p>
         <p className="tide-caption">[A quiet chord fades into the stream.]</p>
-        <strong>TIDELINE · THE LOST CIVILIZATION</strong>
+        <strong>THE HIDDEN ATLAS</strong>
         <div className="tide-actions"><button onClick={credits}>View credits</button></div>
       </>}
       {page === 'credits' && <Credits still={still} leave={finish}/>}

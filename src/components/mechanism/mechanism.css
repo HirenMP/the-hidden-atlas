@@ -1,0 +1,87 @@
+/* The Hidden Atlas — mechanism presentation primitives (UI_DESIGN_SYSTEM.md §16).
+   Shared by every puzzle family and temple overlay. Weathered stone, brass, restrained water.
+   Light falls from the upper left everywhere (bevels, shadows). No glow, no gradient-neon. */
+
+.mech-panel, .puzzle-container {
+  --mech-stone-hi: #b3b09f;
+  --mech-stone: #8f8c7d;
+  --mech-stone-lo: #6f6d62;
+  --mech-stone-deep: #4a4a43;
+  --mech-bedrock: #2c302d;
+  --mech-groove: #272b29;
+  --mech-floor: #3a403c;
+  --mech-water: #4a7a80;
+  --mech-water-lo: #3c6369;
+  --mech-water-hi: #a9c8c8;
+  --mech-brass: #a98b4e;
+  --mech-brass-lo: #6b5528;
+  --mech-sediment: #6a5d46;
+  --mech-focus: var(--atlas-focus, #ffd98a);
+  --mech-paper: var(--atlas-ledger, #e4e1d4);
+  --mech-ink: var(--atlas-text-on-ledger, #1d2528);
+  --mech-ink-muted: var(--atlas-text-muted-on-ledger, #4a565a);
+  color: var(--atlas-text-on-night, #efe6cf);
+  font-family: var(--atlas-font-body, Georgia, serif);
+}
+
+.mech-panel { width: 100%; max-width: 760px; margin: 0 auto; padding: var(--atlas-space-5, 1.5rem) var(--atlas-space-4, 1rem) var(--atlas-space-7, 3rem); }
+.mech-panel__head { text-align: center; margin-bottom: var(--atlas-space-5, 1.5rem); }
+.mech-eyebrow { margin: 0 0 var(--atlas-space-2, .5rem); font: 600 var(--atlas-fs-label, .75rem) var(--atlas-font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--atlas-text-muted-on-night, #b9b19c); }
+.mech-panel .mech-title { margin: 0 0 var(--atlas-space-2, .5rem); font: 600 clamp(1.7rem, 4.5vw, 2.4rem)/1.1 var(--atlas-font-display, Georgia, serif); color: var(--atlas-bone, #ece3cc); background: none; -webkit-text-fill-color: currentColor; letter-spacing: .01em; }
+.mech-desc { margin: 0 auto; max-width: 56ch; color: var(--atlas-text-muted-on-night, #b9b19c); font-size: var(--atlas-fs-body, 1rem); line-height: 1.55; }
+
+/* ---------- Actions ---------- */
+.mech-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--atlas-space-3, .75rem); margin-top: var(--atlas-space-5, 1.5rem); }
+.mech-btn {
+  display: inline-flex; align-items: center; gap: var(--atlas-space-2, .5rem);
+  min-height: var(--atlas-touch-min, 48px); padding: 0 var(--atlas-space-5, 1.5rem);
+  font: 600 var(--atlas-fs-small, .875rem) var(--atlas-font-label, system-ui, sans-serif); letter-spacing: .04em;
+  color: var(--atlas-text-on-night, #efe6cf);
+  background: linear-gradient(180deg, #4a4a43, #36362f);
+  border: 1px solid #1d1d19; border-radius: var(--atlas-radius-sm, 2px);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.14), 0 2px 0 rgba(0,0,0,.45);
+  cursor: pointer; touch-action: manipulation;
+}
+.mech-btn:hover:not(:disabled) { background: linear-gradient(180deg, #55554c, #3e3e36); }
+.mech-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 1px 1px 0 rgba(255,255,255,.1), 0 1px 0 rgba(0,0,0,.45); }
+.mech-btn--primary { color: #1d1a12; background: linear-gradient(180deg, #c3a566, #a98b4e); border-color: #5b4720; font-weight: 700; }
+.mech-btn--primary:hover:not(:disabled) { background: linear-gradient(180deg, #cdb074, #b3945a); }
+.mech-btn:disabled { opacity: .5; cursor: not-allowed; }
+.mech-btn:focus-visible, .completion-next-button:focus-visible, .completion-map-button:focus-visible { outline: 3px solid var(--mech-focus); outline-offset: 3px; }
+
+/* ---------- Key ---------- */
+.mech-key { list-style: none; margin: var(--atlas-space-5, 1.5rem) auto 0; padding: var(--atlas-space-3, .75rem) var(--atlas-space-4, 1rem); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--atlas-space-2, .5rem) var(--atlas-space-4, 1rem); max-width: 560px; border-top: 1px solid var(--atlas-hairline, rgba(236,227,204,.2)); }
+.mech-key li { display: inline-flex; align-items: center; gap: var(--atlas-space-2, .5rem); font: 500 var(--atlas-fs-label, .75rem) var(--atlas-font-label, sans-serif); letter-spacing: .04em; color: var(--atlas-text-muted-on-night, #b9b19c); }
+.mech-key__mark { width: 26px; height: 26px; flex: none; }
+.k-slab { fill: var(--mech-stone); stroke: var(--mech-stone-deep); stroke-width: 1.5; }
+.k-slab--sunk { fill: var(--mech-stone-lo); }
+.k-collar { fill: none; stroke: var(--mech-brass); stroke-width: 3; }
+.k-boss { fill: var(--mech-brass); }
+.k-groove { fill: var(--mech-groove); }
+.k-rim { fill: var(--mech-stone-deep); }
+.k-water { fill: var(--mech-water); }
+.k-arch { fill: var(--mech-groove); stroke: var(--mech-stone-deep); stroke-width: 1.5; }
+.k-chevron { fill: none; stroke: var(--mech-water-hi); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.k-cap { fill: var(--mech-brass-lo); stroke: var(--mech-brass); stroke-width: 1; }
+
+/* ---------- Field notes (ledger paper strips) ---------- */
+.mech-note { margin: var(--atlas-space-4, 1rem) auto 0; max-width: 560px; padding: var(--atlas-space-3, .75rem) var(--atlas-space-4, 1rem); background: var(--mech-paper); color: var(--mech-ink); border-left: 5px solid var(--mech-ink); border-radius: var(--atlas-radius-sm, 2px); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.mech-note--hint { border-left-style: dotted; }
+.mech-note--blocked { border-left-style: solid; border-left-color: #7d4a2b; }
+.mech-note--restored { border-left-style: double; border-left-width: 6px; }
+.mech-note__label { margin: 0 0 2px; font: 600 var(--atlas-fs-label, .75rem) var(--atlas-font-label, sans-serif); letter-spacing: .12em; text-transform: uppercase; color: var(--mech-ink-muted); }
+.mech-note__text { margin: 0; line-height: 1.5; }
+
+@media (max-width: 600px) {
+  .mech-panel { padding-inline: var(--atlas-space-3, .75rem); }
+  .mech-actions { gap: var(--atlas-space-2, .5rem); }
+  .mech-btn { padding: 0 var(--atlas-space-4, 1rem); flex: 1 1 40%; justify-content: center; }
+  .mech-btn--primary { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-panel *, .puzzle-container * { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .mech-btn, .puzzle-tile { border: 2px solid ButtonText; }
+  .puzzle-tile:focus-visible { outline: 3px solid Highlight; }
+}

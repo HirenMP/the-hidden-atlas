@@ -1,6 +1,9 @@
-
-import GameHeader from './GameHeader'
+import { locations } from '../data/locations'
+import { FOREST_SITES } from '../game/forestData'
 import type { Location, Screen } from '../types/game'
+import { AtlasHeader, BasisStamp } from './atlas/AtlasHeader'
+import { RECORD_BASIS_LABEL } from './atlas/atlasData'
+import './atlas/atlas.css'
 
 interface MissionBriefingProps {
   location: Location
@@ -9,83 +12,78 @@ interface MissionBriefingProps {
   saveFailed?: boolean
 }
 
-function MissionBriefing({
-  location,
-  onNavigate,
-  expeditionCopy,
-  saveFailed,
-}: MissionBriefingProps) {
-  return (
-    <main className="game-screen">
+const DEFAULT_STEPS = [
+  'Examine the ancient water system.',
+  'Study the connections between the pathways.',
+  'Rotate tiles to create a continuous water route.',
+  'Release the water when you are ready.',
+]
 
-      {/* MISSION HEADER */}
-      <GameHeader
+function MissionBriefing({ location, onNavigate, expeditionCopy, saveFailed }: MissionBriefingProps) {
+  const site = FOREST_SITES.find((s) => s.locationId === location.id)
+  const previous = locations[locations.findIndex((l) => l.id === location.id) - 1]
+  const steps = expeditionCopy?.instructions ?? DEFAULT_STEPS
+  const puzzleBrief = !expeditionCopy
+
+  return (
+    <main className="an-screen">
+      <AtlasHeader
+        backLabel="Location dossier"
         onBack={() => onNavigate('location')}
-        backLabel="Location Preview"
-        sectionLabel={`MISSION 00${location.id}`}
+        trail={[
+          { label: 'The Hidden Atlas' },
+          { label: 'The Forest Basin' },
+          { label: location.name },
+          { label: 'Mission briefing', current: true },
+        ]}
       />
 
-      {/* MISSION CONTENT */}
-      <section className="game-content">
+      <div className="an-brief">
+        <section className="an-brief__main" aria-labelledby="brief-title">
+          <p className="an-kicker">Expedition briefing · 00{location.id}</p>
+          <h1 id="brief-title" className="an-title an-title--large">{expeditionCopy?.title ?? 'Restore the Ancient Waters'}</h1>
+          <div className="an-folio__stamps"><BasisStamp label={RECORD_BASIS_LABEL.fiction} /></div>
 
-        <p className="eyebrow">
-          EXPEDITION BRIEFING
-        </p>
+          <h2 className="an-subhead">Objective</h2>
+          <p className="an-hook">{location.objective}</p>
 
-        <h2>{location.name}</h2>
+          <h2 className="an-subhead">Plan of work</h2>
+          <ol className="an-steps">{steps.map((line) => <li key={line}>{line}</li>)}</ol>
 
-        <p>{location.description}</p>
+          <h2 className="an-subhead">Investigation context</h2>
+          <p>{location.description}</p>
+          {site?.lore && <p className="an-fieldnote an-fieldnote--inline">{site.lore}</p>}
+        </section>
 
-        {/* OBJECTIVE */}
-        <div className="mission-objective">
+        <aside className="an-brief__side" aria-label="Briefing summary">
+          <dl className="an-record">
+            <div><dt>Location</dt><dd>{location.name}</dd></div>
+            {site && <div><dt>Region</dt><dd>{site.regionName}</dd></div>}
+            {site && <div><dt>Grid reference</dt><dd className="an-mono">{site.coordinates}</dd></div>}
+            <div><dt>Prerequisites</dt><dd>{previous ? `${previous.name} completed` : 'None — first expedition'}</dd></div>
+            <div><dt>Equipment</dt><dd>None required</dd></div>
+          </dl>
 
-          <p className="eyebrow">
-            PRIMARY OBJECTIVE
-          </p>
+          <p className="an-readiness"><span className="an-readiness__dot" aria-hidden="true" /> Ready to begin</p>
 
-          <h3>{expeditionCopy?.title ?? 'Restore the Ancient Waters'}</h3>
+          <div className="an-notes">
+            <h2 className="an-subhead">Explorer’s notes</h2>
+            <p>There is no countdown timer.</p>
+            {puzzleBrief && <p>You can undo your moves and experiment freely.</p>}
+          </div>
 
-          <p>{location.objective}</p>
+          {saveFailed && <p role="alert" className="an-alert">Progress could not be saved. Try again.</p>}
 
-        </div>
-
-        {/* MISSION INSTRUCTIONS */}
-        <div className="mission-instructions">
-
-          <h3>Your Mission</h3>
-
-          {expeditionCopy ? <ul>{expeditionCopy.instructions.map((line) => <li key={line}>{line}</li>)}</ul> : <ul>
-            <li>Examine the ancient water system.</li>
-            <li>Study the connections between the pathways.</li>
-            <li>Rotate tiles to create a continuous water route.</li>
-            <li>Release the water when you are ready.</li>
-            <li>Discover what happens when the system is restored.</li>
-          </ul>}
-
-        </div>
-
-        {/* GAMEPLAY RULES */}
-        <div className="mission-rules">
-
-          <h3>Explorer's Notes</h3>
-
-          <p>There is no countdown timer.</p>
-          <p>You can undo your moves.</p>
-          <p>Take your time and experiment.</p>
-
-        </div>
-
-        {saveFailed && <p role="alert">Progress could not be saved. Try again.</p>}
-        {/* START MISSION */}
-        <button
-          className="primary-button"
-          onClick={() => onNavigate('puzzle')}
-        >
-          {expeditionCopy?.action ?? 'Start Mission'}
-          <span className="button-arrow">→</span>
-        </button>
-
-      </section>
+          <div className="an-actions">
+            <button type="button" className="an-button an-button--primary" onClick={() => onNavigate('puzzle')}>
+              <span>Begin</span><strong>{expeditionCopy?.action ?? 'Start Mission'} →</strong>
+            </button>
+            <button type="button" className="an-button" onClick={() => onNavigate('location')}>
+              <span>Back</span><strong>Location dossier</strong>
+            </button>
+          </div>
+        </aside>
+      </div>
     </main>
   )
 }

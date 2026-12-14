@@ -143,7 +143,7 @@ export const CINEMATIC_SEQUENCES: Record<CinematicId, CinematicSequence> = {
         startSec: 14.8,
         endSec: 18.4,
         eyebrow: 'EVERY RIVER REMEMBERS',
-        title: 'TIDELINE — THE LOST CIVILIZATION',
+        title: 'THE HIDDEN ATLAS',
         subtitle: 'Chapter 1: The Awakening of the Sluice',
       },
     ],

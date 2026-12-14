@@ -14,7 +14,7 @@ import type {
   StoryChapter,
 } from './storyTypes.ts'
 
-export const GAME_TITLE = 'TIDELINE — THE LOST CIVILIZATION'
+export const GAME_TITLE = 'THE HIDDEN ATLAS'
 export const GAME_TAGLINE = 'Every river remembers.'
 
 export const STORY_CHAPTERS: Omit<StoryChapter, 'state'>[] = [
@@ -94,17 +94,6 @@ export const INITIAL_CHAPTER_STATES: Record<ChapterId, ChapterState> = {
 }
 
 export const CODEX_ENTRIES: CodexEntry[] = [
-  {
-    id: CROSSING_RECORD, category: 'history', title: account.title,
-    location: 'Convergence Gallery', chapterId: 'final_chapter',
-    description: account.observed + ' ' + account.recorded,
-    historicalSignificance: account.inferred,
-  },
-  ...Object.entries(galleryNotes).map(([id, note]): CodexEntry => ({
-    id: galleryCodex(id as GalleryRecord), category: 'inscription', title: note.title,
-    location: 'Convergence Gallery', chapterId: 'final_chapter',
-    description: note.detail, historicalSignificance: note.lesson,
-  })),
   {
     id: ALLOCATIONS_ID, category: 'inscription', title: 'Crossing Allocations',
     location: 'Forgotten Catacombs · Archive Annex', chapterId: 'chapter_5',
@@ -700,6 +689,18 @@ export const CODEX_ENTRIES: CodexEntry[] = [
     symbol: '❓',
     chapterId: 'chapter_1',
   },
+  // Append new entries to preserve the published catalogue numbers.
+  {
+    id: CROSSING_RECORD, category: 'history', title: account.title,
+    location: 'Convergence Gallery', chapterId: 'final_chapter',
+    description: account.observed + ' ' + account.recorded,
+    historicalSignificance: account.inferred,
+  },
+  ...Object.entries(galleryNotes).map(([id, note]): CodexEntry => ({
+    id: galleryCodex(id as GalleryRecord), category: 'inscription', title: note.title,
+    location: 'Convergence Gallery', chapterId: 'final_chapter',
+    description: note.detail, historicalSignificance: note.lesson,
+  })),
 ]
 
 export const RELIC_MEMORIES: RelicMemory[] = [

@@ -6,6 +6,7 @@ import { readGameSave, SAVE_KEY } from '../game/save/saveManager'
 import { waitForSaveSession, type SaveSession, type SaveSessionIssue } from '../game/save/saveSession'
 import { getCampaignLockReason, restoreCampaignProgress } from '../game/story/campaignProgress'
 import { STORY_CHAPTERS } from '../game/story/storyData'
+import { getCompletedLocationIds } from './atlas/atlasData'
 import AdventureMap from './AdventureMap'
 
 type GateState =
@@ -15,7 +16,7 @@ type GateState =
 
 const ISSUE_MESSAGE: Record<SaveSessionIssue, string> = {
   invalid: 'The existing save is invalid or unsupported. The data appears damaged or incomplete. Keep a copy and restore a verified backup before retrying.',
-  unsupported: 'This save needs a newer or compatible version of TIDELINE. Open that version to continue. Your file has not been replaced.',
+  unsupported: 'This save needs a newer or compatible version of The Hidden Atlas. Open that version to continue. Your file has not been replaced.',
   quota: 'Storage is full. Free space without clearing this site’s data, then retry. The last change was not saved.',
   write_failed: 'Storage could not save your progress. Check site permissions or private browsing restrictions, then retry.',
   conflict: 'The save changed outside this session. Retry to load the latest copy before playing.',
@@ -166,7 +167,7 @@ function SavePreview({ issue, onRetry, original }: { original?: string; issue?: 
       </section>
       {showMap && (
         <AdventureMap
-          readOnly
+          readOnly completedLocationIds={getCompletedLocationIds(story)}
           locations={locations.map((location) => ({
             ...location, unlocked: !getCampaignLockReason(location.id, story),
           }))}

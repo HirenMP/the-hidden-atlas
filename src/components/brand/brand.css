@@ -1,0 +1,4 @@
+/* Shared brand sizing outside the Adventure Home. */
+svg.game-header-mark { width: 26px; height: 26px; flex: none; }
+.game-header-brand { display: inline-flex; align-items: center; gap: 10px; }
+@media (max-width: 640px) { svg.game-header-mark { width: 22px; height: 22px; } }

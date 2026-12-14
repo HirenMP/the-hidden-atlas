@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 112" role="img" aria-label="The Hidden Atlas">
+  <title>The Hidden Atlas</title>
+  <g fill="#b8893a">
+    <text x="165" y="19" text-anchor="middle" font-family="'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif" font-size="16" letter-spacing="8" font-weight="600">THE HIDDEN</text>
+  </g>
+  <path d="M0 14h56M274 14h56" stroke="#b8893a" stroke-width="1" fill="none"/>
+  <path transform="translate(0 34)" d="M4 62 L33 8 L62 62 M21 62 V50 a12 12 0 0 1 24 0 V62 M72 8 H132 M102 8 V62 M150 8 V62 H196 M204 62 L233 8 L262 62 M221 62 V50 a12 12 0 0 1 24 0 V62 M322 22 C322 4 280 6 280 25 C280 43 322 34 322 51 C322 70 278 66 276 50" fill="none" stroke="#b8893a" stroke-width="7" stroke-linecap="butt" stroke-linejoin="miter"/>
+</svg>

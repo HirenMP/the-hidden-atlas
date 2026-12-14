@@ -3,6 +3,8 @@ import type { PointerEvent } from 'react'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
 import QuestTracker from '../quest/QuestTracker'
+import './hud-atlas.css'
+import './discovery-atlas.css'
 
 interface WorldHUDProps {
   currentRegion: {

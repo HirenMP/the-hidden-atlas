@@ -29,16 +29,11 @@ export default function QuestTracker({
       <div
         className="tracker-header"
         onClick={() => setCollapsed((prev) => !prev)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') setCollapsed((prev) => !prev)
-        }}
       >
         <div className="tracker-badge-group">
           <span className="tracker-pulse-dot" />
           <span className="tracker-status-label">
-            {isCompleted ? '✦ MISSION COMPLETE' : '⚡ CURRENT DIRECTIVE'}
+            {isCompleted ? 'Mission complete' : 'Current directive'}
           </span>
         </div>
 
@@ -46,6 +41,7 @@ export default function QuestTracker({
           type="button"
           className="tracker-toggle-btn"
           aria-label={collapsed ? 'Expand tracker' : 'Collapse tracker'}
+          aria-expanded={!collapsed}
           onClick={(e) => {
             e.stopPropagation()
             setCollapsed((prev) => !prev)
@@ -57,8 +53,10 @@ export default function QuestTracker({
 
       {!collapsed && (
         <>
-          <h2 className="tracker-title" onClick={onOpenJournal} title="Click to view in Field Journal">
-            {activeQuest.title}
+          <h2 className="tracker-title">
+            <button type="button" className="tracker-title-btn" onClick={onOpenJournal} title="Open in Field Journal">
+              {activeQuest.title}
+            </button>
           </h2>
 
           {activeObjective && (
@@ -73,7 +71,7 @@ export default function QuestTracker({
 
             {distanceMeters !== null && !isCompleted && (
               <span className="tracker-dist-pill">
-                💧 {distanceMeters}m to ruin
+                {distanceMeters} m to ruin
               </span>
             )}
           </div>

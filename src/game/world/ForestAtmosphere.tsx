@@ -2,7 +2,14 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment } from '@react-three/drei'
-import { Bloom, EffectComposer, N8AO, Vignette } from '@react-three/postprocessing'
+import {
+  Bloom,
+  BrightnessContrast,
+  EffectComposer,
+  HueSaturation,
+  N8AO,
+  Vignette,
+} from '@react-three/postprocessing'
 import { SkeletonUtils } from 'three-stdlib'
 import { createSoftCircleTexture, loadGLTFWithAnimations } from '../engine/AssetManager.ts'
 import { getTerrainHeight3D } from '../engine/WorldCoords.ts'
@@ -28,7 +35,14 @@ interface WildlifeActor {
   scale: number
 }
 
-const CANOPY_BOUNCE_TINT = new THREE.Color('#d8f0dc')
+// Visual pass (3D_VISUAL_ENHANCEMENT_REPORT.md): neutral-cool sky fill instead of a mint
+// bounce, so shadows lean cool and foliage stops reading as a uniform green cast.
+const CANOPY_BOUNCE_TINT = new THREE.Color('#c4d0cf')
+// Aerial-perspective haze. Region fog colours are blended toward this so distant layers
+// lift and lose contrast (real atmosphere) instead of sinking into near-black green.
+const AERIAL_HAZE = new THREE.Color('#6f7a72')
+const AERIAL_HAZE_RAIN = new THREE.Color('#4a5654')
+const REGION_FOG_HAZE_MIX = 0.5
 
 function seededAtmosphereUnit(seed: number): number {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
@@ -397,7 +411,9 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     const region = getRegionAt3D(px, pz)
     const lerpAlpha = Math.min(1, delta * 1.45)
     const targetFogHex = isRaining ? '#142623' : region.fogColor
-    blendColorRef.current.set(targetFogHex)
+    blendColorRef.current
+      .set(targetFogHex)
+      .lerp(isRaining ? AERIAL_HAZE_RAIN : AERIAL_HAZE, REGION_FOG_HAZE_MIX)
 
     if (fogRef.current) {
       fogRef.current.color.lerp(blendColorRef.current, lerpAlpha)
@@ -443,7 +459,7 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
     }
   })
 
-  const fogColor = isRaining ? '#182c28' : '#2b4f40'
+  const fogColor = isRaining ? '#2f3d3b' : '#55615a'
   const bMult = THREE.MathUtils.clamp(brightness, 0.7, 1.6) / 1.15
 
   const { fireflySprite, mistSprite, leafSprite, skyMaterial } = useMemo(() => {
@@ -455,9 +471,9 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
       depthWrite: false,
       fog: false,
       uniforms: {
-        uZenith: { value: new THREE.Color('#0f2622') },
-        uHorizon: { value: new THREE.Color('#2d5446') },
-        uGlowColor: { value: new THREE.Color('#d8b478') },
+        uZenith: { value: new THREE.Color('#33454c') },
+        uHorizon: { value: new THREE.Color('#7d857a') },
+        uGlowColor: { value: new THREE.Color('#d9b98a') },
         uSunDir: { value: new THREE.Vector3(0.55, 0.36, 0.38).normalize() },
         uRain: SHARED_SKY_RAIN,
       },
@@ -525,9 +541,11 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
   }, [])
 
   useEffect(() => {
-    skyMaterial.uniforms.uHorizon.value.set(isRaining ? '#182c28' : '#2d5446')
-    skyMaterial.uniforms.uZenith.value.set(isRaining ? '#0b1815' : '#0f2622')
-    skyMaterial.uniforms.uGlowColor.value.set(isRaining ? '#62838c' : '#d8b478')
+    // Grounded slate-to-haze sky (was a saturated green dome). Horizon matches the
+    // aerial haze so the far tree line dissolves into sky rather than a hard edge.
+    skyMaterial.uniforms.uHorizon.value.set(isRaining ? '#3c4847' : '#7d857a')
+    skyMaterial.uniforms.uZenith.value.set(isRaining ? '#1c2628' : '#33454c')
+    skyMaterial.uniforms.uGlowColor.value.set(isRaining ? '#62838c' : '#d9b98a')
     SHARED_SKY_RAIN.value = isRaining ? 1.0 : 0.0
   }, [isRaining, skyMaterial])
 
@@ -554,8 +572,8 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
       <hemisphereLight
         ref={hemiLightRef}
         args={[
-          isRaining ? '#7c9eb2' : '#d8f0dc',
-          '#273b2b',
+          isRaining ? '#7c9eb2' : '#c4d0cf',
+          '#30291f',
           (isRaining ? 0.58 : 0.78) * bMult,
         ]}
       />
@@ -622,10 +640,10 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
         </bufferGeometry>
         <pointsMaterial
           map={fireflySprite}
-          color="#a7f3d0"
-          size={0.28}
+          color="#e8e2c4"
+          size={0.16}
           transparent
-          opacity={0.86}
+          opacity={0.5}
           alphaTest={0.01}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
@@ -655,7 +673,7 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
         </bufferGeometry>
         <pointsMaterial
           map={leafSprite}
-          color="#b45309"
+          color="#8a6a3e"
           size={0.18}
           transparent
           opacity={0.85}
@@ -693,9 +711,14 @@ const ForestAtmosphere = memo(function ForestAtmosphere({
           <>
             {preset.aoEnabled && <N8AO aoRadius={2.4} intensity={1.6} distanceFalloff={0.8} halfRes />}
             {preset.bloomEnabled && (
-              <Bloom mipmapBlur luminanceThreshold={1.08} luminanceSmoothing={0.25} intensity={0.42} />
+              // Calmer bloom: only true emissives (flame, lantern, sun glints) exceed the threshold.
+              <Bloom mipmapBlur luminanceThreshold={1.2} luminanceSmoothing={0.2} intensity={0.22} />
             )}
-            <Vignette eskil={false} offset={0.28} darkness={0.4} />
+            {/* Colour grade: merged into the same effect pass as the vignette (no extra
+                full-screen pass). Slight foliage desaturation and a gentle contrast curve. */}
+            <HueSaturation saturation={-0.12} />
+            <BrightnessContrast brightness={0} contrast={0.07} />
+            <Vignette eskil={false} offset={0.3} darkness={0.46} />
           </>
         </EffectComposer>
       )}

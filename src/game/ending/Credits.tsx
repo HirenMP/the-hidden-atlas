@@ -25,9 +25,9 @@ export function Credits({still, leave}: {still:boolean; leave:()=>void}) {
   return <>
     <div className="tide-roll" tabIndex={0} ref={scroll} role="region" aria-label="Credits and acknowledgements"
       onWheel={pause} onPointerDown={pause} onKeyDown={pause} onFocus={pause}>
-      <h3>TIDELINE · The Lost Civilization</h3>
+      <h3>The Hidden Atlas</h3>
       <p>Forest Basin Campaign</p>
-      <p><a href="https://github.com/HirenMP/tideline" target="_blank" rel="noreferrer">TIDELINE Project</a></p>
+      <p><a href="https://github.com/HirenMP/the-hidden-atlas" target="_blank" rel="noreferrer">TIDELINE Project</a></p>
       <p>Repository contributors<br/>Hiren M P · karthikrs23</p>
       <h3>Sound &amp; illustration</h3>
       <p>Forest soundscape and musical cues synthesized in the browser with Web Audio. Streamside return drawn with the forest renderer. Morning at camp drawn in SVG.</p>

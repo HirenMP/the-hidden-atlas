@@ -91,6 +91,12 @@ const flush = (page) => page.evaluate(() => {
   window.dispatchEvent(new Event('pagehide'))
 })
 
+async function readOnlyEntry(page) {
+  await page.getByRole('button',{name:/Open the Forest Basin/}).click()
+  await page.locator('.an-list--index').getByRole('button',{name:/The Silent Reservoir/}).click()
+  return page.getByRole('button',{name:/Read only · The Silent Reservoir/})
+}
+
 async function openPage(context) {
   const page = await context.newPage()
   page.setDefaultTimeout(25_000)
@@ -155,7 +161,7 @@ try {
     }, SAVE_KEY)
     assertCompletion(immediate)
     await mapButton(b).click()
-    const map = b.getByRole('heading', { name: 'Subterranean Hydraulic Sanctuaries' })
+    const map = b.getByRole('region', { name: 'World atlas' })
     await map.waitFor()
     await preview(b).getByText('1550 XP', { exact: true }).waitFor()
     await preview(b).getByText(/Chapter 4/).waitFor()
@@ -179,7 +185,7 @@ try {
     console.log('PASS C: reloading the waiting tab read the durable completion without writing')
 
     await mapButton(b).click()
-    const reservoirCard = b.getByRole('button', { name: /The Silent Reservoir/ })
+    const reservoirCard = (await readOnlyEntry(b))
     assert.ok(await reservoirCard.isDisabled())
     await Promise.all([
       a.getByRole('button', { name: /Move to Next Section/i }).click(),
@@ -229,7 +235,7 @@ try {
     const observer = pages.find((page) => page !== owner)
     await expectWaiting(observer)
     await mapButton(observer).click()
-    const blockedEntry = observer.getByRole('button', { name: /The Silent Reservoir/ })
+    const blockedEntry = (await readOnlyEntry(observer))
     assert.ok(await blockedEntry.isDisabled())
     const release = await prepareBoard(owner)
     await Promise.all([release.click(), blockedEntry.evaluate(button => button.click())])
@@ -281,7 +287,7 @@ try {
     const page = await openPage(context)
     await preview(page).getByText(/Safe saving is unavailable/).waitFor()
     await mapButton(page).click()
-    assert.ok(await page.getByRole('button', { name: /The Silent Reservoir/ }).isDisabled())
+    assert.ok(await (await readOnlyEntry(page)).isDisabled())
     await flush(page)
     assert.equal((await counters(page)).writes, 0)
     assert.deepEqual(await read(page), fixture)

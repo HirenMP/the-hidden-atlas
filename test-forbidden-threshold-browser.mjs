@@ -224,11 +224,13 @@ async function testFresh2D() {
   try {
     const { page, errors } = await setup(context)
     await routeMap(page)
+    await visibleButton(page,/Open the Forest Basin/).click()
     assert.ok(await visibleButton(page, /The Forbidden Threshold/).isDisabled())
     assert.ok(await visibleButton(page, /The Last Sanctuary/).isDisabled())
-    await visibleButton(page, /The Sunken Gate/).click()
+    await page.locator('.an-list--index').getByRole('button',{name:/The Sunken Gate/}).click()
+    await visibleButton(page,/Open dossier/).click()
     for (const id of ['sunken-gate', 'whispering-aqueduct', 'silent-reservoir']) {
-      await visibleButton(page, /View Mission Briefing/).click()
+      await visibleButton(page, /View mission briefing/i).click()
       await visibleButton(page, /Start Mission/).click()
       await solve(page, id)
       await releaseWater(page).click()
@@ -238,7 +240,7 @@ async function testFresh2D() {
       }
       await visibleButton(page, /Move to Next Section/).click()
     }
-    await visibleButton(page, /View Mission Briefing/).click()
+    await visibleButton(page, /View mission briefing/i).click()
     await visibleButton(page, 'Follow the southern overflow').click()
     assert.equal(await page.locator('.puzzle-board').count(), 0)
     await walk2d(page, -42, 175)

@@ -1129,7 +1129,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
             />
 
             <Physics timeStep={1 / 60} gravity={[0, -20, 0]} paused={!isActive}>
-              <ForestTerrain />
+              <ForestTerrain low={preset.id === 'low'} />
               <ForestVegetation
                 preset={preset}
                 playerPosRef={playerPosVecRef}
@@ -1141,7 +1141,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
                 restoredSiteIds={restoredSiteIds}
                 playerPosRef={playerPosVecRef}
               />
-              <AncientRuins
+              <AncientRuins low={preset.id === 'low'}
                 restoredSiteIds={restoredSiteIds}
                 isAudioMuted={isAudioMuted}
                 playerPosRef={playerPosVecRef}

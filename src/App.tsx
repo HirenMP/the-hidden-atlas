@@ -35,6 +35,15 @@ import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
 import WhisperingAqueductTemple3D from './game/temple/WhisperingAqueductTemple3D'
 import { SceneBoundary } from './game/settings/SceneCanvas'
 import { GRAPHICS_MESSAGES, supportsWebGL2, type GraphicsIssue } from './game/settings/graphicsSupport'
+import SettingsModal from './components/world/SettingsModal'
+import {
+  detectRecommendedQuality,
+  loadGraphicsPreferences,
+  saveGraphicsPreferences,
+  type UserGraphicsPreferences,
+} from './game/settings/GraphicsSettings'
+import { STORY_CHAPTERS } from './game/story/storyData'
+import { getCompletedLocationIds } from './components/atlas/atlasData'
 import {
   createInitialAqueductSaveData,
   type AqueductMissionSaveData,
@@ -126,6 +135,12 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
     initialCampaign.sanctuary.basin?.solved && initialCampaign.sanctuary.ending?.presentation !== 'seen' ? 'resume' : null)
   const [sanctuaryPanel, setSanctuaryPanel] = useState<SanctuaryPanelState | null>(null)
   const [sanctuaryJournal, setSanctuaryJournal] = useState(false)
+  // Adventure Home overlays (presentation state only)
+  const [atlasLevel, setAtlasLevel] = useState<'global' | 'basin'>('global')
+  const [homeJournalOpen, setHomeJournalOpen] = useState(false)
+  const [homeSettingsOpen, setHomeSettingsOpen] = useState(false)
+  const [homeGraphicsPrefs, setHomeGraphicsPrefs] = useState<UserGraphicsPreferences>(loadGraphicsPreferences)
+  const homeRecommendedQuality = useMemo(() => detectRecommendedQuality(), [])
   const sanctuaryWinHandled = useRef(initialCampaign.sanctuary.completed)
   const sanctuaryInterior = sanctuary.room !== 'surface' && viewScreen === 'world'
   const [worldRevision, setWorldRevision] = useState(0)
@@ -917,6 +932,17 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
     }
   }
 
+  const completedLocationIds = useMemo(() => getCompletedLocationIds(storyState), [storyState])
+  const homeChapter = STORY_CHAPTERS.find((chapter) => chapter.id === storyState.currentChapterId)
+  const homeProgress = {
+    chapterLabel: homeChapter?.numberLabel ?? 'Prologue',
+    chapterTitle: homeChapter?.title ?? 'Into the Unknown',
+    level: playerState.level,
+    xp: playerState.xp,
+    relics: playerState.relics,
+    sitesRestored: playerState.completedSiteIds.length,
+  }
+
   if (endingPage && sanctuary.basin?.solved) {
     return <EndingBook start={endingPage} presentation={sanctuary.ending?.presentation}
       save={savePresentation} lastIssue={session.lastIssue} onRecovery={onRecovery} onClose={() => setEndingPage(null)} />
@@ -1065,13 +1091,34 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
 
       {/* 2. HOME SCREEN */}
       {screen === 'home' && (
-        <HomeScreen onNavigate={setScreen} />
+        <>
+          <HomeScreen
+            progress={homeProgress}
+            onNavigate={setScreen}
+            onOpenJournal={() => setHomeJournalOpen(true)}
+            onOpenSettings={() => setHomeSettingsOpen(true)}
+          />
+          <QuestJournal isOpen={homeJournalOpen} quests={quests} activeQuestId={activeQuestId} storyState={storyState}
+            onClose={() => setHomeJournalOpen(false)}
+            onSelectActiveQuest={(id) => { setHomeJournalOpen(false); handleSelectActiveQuest(id) }} />
+          <SettingsModal
+            isOpen={homeSettingsOpen}
+            preferences={homeGraphicsPrefs}
+            recommendedQuality={homeRecommendedQuality}
+            rendererMode={rendererMode}
+            metrics={null}
+            onChangePreferences={(next) => { setHomeGraphicsPrefs(next); saveGraphicsPreferences(next) }}
+            onSwitchRenderer={switchRendererMode}
+            onClose={() => setHomeSettingsOpen(false)}
+          />
+        </>
       )}
 
       {/* 3. ADVENTURE MAP */}
       {(screen === 'map' || blockedMission) && (
-        <AdventureMap
+        <AdventureMap initialLevel={atlasLevel} onLevelChange={setAtlasLevel}
           locations={locationsList}
+          completedLocationIds={completedLocationIds}
           onNavigate={setScreen}
           onSelectLocation={handleMapSelection}
         />
@@ -1081,6 +1128,7 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
       {screen === 'location' && !blockedMission && (
         <LocationPreview
           location={selectedLocation}
+          completed={completedLocationIds.includes(selectedLocation.id)}
           onNavigate={handleMissionNavigation}
         />
       )}
@@ -1212,8 +1260,8 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
       {/* FOOTER (Shown on non-world non-temple screens) */}
       {viewScreen !== 'world' && viewScreen !== 'temple' && viewScreen !== 'aqueduct_temple' && (
         <footer className="home-footer">
-          <span>© TIDELINE — THE LOST CIVILIZATION</span>
-          <span>EXPLORE · RESTORE · AWAKEN</span>
+          <span>© THE HIDDEN ATLAS</span>
+          <span>EXPLORE · UNDERSTAND · DISCOVER</span>
         </footer>
       )}
     </main>

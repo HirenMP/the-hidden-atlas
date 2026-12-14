@@ -58,8 +58,15 @@ const waitForChapter = (page, chapter) => page.waitForFunction(
   ({ key, chapter }) => JSON.parse(localStorage.getItem(key))?.story?.currentChapterId === chapter,
   { key: SAVE_KEY, chapter },
 )
-const mapCard = (page, name) => page.getByRole('button', { name: new RegExp(name, 'i') })
-const goToMap = (page) => page.getByTitle('Open Forest Expedition Map [M]', { exact: true }).click()
+const mapCard = (page, name) => page.locator('.an-list--index').getByRole('button', { name: new RegExp(name, 'i') })
+async function goToMap(page) {
+  await page.getByTitle('Open Forest Expedition Map [M]', { exact: true }).click()
+  const survey=page.getByRole('region',{name:'Survey map of the Forest Basin'})
+  const open=page.getByRole('button',{name:/Open the Forest Basin/})
+  await survey.or(open).waitFor()
+  if(await open.isVisible()) await open.click()
+  await survey.waitFor()
+}
 
 async function openDossier(page) {
   await page.getByRole('button', { name: /Investigate/i }).first().waitFor()
@@ -129,6 +136,7 @@ try {
         assert.ok(await mapCard(page, 'The Silent Reservoir').isDisabled())
         assert.ok(await mapCard(page, 'The Forbidden Threshold').isDisabled())
         await mapCard(page, 'The Whispering Aqueduct').click()
+        await page.getByRole('button',{name:/Open dossier/}).click()
         await startBriefing(page)
         await rotateToSolution(page, 'whispering-aqueduct')
         await page.getByRole('button', { name: 'Release the Water' }).click()
@@ -163,6 +171,7 @@ try {
     await waitForChapter(page, 'chapter_3')
     await goToMap(page)
     await mapCard(page, 'The Silent Reservoir').click()
+    await page.getByRole('button',{name:/Open dossier/}).click()
     await startBriefing(page)
     await rotateToSolution(page, 'silent-reservoir')
 
@@ -186,12 +195,13 @@ try {
 
     await page.getByTitle('Open Explorer Field Journal [J]', { exact: true }).click()
     const journal = page.getByRole('dialog', { name: 'Expedition Field Journal' })
-    await journal.getByRole('tab', { name: 'Discoveries' }).click()
+    await journal.getByRole('tab', { name: 'Observations' }).click()
     assert.equal(await journal.getByRole('heading', { name: SURVEY_CHART_TITLE }).count(), 1)
     await page.keyboard.press('Escape')
 
     await goToMap(page)
     await mapCard(page, 'The Forbidden Threshold').click()
+    await page.getByRole('button',{name:/Open dossier/}).click()
     await page.getByRole('button', { name: /View Mission Briefing/i }).click()
     await page.getByRole('button', { name: /Follow the southern overflow/i }).click()
     await page.getByRole('button', { name: /Leave the Abyssal Wilds/ }).waitFor()

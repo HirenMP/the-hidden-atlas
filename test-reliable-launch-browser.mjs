@@ -157,7 +157,7 @@ try {
     await hit(page, journal(page).getByRole('button', { name: 'Close journal' }), true)
     await journal(page).waitFor({ state: 'hidden' })
     await hit(page, mapButton(page), true)
-    await page.getByRole('heading', { name: 'The Forgotten Forest', exact: true }).waitFor()
+    await page.getByRole('heading', { name: 'The Hidden Atlas', exact: true }).waitFor()
     console.log('PASS short touch viewport: visible and scrollable dossier, Journal, and unobstructed Map target')
   })
 
