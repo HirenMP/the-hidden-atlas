@@ -1,0 +1,24 @@
+# The Hidden Atlas · Implementation status
+
+14 December 2026 · Forest Basin integration · Development only
+
+PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. The creative team’s seven presentation phases are a separate sequence. The working implementation includes Chapter 6 and save version 5, which were absent from the creative handover.
+
+| Plan area | Current status | Evidence and remaining work |
+|---|---|---|
+| Phase 0 · §§1–2, 15–16 | Aligned locally | Project identity, decision log, design system and creative handover brought together with campaign reports. Historical TIDELINE references, storage keys and IDs remain for compatibility. No publication approval. |
+| Phase 1 · §§11–12, 17 | Partial | Repository and cross-version reviews, Node regressions and Chromium checks. Browser diversity, real devices, sustained performance, licensing and uninterrupted campaign qualification remain open. |
+| Phase 2 · §§2–4 | Partial | Forest Basin canon and ending implemented. Fiction distinguished from geographic reference. The optional 315° bearing is unresolved. World bible, cultural review and source verification for expansion remain future work. |
+| Phase 3 · §§5–8 | Integrated | Adventure Home, global sheet, regional survey, location dossiers, briefings, HUD, field map, physical puzzles, Explorer Profile, Settings, Journal, Evidence, discovery and cinematic presentation. Startup still restores the field or pending sequence. No destructive New Expedition flow. No unified pause. |
+| §3.2 · Navigation | Tested in part | Home, Atlas, survey, briefing and back navigation in Chromium. Locations 4–6 remain listed without invented cartographic pins. Region and continent sheets do not create missions. Cross-renderer coordinates need reconciliation. |
+| §4.4 · Investigation | Read-only | 58 catalogue references fixed independently of sort order. Only recorded records and known missions feed the evidence views. No connection editor, player theories or persistent user links. Additional fields require validated schema evolution. |
+| §§6–7 · Mechanics and progression | Tested in part | Physical controls with keyboard and touch. Shared puzzle and reward logic, three-outlet simultaneous validation, sealed return and ending replay. Further puzzle families, expanded discovery detail and richer post-release room feedback remain open. |
+| Phase 4 · §§10–12 | Integrated with limits | Exclusive v5 writer, v1–4 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Missing explorer prevents full live 3D validation. No real GPU timings. |
+| §10 · Access and performance | Partial | Native dialog focus, keyboard, small touch viewport, reduced motion and WebGL fallback checks. High contrast, physical touch, screen reader, Safari/Firefox, power lifecycle and hardware budgets outstanding. |
+| §12 · Durability | Tested with residual exposure | Confirmed v5 protection against GitHub v4. Previously distributed writers can destroy still-v4 progress. Recovery copies are memory-only. Backup, downgrade, abrupt termination and mixed-version rollout exercises remain. |
+| Phase 5 · First expedition | Playable in tested segments | Chapters 1–6 covered in 2D segments, fixtures and reloads. End state living_water, level 9, 2,550 XP, five preserved relics and five Gallery records. Full uninterrupted journey and authorized 3D round trips remain unverified. |
+| Phase 6 · §§3, 13–14 | Not started here | No new continent campaign. Reusable production tooling, research, discovery content schema, provenance and editorial gates remain. |
+| Phase 7 · §9 | Deferred | No co-op prototype or multiplayer progress semantics. Exclusive tabs protect a single-player save. |
+| Phase 8 · §§17–18 | Blocked | Rights clearance, complete compatibility and accessibility matrix, GPU performance, backup/rollback plan and owner authorization required. No public deployment, asset redistribution or commercial approval. |
+
+See CODEX_CREATIVE_INTEGRATION_REPORT.md for exact Git inputs, validation, failures and the recommended next assignment. Earlier review reports describe their own snapshots.
