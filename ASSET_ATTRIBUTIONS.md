@@ -1,6 +1,6 @@
-# TIDELINE — 3D Asset Attributions & License Verification
+# The Hidden Atlas — 3D Asset Attributions & License Verification
 
-All external 3D models, HDRI environments, and PBR textures used in **TIDELINE — The Lost Civilization** have been locally bundled under `public/assets/` and `public/basis/` with verified licenses suitable for personal and commercial interactive applications.
+All external 3D models, HDRI environments, and PBR textures used in **The Hidden Atlas** (formerly TIDELINE) have been locally bundled under `public/assets/` and `public/basis/` with verified licenses suitable for personal and commercial interactive applications.
 
 ---
 
@@ -101,3 +101,14 @@ Bundled 1K PBR Texture Sets (`Diffuse`, `nor_gl`, `Rough`, `AO`, `Displacement`)
 
 - **Interactive World Map & Fog-of-War Canvas:** Custom 2D HTML5 Canvas terrain relief shader & archaeological field chart (`src/components/world/InteractiveWorldMap.tsx`).
 - **Drowned Valley, Shadow Thicket, Forgotten Ruins & Cloudspire Ridge Landmarks:** Reuses CC0/MIT stone ruins (`AncientRuins.tsx`), custom procedural waterfall/stream/channel ribbons & Skyfall Cascade curtain (`ForestWater.tsx`), procedural astronomical rings (`torusGeometry`), and procedural mossy rock grotto mounds (`dodecahedronGeometry` with shared `mossyStoneMat`). No external proprietary assets added.
+
+
+---
+
+## Policy: AI-generated artwork (DECISION_LOG D-005)
+
+AI-generated art is permitted for original fictional key art, loading screens, environment concepts and location illustrations, provided usage rights allow commercial distribution and provenance is recorded here **before** the file is imported: tool and version, date, prompt/brief, reference inputs, terms snapshot, approver. It must never be presented as an authentic historical photograph, archaeological evidence or a verified depiction of a real cultural tradition. Status values: VERIFIED / PENDING / BLOCKED. Currently BLOCKED: `src/assets/environments/forgotten-valley.png` (unresolved licence; not used by any screen).
+
+| File | Tool/version | Date | Brief | References | Terms | Approver | Status |
+|---|---|---|---|---|---|---|---|
+| _(none yet)_ | | | | | | | |

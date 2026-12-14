@@ -1,3 +1,5 @@
+import { AtlasSymbol } from './brand/AtlasBrand'
+
 
 interface GameHeaderProps {
   onBack: () => void
@@ -21,8 +23,8 @@ function GameHeader({
       </button>
 
       <div className="game-header-brand">
-        <span className="game-header-mark">≈</span>
-        <span>TIDELINE</span>
+        <AtlasSymbol className="game-header-mark" />
+        <span>THE HIDDEN ATLAS</span>
       </div>
 
       <span className="game-header-section">

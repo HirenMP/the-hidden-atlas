@@ -1,166 +1,121 @@
-
 import { useState } from 'react'
-import forgottenValley from '../assets/environments/forgotten-valley.png'
 import type { Screen } from '../types/game'
+import { AtlasLockup, AtlasWordmark } from './brand/AtlasBrand'
+import { CinematicScene } from './brand/CinematicScene'
+import { useGameDialog } from './useGameDialog'
+import './HomeScreen.css'
 
-interface HomeScreenProps {
-  onNavigate: (screen: Screen) => void
+/** Read-only summary of the existing save/story state, supplied by App. */
+export interface HomeProgress {
+  chapterLabel: string
+  chapterTitle: string
+  level: number
+  xp: number
+  relics: string[]
+  sitesRestored: number
 }
 
-function HomeScreen({ onNavigate }: HomeScreenProps) {
-  const [selectedAction, setSelectedAction] = useState('')
+interface HomeScreenProps {
+  progress: HomeProgress
+  onNavigate: (screen: Screen) => void
+  onOpenJournal: () => void
+  onOpenSettings: () => void
+}
 
-  const particles = Array.from({ length: 28 }, (_, index) => ({
-    id: index,
-    left: `${(index * 37 + 11) % 100}%`,
-    top: `${(index * 53 + 17) % 100}%`,
-    delay: `${(index % 8) * -1.7}s`,
-    duration: `${9 + (index % 6) * 2}s`,
-  }))
+interface MenuItemProps {
+  index: string
+  title: string
+  detail: string
+  onClick: () => void
+  primary?: boolean
+  haspopup?: boolean
+}
+
+function MenuItem({ index, title, detail, onClick, primary, haspopup }: MenuItemProps) {
+  return (
+    <li>
+      <button type="button" className={`atlas-entry${primary ? ' atlas-entry--primary' : ''}`}
+        onClick={onClick} aria-haspopup={haspopup ? 'dialog' : undefined}>
+        <span className="atlas-entry__index" aria-hidden="true">{index}</span>
+        <span className="atlas-entry__text">
+          <span className="atlas-entry__title">{title}</span>
+          <span className="atlas-entry__detail">{detail}</span>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+function ExplorerProfile({ open, progress, onClose }: { open: boolean; progress: HomeProgress; onClose: () => void }) {
+  const ref = useGameDialog(open)
+  if (!open) return null
+  return (
+    <dialog ref={ref} className="atlas-sheet" aria-labelledby="atlas-profile-title" onClose={onClose}>
+      <p className="atlas-label">Explorer Profile</p>
+      <h2 id="atlas-profile-title">Field record</h2>
+      <dl className="atlas-sheet__stats">
+        <div><dt>Level</dt><dd>{progress.level}</dd></div>
+        <div><dt>Experience</dt><dd>{progress.xp} XP</dd></div>
+        <div><dt>Sites restored</dt><dd>{progress.sitesRestored}</dd></div>
+        <div><dt>Relics</dt><dd>{progress.relics.length}</dd></div>
+      </dl>
+      <h3 className="atlas-label">Relics recovered</h3>
+      {progress.relics.length ? (
+        <ul className="atlas-sheet__relics">{progress.relics.map((relic) => <li key={relic}>{relic}</li>)}</ul>
+      ) : (
+        <p className="atlas-sheet__empty">None yet. The first expedition is still ahead.</p>
+      )}
+      <p className="atlas-sheet__current">Current chapter: {progress.chapterLabel} · {progress.chapterTitle}</p>
+      <button type="button" className="atlas-sheet__close" onClick={onClose} autoFocus>Close</button>
+    </dialog>
+  )
+}
+
+function HomeScreen({ progress, onNavigate, onOpenJournal, onOpenSettings }: HomeScreenProps) {
+  const [profileOpen, setProfileOpen] = useState(false)
 
   return (
-    <div className="environment">
+    <div className="atlas-home" data-region="forest-basin">
+      <CinematicScene />
 
-      {/* FORGOTTEN VALLEY ENVIRONMENT */}
-      <img
-        src={forgottenValley}
-        alt="The Forgotten Valley"
-        className="landscape-image"
-      />
-
-      {/* ENVIRONMENTAL LIGHTING */}
-      <div className="environment-overlay" />
-      <div className="environment-glow" />
-
-      {/* ATMOSPHERIC MIST */}
-      <div className="mist mist-one" />
-      <div className="mist mist-two" />
-      <div className="mist mist-three" />
-
-      {/* FLOATING PARTICLES */}
-      <div className="particles" aria-hidden="true">
-        {particles.map((particle) => (
-          <span
-            key={particle.id}
-            className="particle"
-            style={{
-              left: particle.left,
-              top: particle.top,
-              animationDelay: particle.delay,
-              animationDuration: particle.duration,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* HEADER */}
-      <header className="top-bar">
-        <div className="brand">
-          <span className="brand-mark">≈</span>
-          <span>TIDELINE — THE LOST CIVILIZATION</span>
-        </div>
-
-        <span className="version">
-          EVERY RIVER REMEMBERS
-        </span>
+      <header className="atlas-home__bar">
+        <AtlasLockup />
       </header>
 
-      {/* MAIN HERO */}
-      <section className="hero-section">
-        <div className="hero-content">
-
-          <p className="eyebrow">
-            EVERY RIVER REMEMBERS
-          </p>
-
-          <h1>
-            Some secrets
-            <br />
-            <span>were never meant</span>
-            <br />
-            to stay lost.
+      <div className="atlas-home__stage">
+        <section className="atlas-home__intro" aria-labelledby="atlas-title">
+          <h1 id="atlas-title" className="atlas-home__title">
+            <AtlasWordmark className="atlas-home__wordmark" />
           </h1>
-
-          {/* DECORATIVE DIVIDER */}
-          <div className="title-divider">
-            <span />
-            <span className="divider-symbol">◇</span>
-            <span />
-          </div>
-
-          {/* DESCRIPTION */}
-          <p className="hero-description">
-            Follow the forgotten waters.
-            Discover a civilization lost to time.
-            Uncover the story beneath the surface.
+          <p className="atlas-home__tagline">
+            Places the maps left out. Find out why.
           </p>
+        </section>
 
-          {/* PRIMARY ACTIONS */}
-          <div className="menu-actions">
+        <nav className="atlas-menu" aria-label="Adventure menu">
+          <ul className="atlas-menu__list">
+            <MenuItem primary index="01" title="Continue Adventure"
+              detail={`${progress.chapterLabel} · ${progress.chapterTitle}`}
+              onClick={() => onNavigate('world')} />
+            <MenuItem index="02" title="Forest Basin Expedition" detail="Expedition map"
+              onClick={() => onNavigate('map')} />
+            <MenuItem index="03" title="Journal" detail="Notes, relics and the codex"
+              onClick={onOpenJournal} haspopup />
+            <MenuItem index="04" title="Explorer Profile"
+              detail={`Level ${progress.level} · ${progress.xp} XP`}
+              onClick={() => setProfileOpen(true)} haspopup />
+            <MenuItem index="05" title="Settings" detail="Sound, graphics and display"
+              onClick={onOpenSettings} haspopup />
+          </ul>
+        </nav>
 
-            <button
-              className="primary-button"
-              onClick={() => onNavigate('world')}
-            >
-              Enter The Forgotten Forest
-              <span className="button-arrow">→</span>
-            </button>
+        <aside className="atlas-caption" aria-label="About this survey">
+          <p className="atlas-caption__line">Survey 01 · The Forest Basin</p>
+          <p className="atlas-caption__line">First of many. The rest of the atlas is not yet surveyed.</p>
+        </aside>
+      </div>
 
-            <button
-              className="secondary-button"
-              onClick={() => onNavigate('map')}
-            >
-              Strategic Map
-            </button>
-
-          </div>
-
-          {/* SECONDARY NAVIGATION */}
-          <nav className="secondary-actions">
-
-            <button
-              onClick={() => setSelectedAction('Explorer Journal')}
-            >
-              Explorer Journal
-            </button>
-
-            <span>·</span>
-
-            <button
-              onClick={() => setSelectedAction('Settings')}
-            >
-              Settings
-            </button>
-
-          </nav>
-
-          {/* INTERACTION FEEDBACK */}
-          {selectedAction && (
-            <div className="selection-message" role="status">
-              <span>✧</span>
-
-              <span>
-                {selectedAction} — Coming soon.
-              </span>
-
-              <button
-                onClick={() => setSelectedAction('')}
-                aria-label="Close message"
-              >
-                Close
-              </button>
-            </div>
-          )}
-
-        </div>
-
-        {/* WORLD INFORMATION */}
-        <div className="world-caption">
-          <span>01 — THE FORGOTTEN VALLEY</span>
-          <span>AN ANCIENT WORLD AWAITS DISCOVERY</span>
-        </div>
-
-      </section>
+      <ExplorerProfile open={profileOpen} progress={progress} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }

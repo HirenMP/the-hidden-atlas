@@ -1,0 +1,114 @@
+/* =========================================================
+   THE HIDDEN ATLAS — design tokens
+   All new tokens are namespaced --atlas-* so they cannot collide
+   with the legacy --neon-* / --cyber-* variables in index.css.
+   Region themes override only the --atlas-region-* layer.
+   ========================================================= */
+
+:root {
+  /* ---- Core palette: inks, paper, metals ---- */
+  --atlas-ink-900: #0b1a1c;      /* deepest night */
+  --atlas-ink-800: #102628;
+  --atlas-ink-700: #17383b;
+  --atlas-ink-600: #24504f;
+  --atlas-paper-50: #f6eedb;     /* lightest parchment */
+  --atlas-paper-100: #eadcbc;
+  --atlas-paper-300: #cdb88a;    /* aged paper edge */
+  --atlas-paper-900: #2a241b;    /* text on parchment (≈12:1 on paper-100) */
+  --atlas-brass-300: #e0bd78;    /* brass on dark (≈8:1 on ink-800) */
+  --atlas-brass-500: #b8893a;
+  --atlas-brass-700: #7a5a22;    /* brass on parchment (≈4.9:1 on paper-100) */
+  --atlas-verdigris: #4f8a7b;
+  --atlas-rust: #a4502f;         /* mystery / caution accent, never a state-only signal */
+  --atlas-twilight: #2f4a5c;
+
+  /* ---- Cinematic / field layer (primary for realistic UI) ---- */
+  --atlas-film-black: #050b0b;
+  --atlas-bone: #ece3cc;          /* titles on dark; warmer than white, never glowing */
+  --atlas-ember: #d49a55;         /* a single warm accent, like lantern light on stone */
+  --atlas-hairline: rgba(236, 227, 204, 0.2);
+  --atlas-ledger: #e4e1d4;        /* cool, flat survey-ledger paper (not yellow parchment) */
+  --atlas-text-on-ledger: #1d2528;
+  --atlas-text-muted-on-ledger: #4a565a;   /* ≈6.5:1 on ledger */
+  --atlas-canvas: #b5a888;        /* expedition canvas / khaki, for physical-item accents */
+  --atlas-leather: #3b2a1e;       /* notebook covers */
+
+  /* ---- Semantic roles ---- */
+  --atlas-bg: var(--atlas-ink-900);
+  --atlas-surface-night: rgba(11, 26, 28, 0.82);
+  --atlas-surface-paper: var(--atlas-paper-100);
+  --atlas-text-on-night: #efe6cf;
+  --atlas-text-muted-on-night: #b9b19c;       /* ≈7:1 on ink-900 */
+  --atlas-text-on-paper: var(--atlas-paper-900);
+  --atlas-text-muted-on-paper: #5a4d38;       /* ≈6.3:1 on paper-100 */
+  --atlas-accent: var(--atlas-brass-500);
+  --atlas-focus: #ffd98a;
+  --atlas-focus-on-paper: #5b3a00;
+
+  /* ---- Region theme layer (default = Forest Basin) ----
+     A new continent defines its own values under [data-region="…"]. */
+  --atlas-region-sky-top: #0b1e22;
+  --atlas-region-sky-low: #17383b;
+  --atlas-region-glow: #c98d4c;
+  --atlas-region-far: #24504f;
+  --atlas-region-mid: #17403f;
+  --atlas-region-near: #0f2c2d;
+  --atlas-region-accent: var(--atlas-verdigris);
+
+  /* ---- Typography ---- */
+  --atlas-font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --atlas-font-body: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --atlas-font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'Courier New', monospace;  /* field captions, coordinates */
+  --atlas-font-label: ui-sans-serif, 'Gill Sans', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --atlas-fs-label: 0.75rem;   /* 12px — tracked caps only */
+  --atlas-fs-small: 0.875rem;
+  --atlas-fs-body: 1rem;
+  --atlas-fs-lead: clamp(1.05rem, 0.98rem + 0.4vw, 1.25rem);
+  --atlas-fs-title: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  --atlas-tracking-label: 0.18em;
+
+  /* ---- Spacing (4px base) ---- */
+  --atlas-space-1: 0.25rem;
+  --atlas-space-2: 0.5rem;
+  --atlas-space-3: 0.75rem;
+  --atlas-space-4: 1rem;
+  --atlas-space-5: 1.5rem;
+  --atlas-space-6: 2rem;
+  --atlas-space-7: 3rem;
+  --atlas-space-8: 4.5rem;
+
+  /* ---- Shape, line, depth ---- */
+  --atlas-radius-sm: 2px;      /* printed edges, not pills */
+  --atlas-radius-md: 4px;
+  --atlas-line: 1px;
+  --atlas-line-heavy: 2px;
+  --atlas-shadow-paper: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 18px 40px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  /* ---- Interaction ---- */
+  --atlas-touch-min: 48px;     /* minimum comfortable target */
+  --atlas-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --atlas-dur-fast: 140ms;
+  --atlas-dur-base: 260ms;
+  --atlas-dur-slow: 900ms;
+}
+
+/* Region themes. Add one block per continent/expedition. */
+[data-region="forest-basin"] {
+  --atlas-region-sky-top: #0b1e22;
+  --atlas-region-sky-low: #17383b;
+  --atlas-region-glow: #c98d4c;
+  --atlas-region-far: #24504f;
+  --atlas-region-mid: #17403f;
+  --atlas-region-near: #0f2c2d;
+  --atlas-region-accent: #4f8a7b;
+}
+
+/* High-contrast preference: lift muted text and strengthen lines. */
+@media (prefers-contrast: more) {
+  :root {
+    --atlas-text-muted-on-night: #e6dfc9;
+    --atlas-text-muted-on-paper: #3a3020;
+    --atlas-text-muted-on-ledger: #2b3538;
+    --atlas-line: 2px;
+  }
+}

@@ -1,17 +1,22 @@
 ---
 audience: Codex, developers, designers, writers, artists, testers,
   collaborators
-last_updated: 11 December 2026
+last_updated: 14 December 2026
 status: Project vision approved; implementation roadmap subject to
   repository audit
-title: TIDELINE --- Master Project Plan & Collaboration Brief
+title: The Hidden Atlas --- Master Project Plan & Collaboration Brief
 version: 1.0
 ---
 
-# TIDELINE --- Master Project Plan & Collaboration Brief
+# The Hidden Atlas --- Master Project Plan & Collaboration Brief
+
+> **Naming update (14 December 2026):** the project, formerly known as
+> TIDELINE, is now **The Hidden Atlas**. See §1.1 and `DECISION_LOG.md`
+> (D-001). Remaining mentions of TIDELINE in this document are historical
+> or refer to internal identifiers that deliberately keep the old name.
 
 **Purpose of this document:** This is the durable, shared source of
-truth for the TIDELINE project. It explains what we are building, why we
+truth for The Hidden Atlas project (formerly TIDELINE). It explains what we are building, why we
 are building it, what the experience should feel like, how its systems
 should work, how the existing codebase should evolve, and how Codex and
 human collaborators must work together.
@@ -31,18 +36,26 @@ document.
 
 # 1. Project identity
 
-## 1.1 Working title
+## 1.1 Name
 
-**TIDELINE** is the current working title. The project may eventually
-adopt a broader name because the approved direction is no longer limited
-to water systems. Possible names discussed include *Echoes of Earth*,
-*AEON: The Lost Worlds*, *The Hidden Archive*, and *Origins: Beyond the
-Unknown*. These are candidates only. **No replacement name is
-approved.**
+**APPROVED (14 December 2026): The Hidden Atlas.** The project was
+previously titled **TIDELINE**, a working title chosen when the concept
+centred on water systems. The approved direction is broader, so the name
+changed. Earlier candidates (*Echoes of Earth*, *AEON: The Lost Worlds*,
+*The Hidden Archive*, *Origins: Beyond the Unknown*) were not selected.
 
-Until a name is formally approved, retain TIDELINE in the repository,
-documentation, and working communication. Do not perform a global rename
-or alter branding without explicit approval.
+Rules for the rename (see `DECISION_LOG.md`, D-001):
+
+-   Use **The Hidden Atlas** for every user-facing product label,
+    browser title, header, favicon and current document.
+-   **Do not rename internal identifiers.** Save keys (for example
+    `tideline_forest_save_v2`), storage namespaces, Web Lock names,
+    mission identifiers, the npm package name and similar persisted or
+    internal values keep their existing names so existing saves keep
+    working. Renaming them requires its own migration decision.
+-   Historical reports (phase QA results, handoff notes, the
+    `TIDELINE_COMPLETE_*` design documents) keep the TIDELINE name as a
+    record of their time and are not rewritten.
 
 ## 1.2 High-level concept
 
@@ -511,7 +524,7 @@ screens already exist and what state they are in.
 
 ## 8.1 Adventure Home
 
--   TIDELINE branding and atmospheric illustration;
+-   The Hidden Atlas branding and atmospheric illustration;
 -   Continue Adventure;
 -   New Expedition;
 -   Journal;
@@ -897,7 +910,7 @@ documented; - the team approves the next implementation slice.
 specification.
 
 Tasks: - settle the game's one-sentence pitch and audience; - decide
-whether TIDELINE remains the name; - define the player fantasy and
+~~whether TIDELINE remains the name~~ (resolved: **The Hidden Atlas**, D-001); - define the player fantasy and
 tone; - write the central mystery and narrative rules; - define the
 fictional archive/network without falsifying real history; - establish
 continent/region planning principles; - choose the first expedition
@@ -1212,7 +1225,7 @@ content pipeline.
 
 The current known project state is:
 
--   **APPROVED:** broaden TIDELINE from a water-centric concept into a
+-   **APPROVED:** broaden the project (then TIDELINE, now The Hidden Atlas) from a water-centric concept into a
     global adventure, exploration, science, technology, history,
     culture, and mystery game.
 -   **APPROVED:** solo-first development, with co-op as a later goal.

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="The Hidden Atlas symbol">
+  <title>The Hidden Atlas</title>
+  <!-- Original mark: a surveyor's compass ring whose centre holds a small arched doorway. -->
+  <g fill="none" stroke="#b8893a" stroke-linecap="butt">
+    <circle cx="60" cy="60" r="55" stroke-width="3"/>
+    <circle cx="60" cy="60" r="47" stroke-width="1"/>
+    <path stroke-width="2" d="M60 5v6M60 109v6M5 60h6M109 60h6M21 21l4 4M95 95l4 4M99 21l-4 4M25 95l-4 4"/>
+    <ellipse cx="60" cy="60" rx="22" ry="47" stroke-width="1" opacity=".55"/>
+  </g>
+  <path fill="#b8893a" fill-rule="evenodd" d="M60 12 L68 52 L100 60 L68 68 L60 108 L52 68 L20 60 L52 52 Z M52 72 V61 a8 8 0 0 1 16 0 V72 Z"/>
+</svg>
