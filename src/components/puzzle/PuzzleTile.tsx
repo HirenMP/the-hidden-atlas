@@ -7,6 +7,9 @@ interface PuzzleTileProps {
   row?: number
   col?: number
   onRotate: (tileId: string) => void
+  outlet?: string
+  describePorts?: boolean
+  locked?: boolean
   waterConnected?: boolean
 }
 
@@ -22,13 +25,14 @@ function PuzzleTile({
   row,
   col,
   onRotate,
+  outlet, describePorts, locked,
   waterConnected = false,
 }: PuzzleTileProps) {
   const connections = getTileConnections(tile)
 
   const isFixed = tile.fixed === true
   const isEmpty = tile.kind === 'empty'
-  const isDisabled = isFixed || isEmpty
+  const isDisabled = isFixed || isEmpty || locked
 
   const handleClick = () => {
     if (!isDisabled) {
@@ -55,7 +59,9 @@ function PuzzleTile({
       aria-label={
         isEmpty
           ? 'Empty tile'
-          : `${tile.kind} tile${isFixed ? ', fixed' : ', rotate'}`
+          : describePorts
+            ? `${outlet ?? tile.kind}, row ${(row ?? 0) + 1}, column ${(col ?? 0) + 1}, ${connections.join(', ')}, ${isDisabled ? 'fixed' : 'rotate'}`
+            : `${tile.kind} tile${isFixed ? ', fixed' : ', rotate'}`
       }
     >
       <svg
@@ -108,6 +114,7 @@ function PuzzleTile({
         )}
       </svg>
 
+      {outlet && <span className="basin-mark" aria-hidden="true">{outlet[0]}</span>}
       {!isDisabled && (
         <span className="tile-rotate-indicator" aria-hidden="true">
           ↻

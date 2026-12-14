@@ -1,3 +1,8 @@
+import { advanceEnding, FINAL_SITE, FINAL_QUEST, type Presentation } from './game/ending/ending'
+import { EndingBook, type Page } from './game/ending/EndingBook'
+import { CAMP_SITE } from './game/engine/forestMap'
+import { basinReady, basinRotations, readBasin } from './game/sanctuary/basin'
+import { galleryStep, type GalleryAction } from './game/sanctuary/convergence'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
@@ -38,7 +43,7 @@ import {
 import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
 import { SAVE_VERSION, type TidelineSaveData, type WorldExpansionSaveData } from './game/save/saveManager'
-import type { SaveSession } from './game/save/saveSession'
+import type { SaveSession, SaveSessionIssue } from './game/save/saveSession'
 import type { SurveyAlignment } from './game/observatory/silentMeridian'
 import {
   acceptQuest,
@@ -72,7 +77,7 @@ import type {
 import type { Quest, QuestState } from './game/quests/questTypes'
 import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/game'
 
-function App({ session }: { session: SaveSession }) {
+function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue: SaveSessionIssue) => void }) {
   const { initialSave, write, release } = session
   const [screen, setScreen] = useState<Screen>(() => {
     if (
@@ -117,6 +122,8 @@ function App({ session }: { session: SaveSession }) {
   const [initialCampaign] = useState(() => restoreCampaignProgress(initialSave))
   const [threshold, setThreshold] = useState(initialCampaign.threshold)
   const [sanctuary, setSanctuary] = useState(initialCampaign.sanctuary)
+  const [endingPage, setEndingPage] = useState<Page | null>(() =>
+    initialCampaign.sanctuary.basin?.solved && initialCampaign.sanctuary.ending?.presentation !== 'seen' ? 'resume' : null)
   const [sanctuaryPanel, setSanctuaryPanel] = useState<SanctuaryPanelState | null>(null)
   const [sanctuaryJournal, setSanctuaryJournal] = useState(false)
   const sanctuaryWinHandled = useRef(initialCampaign.sanctuary.completed)
@@ -177,7 +184,7 @@ function App({ session }: { session: SaveSession }) {
   const thresholdEligible = !getMissionLockReason(THRESHOLD_LOCATION_ID)
   const sanctuaryEligible = threshold.completed && !getMissionLockReason(CHAPTER5_LOCATION_ID)
   const southernTarget = sanctuary.allocations ? 'sanctuary' : undefined
-  const southernObjective = sanctuary.entered ? sanctuaryObjective(sanctuary) : undefined
+  const southernObjective = sanctuary.ending ? 'Forest Basin Campaign complete · Explore the woods or open the Journal.' : sanctuary.entered ? sanctuaryObjective(sanctuary) : undefined
   const locationsList = useMemo(() => initialLocations.map((loc) => ({
     ...loc,
     unlocked: !getMissionLockReason(loc.id),
@@ -434,7 +441,11 @@ function App({ session }: { session: SaveSession }) {
     story = applySanctuaryProgress(storyState, progress),
     currentQuests = reconcileSanctuaryQuest(quests, story, progress),
   ) => {
-    const focus = progress.completed ? null : SANCTUARY_QUEST
+    if (progress.ending && !player.completedSiteIds.includes(FINAL_SITE)) {
+      player = { ...player, completedSiteIds: [...player.completedSiteIds, FINAL_SITE] }
+    }
+    const focus = progress.room === 'convergence' && !progress.ending ? FINAL_QUEST
+      : progress.completed ? null : SANCTUARY_QUEST
     const payload = createSavePayload(player, currentQuests, story, focus, surface, progress)
     if (!write(payload)) {
       setThresholdWriteFailed(true)
@@ -481,6 +492,37 @@ function App({ session }: { session: SaveSession }) {
   const closeSanctuaryPanel = () => {
     setSanctuaryPanel(null)
     setThresholdWriteFailed(false)
+  }
+
+  const canUseBasin = sanctuaryEligible && !getMissionLockReason(FINAL_LOCATION_ID) &&
+    playerState.relics.includes(SANCTUARY_REWARD.relicName) && basinReady(sanctuary)
+
+  const saveBasin = (board: PuzzleLevel, solved: boolean) => {
+    if (!canUseBasin || sanctuaryPanel !== 'convergenceBoard') return false
+    const basin = readBasin({ rotations: basinRotations(board), solved })
+    if (!basin) return false
+    const draft = { ...sanctuary, basin }
+    const next = solved ? advanceEnding(draft, 'epilogue_pending') : draft
+    return Boolean(next && persistSanctuary(next))
+  }
+
+  const savePresentation = (phase: Presentation) => {
+    const next = advanceEnding(sanctuary, phase)
+    if (!next || !sanctuaryEligible || !playerState.relics.includes(SANCTUARY_REWARD.relicName)) return false
+    if (phase !== 'seen') return persistSanctuary(next)
+    if (!persistSanctuary({ ...next, room: 'surface', checkpoint: 'entry' },
+      { ...threshold, inRoute: false }, { ...playerState, x: CAMP_SITE.x + 65, y: CAMP_SITE.y - 20 })) return false
+    forestPositionRef.current = null
+    setWorldRevision(value => value + 1)
+    return true
+  }
+
+  const handleGallery = (action: GalleryAction) => {
+    if (!sanctuaryEligible || sanctuaryPanel !== action || getMissionLockReason(FINAL_LOCATION_ID)) return
+    const candidate = galleryStep(sanctuary, action)
+    if (!candidate || !persistSanctuary(candidate)) return
+    if (candidate.room !== sanctuary.room) closeSanctuaryPanel()
+    else playAnomalyChime()
   }
 
   const handleSanctuaryRecord = (record: 'rack' | 'tablet') => {
@@ -617,13 +659,14 @@ function App({ session }: { session: SaveSession }) {
     const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 1)
     setQuests(updatedQuests)
 
-    if (rewardGiven && completedQuest) {
+    if (rewardGiven && completedQuest?.rewards) {
+      const reward = completedQuest.rewards
       setPlayerState((prev) => {
-        const newXp = prev.xp + completedQuest.rewards.xp
+        const newXp = prev.xp + reward.xp
         const newLevel = Math.floor(newXp / 300) + 1
-        const newRelics = prev.relics.includes(completedQuest.rewards.relicName)
+        const newRelics = prev.relics.includes(reward.relicName)
           ? prev.relics
-          : [...prev.relics, completedQuest.rewards.relicName]
+          : [...prev.relics, reward.relicName]
 
         return {
           ...prev,
@@ -636,8 +679,8 @@ function App({ session }: { session: SaveSession }) {
 
       setCompletionToast({
         title: completedQuest.title,
-        xp: completedQuest.rewards.xp,
-        relic: completedQuest.rewards.relicName,
+        xp: reward.xp,
+        relic: reward.relicName,
       })
     }
   }
@@ -669,13 +712,14 @@ function App({ session }: { session: SaveSession }) {
     const { updatedQuests, completedQuest, rewardGiven } = completeQuest(quests, 2)
     setQuests(updatedQuests)
 
-    if (rewardGiven && completedQuest) {
+    if (rewardGiven && completedQuest?.rewards) {
+      const reward = completedQuest.rewards
       setPlayerState((prev) => {
-        const newXp = prev.xp + completedQuest.rewards.xp
+        const newXp = prev.xp + reward.xp
         const newLevel = Math.floor(newXp / 300) + 1
-        const newRelics = prev.relics.includes(completedQuest.rewards.relicName)
+        const newRelics = prev.relics.includes(reward.relicName)
           ? prev.relics
-          : [...prev.relics, completedQuest.rewards.relicName]
+          : [...prev.relics, reward.relicName]
 
         return {
           ...prev,
@@ -690,8 +734,8 @@ function App({ session }: { session: SaveSession }) {
 
       setCompletionToast({
         title: completedQuest.title,
-        xp: completedQuest.rewards.xp,
-        relic: completedQuest.rewards.relicName,
+        xp: reward.xp,
+        relic: reward.relicName,
       })
     }
   }
@@ -751,7 +795,8 @@ function App({ session }: { session: SaveSession }) {
     )
     setQuests(updatedQuests)
 
-    if (rewardGiven && completedQuest) {
+    if (rewardGiven && completedQuest?.rewards) {
+      const reward = completedQuest.rewards
       // The map and 2D fallback use the existing legacy chapter handoff.
       const completed = [...playerState.completedSiteIds, completedQuest.siteId]
       setStoryState((prev) => reconcileReservoirStory(
@@ -759,11 +804,11 @@ function App({ session }: { session: SaveSession }) {
         updatedQuests, completed, playerState.relics,
       ))
       setPlayerState((prev) => {
-        const newXp = prev.xp + completedQuest.rewards.xp
+        const newXp = prev.xp + reward.xp
         const newLevel = Math.floor(newXp / 300) + 1
-        const newRelics = prev.relics.includes(completedQuest.rewards.relicName)
+        const newRelics = prev.relics.includes(reward.relicName)
           ? prev.relics
-          : [...prev.relics, completedQuest.rewards.relicName]
+          : [...prev.relics, reward.relicName]
 
         return {
           ...prev,
@@ -776,8 +821,8 @@ function App({ session }: { session: SaveSession }) {
 
       setCompletionToast({
         title: completedQuest.title,
-        xp: completedQuest.rewards.xp,
-        relic: completedQuest.rewards.relicName,
+        xp: reward.xp,
+        relic: reward.relicName,
       })
     }
   }
@@ -872,11 +917,22 @@ function App({ session }: { session: SaveSession }) {
     }
   }
 
+  if (endingPage && sanctuary.basin?.solved) {
+    return <EndingBook start={endingPage} presentation={sanctuary.ending?.presentation}
+      save={savePresentation} lastIssue={session.lastIssue} onRecovery={onRecovery} onClose={() => setEndingPage(null)} />
+  }
+
   return (
     <main className="home-screen">
       {autosaveFailed && (
         <p className="puzzle-feedback puzzle-error" role="alert">
-          Autosave failed. Check that browser storage is available.
+          Autosave failed. Unsaved changes may be lost. {session.lastIssue() === 'quota' ? 'Storage is full.' : 'Check browser storage access.'}
+          <button type="button" className="primary-button" onClick={() => {
+            if (latestSavePayloadRef.current) setAutosaveFailed(!write(latestSavePayloadRef.current))
+          }}>Retry saving</button>
+          <button type="button" className="primary-button" onClick={() => onRecovery(session.lastIssue() ?? 'write_failed')}>
+            Leave unsaved changes and open recovery
+          </button>
         </p>
       )}
       {/* MISSION COMPLETION NOTIFICATION BANNER (shown outside temple so temple restoration banner stays clean) */}
@@ -1044,7 +1100,7 @@ function App({ session }: { session: SaveSession }) {
             action: sanctuary.entered ? 'Resume The Last Sanctuary' : 'Travel to the Forgotten Catacombs',
           } : selectedLocation.id === FINAL_LOCATION_ID ? {
             title: 'The Return of the Tide',
-            instructions: [FINAL_LEAD, 'Visit the opened approach to review the three outlets.'],
+            instructions: [FINAL_LEAD, 'Enter the Gallery and compare the three outlets with the sealed return.'],
             action: 'Visit the Convergence Gallery entrance',
           } : undefined}
           saveFailed={thresholdWriteFailed}
@@ -1135,7 +1191,20 @@ function App({ session }: { session: SaveSession }) {
       {sanctuaryInterior && sanctuaryPanel && (
         <SanctuaryPanel key={sanctuaryPanel} panel={sanctuaryPanel} progress={sanctuary}
           failed={thresholdWriteFailed} onClose={closeSanctuaryPanel}
-          onRead={handleSanctuaryRecord} onMatch={handleSanctuaryMatch}
+          onEnding={() => {
+            if (!sanctuary.ending) return
+            closeSanctuaryPanel()
+            setEndingPage(sanctuary.ending.presentation === 'credits_pending' ? 'credits' : 'record')
+          }}
+          onOpenBasin={() => {
+            if (canUseBasin && sanctuaryPanel === 'basin') setSanctuaryPanel('convergenceBoard')
+          }}
+          onBasinEdit={board => saveBasin(board, false)}
+          onBasinRelease={board => {
+            if (!saveBasin(board, true)) return false
+            playWaterSurgeChime()
+          }}
+          onGallery={handleGallery} onRead={handleSanctuaryRecord} onMatch={handleSanctuaryMatch}
           onOpenBoard={openServiceBoard} onLeave={leaveSanctuary} onWin={handleSanctuaryWin}
           onRotate={(rotations) => setSanctuary((previous) => previous.completed ? previous : { ...previous, rotations })} />
       )}

@@ -1,3 +1,5 @@
+import { EndingBook } from '../../game/ending/EndingBook'
+import { FINAL_QUEST } from '../../game/ending/ending'
 import { useGameDialog } from '../useGameDialog'
 import { useEffect, useState } from 'react'
 import { SurveyChartImage } from '../../game/observatory/SilentMeridianPanel'
@@ -52,6 +54,7 @@ export default function QuestJournal({
   onReplayCinematic,
   onReplaySentinel,
 }: QuestJournalProps) {
+  const [archive, setArchive] = useState<'record' | 'credits' | null>(null)
   const [section, setSection] = useState<JournalSection>('quests')
   const [filter, setFilter] = useState<JournalFilter>('all')
   const [userSelectedQuestId, setUserSelectedQuestId] = useState<string | null>(null)
@@ -63,7 +66,7 @@ export default function QuestJournal({
   const dialogRef = useGameDialog(isOpen)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || archive) return
     const handleKey = (e: KeyboardEvent) => {
       if (!e.repeat && e.code === 'KeyJ') {
         onClose()
@@ -71,7 +74,7 @@ export default function QuestJournal({
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, archive])
 
   if (!isOpen) return null
 
@@ -226,6 +229,11 @@ export default function QuestJournal({
                     <h3>{isLocked ? 'Locked Chapter' : chap.title}</h3>
                     <p className="codex-sub">{isLocked ? 'Continue your expedition to unlock.' : chap.subtitle}</p>
                     {!isLocked && <p className="codex-desc">{chap.summary}</p>}
+                    {chap.id === 'final_chapter' && st === 'completed' && <div className="tide-archive">
+                      <strong>Campaign complete</strong>
+                      <button onClick={() => setArchive('record')}>Replay ending</button>
+                      <button onClick={() => setArchive('credits')}>View credits</button>
+                    </div>}
                     {!isLocked && onReplayCinematic && chap.id === 'prologue' && (
                       <button
                         type="button"
@@ -296,7 +304,8 @@ export default function QuestJournal({
                       </span>
                       <span className="quest-state-indicator state-completed">✦ RECORDED</span>
                     </div>
-                    <h3>{entry.title}</h3>
+                    <h3>{entry.id === 'history_great_silence' && resolvedStory.chapters.final_chapter === 'completed'
+                      ? 'The Great Silence · Earlier fragment' : entry.title}</h3>
                     {isSurveyChart && <SurveyChartImage />}
                     <p className="codex-desc">{entry.description}</p>
                     <div className="codex-significance">
@@ -421,7 +430,7 @@ export default function QuestJournal({
                 </div>
               </div>
 
-              <div className="detail-section">
+              {selectedQuest.rewards ? <div className="detail-section">
                 <h4>Discovery Rewards</h4>
                 <div className="detail-rewards-grid">
                   <div className="detail-reward-card">
@@ -440,7 +449,7 @@ export default function QuestJournal({
                     </div>
                   </div>
                 </div>
-              </div>
+              </div> : <p>The crossing record and the restored watershed are the legacy of this expedition.</p>}
 
               {/* ACTION: TRACK QUEST */}
               <div className="journal-actions-row">
@@ -466,7 +475,7 @@ export default function QuestJournal({
                 )}
                 {selectedQuest.state === 'completed' && (
                   <span style={{ color: '#34d399', fontSize: '0.85rem', fontWeight: 700 }}>
-                    {selectedQuest.id === THRESHOLD_QUEST_ID ? CHAPTER5_LEAD : selectedQuest.id === SANCTUARY_QUEST ? FINAL_LEAD : '✦ Conduit Restored · Master Aquifer Awakened'}
+                    {selectedQuest.id === FINAL_QUEST ? 'Forest Basin Campaign complete' : selectedQuest.id === THRESHOLD_QUEST_ID ? CHAPTER5_LEAD : selectedQuest.id === SANCTUARY_QUEST ? FINAL_LEAD : '✦ Conduit Restored · Master Aquifer Awakened'}
                   </span>
                 )}
               </div>
@@ -477,6 +486,7 @@ export default function QuestJournal({
         </div>
         )}
       </div>
+      {archive && <EndingBook start={archive} onClose={() => setArchive(null)} />}
     </dialog>
   )
 }

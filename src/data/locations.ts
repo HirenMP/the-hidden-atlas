@@ -48,7 +48,7 @@ export const locations: Location[] = [
     id: 6,
     name: 'Convergence of the Basin',
     description: 'The Sanctuary Counterseal opens the approach to the final controls.',
-    objective: 'Reach the Convergence Gallery entrance beyond the service gate.',
+    objective: 'Inspect the three safe outlets and sealed return beyond the service gate.',
     unlocked: false,
   },
 ]

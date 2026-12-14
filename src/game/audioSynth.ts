@@ -696,3 +696,27 @@ export function playChapterCompletionTheme() {
     osc.stop(now + i * 0.18 + 2.1)
   })
 }
+
+// A short filtered wash at the crossing. No looping source survives the scene.
+export function playStreamReturn() {
+  const volume = effectiveSfxGain(.09)
+  if (!volume) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  const now = ctx.currentTime
+  filter.frequency.setValueAtTime(500, now)
+  filter.frequency.linearRampToValueAtTime(1800, now + 1.6)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(volume, now + .65)
+  gain.gain.linearRampToValueAtTime(0, now + 3)
+  source.connect(filter).connect(gain).connect(ctx.destination)
+  source.start()
+}

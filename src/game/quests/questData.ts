@@ -1,3 +1,4 @@
+import { FINAL_QUEST, FINAL_SITE } from '../ending/ending.ts'
 import { SANCTUARY_QUEST, SANCTUARY_REWARD, SANCTUARY_SITE } from '../sanctuary/sanctuaryProgress.ts'
 import type { Quest } from './questTypes'
 import {
@@ -138,5 +139,16 @@ export const INITIAL_QUESTS: Quest[] = [
       { id: 'service_gate', description: 'Route the service feed to open the maintenance gate.', targetSiteId: SANCTUARY_SITE, isCompleted: false },
     ],
     rewards: SANCTUARY_REWARD,
+  },
+  {
+    id: FINAL_QUEST, locationId: 6, siteId: FINAL_SITE, title: 'Convergence of the Basin',
+    category: 'Main Story', difficulty: 'Master', regionName: 'Convergence Gallery',
+    summary: 'Follow the closing order and restore the safe outlets together.',
+    lore: 'Three cuts share a single waterline. The fractured return stays sealed.',
+    state: 'locked', rewards: null,
+    objectives: [
+      { id: 'one_waterline', description: 'Record the outlets and compare their marks.', targetSiteId: FINAL_SITE, isCompleted: false },
+      { id: 'living_water', description: 'Release water to all three outlets together.', targetSiteId: FINAL_SITE, isCompleted: false },
+    ],
   },
 ]

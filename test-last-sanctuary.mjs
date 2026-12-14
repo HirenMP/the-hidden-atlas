@@ -1,3 +1,6 @@
+import { advanceEnding, FINAL_QUEST, FINAL_SITE, CROSSING_RECORD } from './src/game/ending/ending.ts'
+import { basinReady } from './src/game/sanctuary/basin.ts'
+import { galleryStep, galleryCodex, inspections } from './src/game/sanctuary/convergence.ts'
 import assert from 'node:assert/strict'
 import { getTileConnections, simulateWater } from './src/game/puzzleLogic.ts'
 import { SAVE_KEY, readGameSave } from './src/game/save/saveManager.ts'
@@ -51,6 +54,9 @@ assert.equal(getInteriorStation('sanctuary', empty, 0, -13.6), null)
 assert.deepEqual(interiorSpawn({ ...empty, checkpoint: 'gate' }), INTERIOR_STATIONS.gate)
 console.log('PASS ward-seal matching and shared closed/open floor plan')
 
+assert.equal(new Set([inspections.roots.state, inspections.spill.state, inspections.lower.state]).size, 3)
+assert.equal(inspections.cap.state, 'Sealed')
+assert.match(inspections.cap.lesson, /Nera ordered this damaged line kept shut/)
 let raw
 globalThis.window = { localStorage: { getItem: (key) => key === SAVE_KEY ? raw : null } }
 const sites = ['site_sunken_gate', 'site_whispering_aqueduct', 'site_silent_reservoir']
@@ -105,6 +111,104 @@ for (const version of [1, 2, 3, 4]) {
   for (const id of [ALLOCATIONS_ID, RETURN_ID, CLOSING_ORDER_ID]) {
     assert.equal(campaign.story.unlockedCodexIds.filter((item) => id === item).length, 1)
   }
+  assert.equal(galleryStep(proof, 'gate'), null)
+  assert.equal(galleryStep(win.progress, 'roots'), null)
+  let room = galleryStep(win.progress, 'gate')
+  assert.equal(room.room, 'convergence')
+  assert.equal(room.checkpoint, 'entry')
+  assert.equal(galleryStep(room, 'basin'), null)
+  const damaged = sanitizeSanctuaryProgress({ ...room, checkpoint: 'basin', records: ['spill', 'spill', 'bad', 'basin'] })
+  assert.deepEqual(damaged.records, ['spill'])
+  assert.equal(damaged.checkpoint, 'entry')
+  assert.equal(sanitizeSanctuaryProgress({ ...room, completed: false }).room, 'surface')
+  let story = win.story
+  for (const id of ['lower', 'cap', 'spill', 'roots', 'basin']) {
+    if (id !== 'basin') assert.equal(galleryStep(room, 'basin'), null)
+    room = galleryStep(room, id)
+    assert.equal(galleryStep(room, id), null)
+    raw = JSON.stringify({ ...snapshot, sanctuary: room, story })
+    const result = readGameSave()
+    assert.equal(result.status, 'loaded')
+    const restored = restoreCampaignProgress(result.save)
+    room = restored.sanctuary
+    story = restored.story
+    assert.equal(room.checkpoint, id)
+    const spawn = interiorSpawn(room)
+    assert.equal(getInteriorStation(room.room, room, spawn.x, spawn.z), id)
+    for (const block of interiorBlocks(room.room, true)) {
+      assert.ok(Math.abs(spawn.x - block.x) > block.width / 2 + .45 ||
+        Math.abs(spawn.z - block.z) > block.depth / 2 + .45, id)
+    }
+    assert.equal(story.chapters.final_chapter, 'in_progress')
+    assert.equal(story.unlockedCodexIds.filter(key => key === galleryCodex(id)).length, 1)
+    assert.deepEqual(applySanctuaryProgress(story, room), story)
+    assert.equal(result.save.player.xp, 2550)
+    assert.deepEqual(result.save.player.relics, win.player.relics)
+    assert.equal(completeSanctuary(story, restored.quests, win.player, room, solution), null)
+  }
+  assert.ok(basinReady(room))
+  const basin = { solved: true, rotations: { b11:1, b12:3, b21:0, b22:2, b23:1, b32:0, b33:2 } }
+  const released = { ...snapshot, story, sanctuary: { ...room, basin } }
+  raw = JSON.stringify(released)
+  const verified = readGameSave()
+  assert.equal(verified.status, 'loaded')
+  const hydrated = restoreCampaignProgress(verified.save)
+  assert.deepEqual(hydrated.sanctuary.basin, basin)
+  assert.ok(!basinReady(hydrated.sanctuary))
+  assert.equal(hydrated.story.chapters.final_chapter, 'in_progress')
+  const retreat = galleryStep(hydrated.sanctuary, 'back')
+  assert.deepEqual(galleryStep(retreat, 'gate').basin, basin)
+  assert.equal(advanceEnding(room, 'epilogue_pending'), null)
+  assert.equal(advanceEnding(hydrated.sanctuary, 'seen'), null)
+  const pending = advanceEnding(hydrated.sanctuary, 'epilogue_pending')
+  const credits = advanceEnding(pending, 'credits_pending')
+  const seen = advanceEnding(credits, 'seen')
+  assert.deepEqual(advanceEnding(pending, 'seen'), seen)
+  for (const step of [pending, credits, seen]) {
+    assert.equal(advanceEnding(step, step.ending.presentation), null)
+    assert.equal(advanceEnding(step, 'epilogue_pending'), null)
+    raw = JSON.stringify({ ...released, sanctuary: step })
+    const result = readGameSave()
+    assert.equal(result.status, 'loaded')
+    const final = restoreCampaignProgress(result.save)
+    assert.deepEqual(final.sanctuary.ending, step.ending)
+    assert.equal(final.story.chapters.final_chapter, 'completed')
+    assert.deepEqual(applySanctuaryProgress(final.story, step), final.story)
+    for (const id of [CROSSING_RECORD, ...room.records.map(galleryCodex)]) {
+      assert.equal(final.story.unlockedCodexIds.filter(key => key === id).length, 1)
+    }
+    assert.equal(final.completedSiteIds.filter(key => key === FINAL_SITE).length, 1)
+    const quest = final.quests.find(q => q.id === FINAL_QUEST)
+    assert.equal(quest.state, 'completed')
+    assert.equal(quest.rewards, null)
+    assert.equal(result.save.player.xp, 2550)
+    assert.deepEqual(result.save.player.relics, win.player.relics)
+  }
+  assert.equal(advanceEnding(seen, 'credits_pending'), null)
+  console.log('PASS ending v' + version + ' transitions, proof, Journal and zero rewards')
+  for (const bad of [
+    { ...released, sanctuary: { ...room, ending: seen.ending } },
+    ...[{version:2}, {outcome:'unknown'}, {presentation:'invalid'}].map(fields =>
+      ({ ...released, sanctuary: { ...seen, ending: { ...seen.ending, ...fields } } })),
+    { ...released, story: { ...story, chapters: { ...story.chapters, final_chapter:'completed' } } },
+    { ...released, story: { ...story, unlockedCodexIds: [...story.unlockedCodexIds, CROSSING_RECORD] } },
+    { ...released, quests: { ...released.quests, states: { ...released.quests.states, [FINAL_QUEST]:'completed' } } },
+    { ...released, player: { ...released.player, relics: [] } },
+    { ...released, sanctuary: { ...room, records: ['basin'], basin } },
+    { ...released, sanctuary: { ...room, basin: { ...basin, rotations: { ...basin.rotations, b23:0 } } } },
+    { ...released, sanctuary: { ...room, basin: { ...basin, rotations: { ...basin.rotations, b02:3 } } } },
+  ]) {
+    const original = JSON.stringify(bad)
+    raw = original
+    assert.equal(readGameSave().status, 'invalid')
+    assert.equal(raw, original)
+  }
+  assert.equal(sanitizeSanctuaryProgress({ ...room, basin: {solved:false, rotations:{b23:7}} }).basin, undefined)
+  console.log('PASS Basin v' + version + ' validated completion, missing proof, invalid claims and retreat')
+  const back = galleryStep(room, 'back')
+  assert.equal(back.checkpoint, 'gate')
+  assert.deepEqual(galleryStep(back, 'gate'), room)
+  console.log('PASS Gallery v' + version + ' gated entry, out-of-order records, safe reloads, retreat, idempotent checkpoint')
   for (const invalid of [
     { ...snapshot, sanctuary: { ...win.progress, rotations: {} } },
     { ...snapshot, sanctuary: { ...win.progress, allocations: false } },

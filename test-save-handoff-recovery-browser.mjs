@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { SAVE_KEY } from './src/game/save/saveManager.ts'
+import { SAVE_KEY, SAVE_VERSION } from './src/game/save/saveManager.ts'
 import { SAVE_LOCK_NAME } from './src/game/save/saveSession.ts'
 import { createInitialStoryState } from './src/game/story/storyManager.ts'
 
@@ -222,14 +222,16 @@ try {
     console.log('PASS inaccessible storage opens read-only recovery and refresh loads the preserved save')
   })
 
-  for (const invalid of ['{incomplete JSON', '', '{"version":4}', JSON.stringify({ ...chapter4, version: 5 }),
+  const future = JSON.stringify({ ...chapter4, version: SAVE_VERSION + 1 })
+  for (const invalid of ['{incomplete JSON', '', '{"version":4}', future,
     JSON.stringify({ ...chapter4, quests: { ...chapter4.quests, states: [] } }),
     JSON.stringify({ ...chapter4, quests: { ...chapter4.quests, states: { quest_silent_reservoir: 'unknown' } } })]) {
     await withContext(async (context) => {
       const page = await open(context, { raw: invalid })
-      await expectBlocked(page, /existing save is invalid or unsupported/i, invalid)
+      const message = invalid === future ? /needs a newer/i : /existing save is invalid or unsupported/i
+      await expectBlocked(page, message, invalid)
       await retry(page)
-      await expectBlocked(page, /existing save is invalid or unsupported/i, invalid)
+      await expectBlocked(page, message, invalid)
       assert.equal((await attempts(page)).length, 2)
       // Simulate restoring a verified backup outside the game.
       await page.evaluate(bytes => window.handoffAudit.restore(bytes), originalBytes)

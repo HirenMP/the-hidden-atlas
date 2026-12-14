@@ -1,3 +1,6 @@
+import { readEnding, type Ending } from '../ending/ending.ts'
+import { readBasin, type BasinState } from './basin.ts'
+import { galleryObjective, sanitizeRecords, type GalleryRecord } from './convergence.ts'
 import { simulateWater } from '../puzzleLogic.ts'
 import type { PuzzleLevel, PuzzleTileData, TileRotation } from '../puzzleTypes.ts'
 
@@ -62,8 +65,8 @@ export const SERVICE_FEED: PuzzleLevel = {
 }
 const movable = SERVICE_FEED.tiles.filter(({ tile }) => !tile.fixed)
 
-export type SanctuaryRoom = 'annex' | 'sanctuary'
-export type SanctuaryCheckpoint = 'entry' | 'rack' | 'gallery' | 'console' | 'gate'
+export type SanctuaryRoom = 'convergence' | 'annex' | 'sanctuary'
+export type SanctuaryCheckpoint = GalleryRecord | 'entry' | 'rack' | 'gallery' | 'console' | 'gate'
 export interface SanctuaryProgress {
   version: 1
   room: SanctuaryRoom | 'surface'
@@ -72,6 +75,9 @@ export interface SanctuaryProgress {
   allocations: boolean
   crossingReturn: boolean
   completed: boolean
+  records?: GalleryRecord[]
+  basin?: BasinState
+  ending?: Ending
   floodMarks: boolean
   rotations: Record<string, TileRotation>
 }
@@ -102,9 +108,17 @@ export function sanitizeSanctuaryProgress(raw?: unknown): SanctuaryProgress {
   const allocations = entered && data.allocations === true
   const crossingReturn = allocations && data.crossingReturn === true
   const completed = crossingReturn && data.completed === true
-  const room = !entered ? 'surface' : data.room === 'annex' ? 'annex'
-    : allocations && data.room === 'sanctuary' ? 'sanctuary' : 'surface'
+  const records = completed ? sanitizeRecords(data.records) : []
+  const basin = records.includes('basin') ? readBasin(data.basin) : undefined
+  const ending = basin?.solved ? readEnding(data.ending) : undefined
+  let room: SanctuaryProgress['room'] = 'surface'
+  if (entered && data.room === 'annex') room = 'annex'
+  if (allocations && data.room === 'sanctuary') room = 'sanctuary'
+  if (completed && data.room === 'convergence') room = 'convergence'
   let checkpoint: SanctuaryCheckpoint = 'entry'
+  if (room === 'convergence') {
+    checkpoint = records.includes('basin') ? 'basin' : records.find(id => id === data.checkpoint) ?? 'entry'
+  }
   if (room === 'annex' && allocations && data.checkpoint === 'rack') checkpoint = 'rack'
   if (room === 'sanctuary') {
     if (completed) checkpoint = 'gate'
@@ -113,12 +127,17 @@ export function sanitizeSanctuaryProgress(raw?: unknown): SanctuaryProgress {
   }
   return {
     version: 1, room, checkpoint, entered, allocations, crossingReturn, completed,
+    ...(completed && (records.length || room === 'convergence') ? { records } : {}),
+    ...(ending ? { ending } : {}),
+    ...(basin ? { basin } : {}),
     floodMarks: completed && data.floodMarks === true,
     rotations: crossingReturn ? sanitizeServiceRotations(data.rotations) : {},
   }
 }
 
 export function sanctuaryObjective(progress: SanctuaryProgress) {
+  if (progress.room === 'convergence' && progress.basin?.solved) return 'All three outlets supplied · Return south to the Sanctuary.'
+  if (progress.room === 'convergence') return galleryObjective(progress.records ?? [])
   if (progress.room === 'annex' && progress.allocations) return 'Return outside with the crossing allocations and follow the trail to the bronze doors.'
   if (progress.completed) return FINAL_LEAD
   if (progress.room === 'sanctuary') return progress.crossingReturn

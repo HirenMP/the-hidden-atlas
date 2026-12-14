@@ -112,6 +112,8 @@ export function completeQuest(
         return quest
       }
 
+      // The Basin can only be committed by the validated campaign writer.
+      if (!quest.rewards) return quest
       // First time completing: grant rewards and update state
       rewardGiven = true
       const finishedQuest: Quest = {

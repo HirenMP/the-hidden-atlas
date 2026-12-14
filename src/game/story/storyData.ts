@@ -1,3 +1,5 @@
+import { account, CROSSING_RECORD } from '../ending/ending.ts'
+import { galleryCodex, galleryNotes, type GalleryRecord } from '../sanctuary/convergence.ts'
 import { ALLOCATIONS_ID, CLOSING_ORDER_ID, FLOOD_MARKS_ID, NERA_ORDER, RETURN_ID, SELI_RETURN, WARD_ROSTER } from '../sanctuary/sanctuaryProgress.ts'
 import { SURVEY_CHART_ID, SURVEY_CHART_LOCATION, SURVEY_CHART_TITLE } from '../observatory/silentMeridian.ts'
 import {
@@ -76,7 +78,7 @@ export const STORY_CHAPTERS: Omit<StoryChapter, 'state'>[] = [
     title: 'The Return of the Tide',
     subtitle: 'Convergence of the Basin',
     summary:
-      'When every buried sluice answers in harmony, the true fate of the Aqualiths will surface at last.',
+      'Compare the three safe outlets in the Convergence Gallery. Follow Nera’s order and keep the damaged central return sealed.',
     implementedInPhase5: false,
   },
 ]
@@ -92,6 +94,17 @@ export const INITIAL_CHAPTER_STATES: Record<ChapterId, ChapterState> = {
 }
 
 export const CODEX_ENTRIES: CodexEntry[] = [
+  {
+    id: CROSSING_RECORD, category: 'history', title: account.title,
+    location: 'Convergence Gallery', chapterId: 'final_chapter',
+    description: account.observed + ' ' + account.recorded,
+    historicalSignificance: account.inferred,
+  },
+  ...Object.entries(galleryNotes).map(([id, note]): CodexEntry => ({
+    id: galleryCodex(id as GalleryRecord), category: 'inscription', title: note.title,
+    location: 'Convergence Gallery', chapterId: 'final_chapter',
+    description: note.detail, historicalSignificance: note.lesson,
+  })),
   {
     id: ALLOCATIONS_ID, category: 'inscription', title: 'Crossing Allocations',
     location: 'Forgotten Catacombs · Archive Annex', chapterId: 'chapter_5',

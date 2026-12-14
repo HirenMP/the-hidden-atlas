@@ -25,6 +25,6 @@ export interface Quest {
   lore: string
   state: QuestState
   objectives: QuestObjective[]
-  rewards: QuestReward
+  rewards: QuestReward | null
 }
 

@@ -13,7 +13,11 @@ type GateState =
   | { status: 'playing'; session: SaveSession }
 
 const ISSUE_MESSAGE: Record<SaveSessionIssue, string> = {
-  invalid: 'The existing save is invalid or unsupported. It has been left untouched. Restore a valid copy, then retry.',
+  invalid: 'The existing save is invalid or unsupported. The data appears damaged or incomplete. Keep a copy and restore a verified backup before retrying.',
+  unsupported: 'This save needs a newer or compatible version of TIDELINE. Open that version to continue. Your file has not been replaced.',
+  quota: 'Storage is full. Free space without clearing this site’s data, then retry. The last change was not saved.',
+  write_failed: 'Storage could not save your progress. Check site permissions or private browsing restrictions, then retry.',
+  conflict: 'The save changed outside this session. Retry to load the latest copy before playing.',
   read_failed: 'The save could not be read. Check browser storage access, then retry.',
   locking_unavailable: 'Safe saving is unavailable here. Use a secure browser context that supports Web Locks to play.',
   handoff_failed: 'The save handoff was interrupted. Retry to load the latest saved progress.',
@@ -40,7 +44,12 @@ export default function SaveSessionGate() {
     }
   }, [attempt])
 
-  if (state.status === 'playing') return <App session={state.session} />
+  if (state.status === 'playing') return <App session={state.session}
+    onRecovery={(issue) => {
+      // Disable lifecycle flushes before unmounting the game.
+      state.session.release()
+      setState({ status: 'blocked', issue })
+    }} />
 
   return (
     <SavePreview
@@ -51,6 +60,32 @@ export default function SaveSessionGate() {
       }}
     />
   )
+}
+
+function ExportSave() {
+  const [message, setMessage] = useState('')
+  const download = () => {
+    try {
+      const raw = window.localStorage.getItem(SAVE_KEY)
+      if (raw === null) {
+        setMessage('No stored file was found.')
+        return
+      }
+      const url = URL.createObjectURL(new Blob([raw], { type: 'application/octet-stream' }))
+      const link = document.createElement('a')
+      link.download = 'tideline-save.json'
+      link.href = url
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+      setMessage('Check your downloads for the stored file. It excludes unsaved changes.')
+    } catch {
+      setMessage('Export unavailable. Check storage and download permissions.')
+    }
+  }
+  return <>
+    <button type="button" className="primary-button" onClick={download}>Export stored save</button>
+    {message && <p role="status">{message}</p>}
+  </>
 }
 
 function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: () => void }) {
@@ -84,11 +119,13 @@ function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: ()
 
   return (
     <div className="home-screen">
-      <section className="game-content" aria-label="Shared save preview">
+      <section className="game-content" aria-label="Shared save preview" style={issue ? { maxHeight: '95dvh', overflowY: 'auto' } : undefined}>
         <h1>Shared save preview</h1>
         {issue ? (
           <>
             <p role="alert">{ISSUE_MESSAGE[issue]}</p>
+            <p>Read-only recovery. Retry loads the stored checkpoint. No changes are saved here.</p>
+            {result.status !== 'missing' && <ExportSave />}
             {issue !== 'locking_unavailable' && (
               <button type="button" className="primary-button" onClick={onRetry}>Retry loading save</button>
             )}
@@ -101,6 +138,7 @@ function SavePreview({ issue, onRetry }: { issue?: SaveSessionIssue; onRetry: ()
         {save ? (
           <>
             <p>{chapter?.numberLabel} · {chapter?.title}</p>
+            {save.sanctuary?.ending && <p>Forest Basin Campaign complete</p>}
             <p>{save.player.xp} XP</p>
             {save.player.relics.length ? <p>Relics · {save.player.relics.join(', ')}</p> : null}
           </>

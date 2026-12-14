@@ -1,3 +1,5 @@
+import { INITIAL_QUESTS } from '../quests/questData.ts'
+import { INITIAL_CHAPTER_STATES } from '../story/storyData.ts'
 import type { QuestState } from '../quests/questTypes.ts'
 import type { StoryProgressState } from '../story/storyTypes.ts'
 import { sanitizeStoryState } from '../story/storyPersistence.ts'
@@ -13,7 +15,8 @@ import { sanitizeThresholdProgress, type ThresholdProgress } from '../threshold/
 import { sanitizeSanctuaryProgress, type SanctuaryProgress } from '../sanctuary/sanctuaryProgress.ts'
 
 export const SAVE_KEY = 'tideline_forest_save_v2'
-export const SAVE_VERSION = 4
+// v4 clients reject v5 *before* their sanitizer can strip Gallery and ending data.
+export const SAVE_VERSION = 5
 
 export interface WorldExpansionSaveData {
   currentRegionId: string
@@ -51,7 +54,8 @@ export interface TidelineSaveData {
 }
 
 export type SaveReadResult =
-  | { status: 'loaded'; save: TidelineSaveData }
+  | { status: 'loaded'; save: TidelineSaveData; raw: string; sourceVersion: number }
+  | { status: 'unsupported' }
   | { status: 'missing' }
   | { status: 'invalid' }
   | { status: 'read_failed' }
@@ -89,82 +93,133 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
-/**
- * Persists current game state to localStorage
- */
-export function saveGame(data: TidelineSaveData): boolean {
-  if (typeof window === 'undefined') return false
+// Closed objects must not lose newer properties when App rebuilds a snapshot.
+// Dynamic tile maps are checked against the keys retained by their own readers.
+function extra(value: unknown, keys: string[]) {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).some(key => !keys.includes(key))
+}
+
+function unsupportedFields(data: TidelineSaveData, save: TidelineSaveData) {
+  const room = data.sanctuary
+  return extra(data, ['version','timestamp','player','quests','discoveredSiteIds','unlockedLocationIds',
+    'activeScreen','story','worldExpansion','aqueductTemple','silentMeridian','threshold','sanctuary']) ||
+    extra(data.player, ['x','y','stamina','xp','level','relics','completedSiteIds','facing']) ||
+    extra(data.quests, ['states','activeQuestId','completedQuestIds']) ||
+    extra(data.quests.states, INITIAL_QUESTS.map(q => q.id)) ||
+    extra(data.story, Object.keys(save.story ?? {})) ||
+    extra(data.story?.chapters, Object.keys(INITIAL_CHAPTER_STATES)) ||
+    extra(data.worldExpansion, Object.keys(save.worldExpansion ?? {})) ||
+    extra(data.silentMeridian, ['mirrorA','mirrorB']) ||
+    extra(data.aqueductTemple, Object.keys(save.aqueductTemple ?? {})) ||
+    extra(data.aqueductTemple?.masterPuzzleRotations, Object.keys(save.aqueductTemple?.masterPuzzleRotations ?? {})) ||
+    extra(data.threshold, Object.keys(save.threshold ?? {})) ||
+    extra(data.threshold?.rotations, Object.keys(save.threshold?.rotations ?? {})) ||
+    extra(room, ['version','room','checkpoint','entered','allocations','crossingReturn','completed',
+      'records','basin','ending','floodMarks','rotations']) ||
+    extra(room?.rotations, Object.keys(save.sanctuary?.rotations ?? {})) ||
+    extra(room?.basin, ['rotations','solved']) ||
+    extra(room?.ending, ['version','outcome','presentation'])
+}
+
+export function readGameSave(): SaveReadResult {
   try {
-    const serialized = JSON.stringify({
-      ...data,
-      version: SAVE_VERSION,
-      timestamp: Date.now(),
-    })
-    window.localStorage.setItem(SAVE_KEY, serialized)
-    return true
-  } catch (err) {
-    console.warn('[Tideline SaveSystem] Failed to save game state to localStorage:', err)
-    return false
+    const raw = window.localStorage.getItem(SAVE_KEY)
+    return raw === null ? { status: 'missing' } : decode(raw)
+  } catch {
+    return { status: 'read_failed' }
   }
 }
 
-/**
- * Reads a single snapshot and preserves the distinction between absence and failure.
- */
-export function readGameSave(): SaveReadResult {
-  if (typeof window === 'undefined') return { status: 'read_failed' }
-
-  let raw: string | null
-  try {
-    raw = window.localStorage.getItem(SAVE_KEY)
-  } catch (err) {
-    console.warn('[Tideline SaveSystem] Could not read the save:', err)
-    return { status: 'read_failed' }
-  }
-  if (raw === null) return { status: 'missing' }
-
+function decode(raw: string): SaveReadResult {
   try {
     const parsed: unknown = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && 'version' in parsed &&
+      typeof parsed.version === 'number' && parsed.version > SAVE_VERSION) return { status: 'unsupported' }
     if (!isValidSaveData(parsed)) return { status: 'invalid' }
 
     const story = sanitizeStoryState(parsed.story)
     const candidate = { ...parsed, story }
     if (hasInvalidThresholdCompletion(candidate) || hasInvalidSanctuaryCompletion(candidate)) return { status: 'invalid' }
     const we = parsed.worldExpansion
-    return {
-      status: 'loaded',
-      save: {
-        ...parsed,
-        version: SAVE_VERSION,
-        activeScreen:
-          parsed.activeScreen === 'aqueduct_temple' || parsed.activeScreen === 'temple'
-            ? parsed.activeScreen
-            : 'world',
-        story,
-        threshold: parsed.threshold === undefined ? undefined : sanitizeThresholdProgress(parsed.threshold),
-        sanctuary: parsed.sanctuary === undefined ? undefined : sanitizeSanctuaryProgress(parsed.sanctuary),
-        silentMeridian: sanitizeSurveyAlignment(parsed.silentMeridian),
-        aqueductTemple: parsed.aqueductTemple
-          ? sanitizeAqueductSaveData(parsed.aqueductTemple)
-          : undefined,
-        worldExpansion: {
-          currentRegionId:
-            typeof we?.currentRegionId === 'string' ? we.currentRegionId : 'region_verdant_woods',
-          discoveredRegions: Array.isArray(we?.discoveredRegions)
-            ? we.discoveredRegions
-            : ['region_verdant_woods'],
-          discoveredViewpoints: Array.isArray(we?.discoveredViewpoints)
-            ? we.discoveredViewpoints
-            : [],
-          customWaypoints: Array.isArray(we?.customWaypoints) ? we.customWaypoints : [],
-          exploredChunks: Array.isArray(we?.exploredChunks) ? we.exploredChunks : [],
-        },
+    const save: TidelineSaveData = {
+      ...parsed,
+      version: SAVE_VERSION,
+      activeScreen:
+        parsed.activeScreen === 'aqueduct_temple' || parsed.activeScreen === 'temple'
+          ? parsed.activeScreen
+          : 'world',
+      story,
+      threshold: parsed.threshold === undefined ? undefined : sanitizeThresholdProgress(parsed.threshold),
+      sanctuary: parsed.sanctuary === undefined ? undefined : sanitizeSanctuaryProgress(parsed.sanctuary),
+      silentMeridian: sanitizeSurveyAlignment(parsed.silentMeridian),
+      aqueductTemple: parsed.aqueductTemple
+        ? sanitizeAqueductSaveData(parsed.aqueductTemple)
+        : undefined,
+      worldExpansion: {
+        currentRegionId:
+          typeof we?.currentRegionId === 'string' ? we.currentRegionId : 'region_verdant_woods',
+        discoveredRegions: Array.isArray(we?.discoveredRegions)
+          ? we.discoveredRegions
+          : ['region_verdant_woods'],
+        discoveredViewpoints: Array.isArray(we?.discoveredViewpoints)
+          ? we.discoveredViewpoints
+          : [],
+        customWaypoints: Array.isArray(we?.customWaypoints) ? we.customWaypoints : [],
+        exploredChunks: Array.isArray(we?.exploredChunks) ? we.exploredChunks : [],
       },
     }
+    if (unsupportedFields(parsed, save)) return { status: 'unsupported' }
+    if ((parsed.threshold && parsed.threshold.version !== 1) ||
+        (parsed.sanctuary && parsed.sanctuary.version !== 1) ||
+        (parsed.sanctuary?.basin !== undefined && !save.sanctuary?.basin)) return { status: 'invalid' }
+    return { status: 'loaded', raw, sourceVersion: parsed.version, save }
   } catch (err) {
     console.warn('[Tideline SaveSystem] Could not decode the save:', err)
     return { status: 'invalid' }
   }
+}
+
+export type WriteIssue = 'quota' | 'write_failed' | 'conflict' | 'invalid' | 'unsupported'
+type WriteResult = { ok: true; raw: string } | { ok: false; issue: WriteIssue }
+
+// One synchronous, atomic replacement. Never clear the slot to make space.
+function replace(raw: string): WriteResult {
+  const checked = decode(raw)
+  if (checked.status !== 'loaded') {
+    return { ok: false, issue: checked.status === 'unsupported' ? 'unsupported' : 'invalid' }
+  }
+  try {
+    window.localStorage.setItem(SAVE_KEY, raw)
+    return { ok: true, raw }
+  } catch (error) {
+    return { ok: false, issue: error instanceof DOMException && error.name === 'QuotaExceededError'
+      ? 'quota' : 'write_failed' }
+  }
+}
+
+// Only called synchronously from the exclusive lock grant. Migrate the original
+// envelope, not an App snapshot with default values. Keep the original timestamp.
+export function migrateUnderLock(snapshot: Extract<SaveReadResult, {status:'loaded'}>): WriteResult {
+  if (snapshot.sourceVersion === SAVE_VERSION) return { ok: true, raw: snapshot.raw }
+  return replace(JSON.stringify({ ...JSON.parse(snapshot.raw), version: SAVE_VERSION }))
+}
+
+export function writeSnapshot(data: TidelineSaveData, expected: string | null): WriteResult {
+  try {
+    if (data.version > SAVE_VERSION) return { ok: false, issue: 'unsupported' }
+    if (window.localStorage.getItem(SAVE_KEY) !== expected) return { ok: false, issue: 'conflict' }
+    return replace(JSON.stringify({ ...data, version: SAVE_VERSION, timestamp: Date.now() }))
+  } catch {
+    return { ok: false, issue: 'write_failed' }
+  }
+}
+
+// Compatibility helper for standalone callers. Gameplay always uses SaveSession.
+export function saveGame(data: TidelineSaveData): boolean {
+  const current = readGameSave()
+  if (current.status !== 'missing' && current.status !== 'loaded') return false
+  return writeSnapshot(data, current.status === 'loaded' ? current.raw : null).ok
 }
 
 /** Convenience query for callers that only need a valid snapshot. */

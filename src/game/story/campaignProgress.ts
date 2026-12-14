@@ -1,3 +1,5 @@
+import { FINAL_SITE, FINAL_QUEST, CROSSING_RECORD } from '../ending/ending.ts'
+import { galleryCodex } from '../sanctuary/convergence.ts'
 import type { PlayerExplorerState } from '../../types/game.ts'
 import { completeQuest, createInitialQuests } from '../quests/questManager.ts'
 import type { Quest } from '../quests/questTypes.ts'
@@ -111,6 +113,7 @@ export function restoreCampaignProgress(save: TidelineSaveData | null) {
   if (sanctuary.completed && !completedSiteIds.includes(SANCTUARY_SITE)) {
     completedSiteIds = [...completedSiteIds, SANCTUARY_SITE]
   }
+  if (sanctuary.ending && !completedSiteIds.includes(FINAL_SITE)) completedSiteIds = [...completedSiteIds, FINAL_SITE]
   return { story, quests, completedSiteIds, threshold, sanctuary }
 }
 
@@ -243,12 +246,15 @@ export function applySanctuaryProgress(story: StoryProgressState, progress: Sanc
   if (progress.floodMarks) next = unlockCodexEntry(next, FLOOD_MARKS_ID)
   if (progress.completed) {
     next = unlockCodexEntry(next, CLOSING_ORDER_ID)
+    if (progress.ending) next = unlockCodexEntry(next, CROSSING_RECORD)
+    for (const id of progress.records ?? []) next = unlockCodexEntry(next, galleryCodex(id))
     return {
       ...next,
       currentChapterId: 'final_chapter',
       chapters: {
         ...next.chapters, chapter_5: 'completed',
-        final_chapter: next.chapters.final_chapter === 'locked' ? 'available' : next.chapters.final_chapter,
+        final_chapter: progress.ending ? 'completed' : (progress.room === 'convergence' || progress.records?.length) && next.chapters.final_chapter !== 'completed'
+          ? 'in_progress' : next.chapters.final_chapter === 'locked' ? 'available' : next.chapters.final_chapter,
       },
       triggeredEvents: [...new Set<StoryEventId>([...next.triggeredEvents, 'last_sanctuary_entered', 'sealed_core_restored'])],
     }
@@ -264,6 +270,13 @@ export function applySanctuaryProgress(story: StoryProgressState, progress: Sanc
 export function reconcileSanctuaryQuest(quests: Quest[], story: StoryProgressState, progress: SanctuaryProgress): Quest[] {
   const eligible = !getCampaignLockReason(CHAPTER5_LOCATION_ID, story)
   return quests.map((quest) => {
+    if (quest.id === FINAL_QUEST) {
+      const state = !eligible || !progress.completed ? 'locked' : progress.ending ? 'completed'
+        : story.chapters.final_chapter === 'in_progress' ? 'active' : 'available'
+      return { ...quest, state, objectives: quest.objectives.map(obj => ({ ...obj,
+        isCompleted: obj.id === 'one_waterline' ? Boolean(progress.records?.includes('basin')) : Boolean(progress.ending),
+      })) }
+    }
     if (quest.id !== SANCTUARY_QUEST) return quest
     const state = !eligible ? 'locked' : progress.completed ? 'completed' : progress.entered ? 'active' : 'available'
     const evidence = [progress.allocations, progress.crossingReturn, progress.completed]
@@ -296,12 +309,18 @@ export function completeSanctuary(
 
 export function hasInvalidSanctuaryCompletion(save: TidelineSaveData): boolean {
   const story = save.story
+  const progress = sanitizeSanctuaryProgress(save.sanctuary)
+  const terminal = save.sanctuary?.ending !== undefined || story?.chapters.final_chapter === 'completed' ||
+    story?.unlockedCodexIds.includes(CROSSING_RECORD) || save.quests.states[FINAL_QUEST] === 'completed' ||
+    save.quests.completedQuestIds.includes(FINAL_SITE)
+  if (terminal && !progress.ending) return true
+  // Block writing over a claimed win with missing evidence or an invalid board.
+  if (save.sanctuary?.basin?.solved === true && !progress.basin?.solved) return true
   const claimed = save.sanctuary?.completed === true || story?.chapters.chapter_5 === 'completed' ||
     (story && story.chapters.final_chapter !== 'locked') ||
     story?.triggeredEvents.includes('sealed_core_restored') ||
     save.quests.states[SANCTUARY_QUEST] === 'completed' || save.quests.completedQuestIds.includes(SANCTUARY_SITE)
   if (!claimed) return false
-  const progress = sanitizeSanctuaryProgress(save.sanctuary)
   return !progress.completed || !sanitizeThresholdProgress(save.threshold).completed ||
     !serviceFeedSolved(progress.rotations) || !save.player.relics.includes(SANCTUARY_REWARD.relicName)
 }

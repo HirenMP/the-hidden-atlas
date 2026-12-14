@@ -14,9 +14,10 @@ import { ThirdPersonCamera } from '../player/ThirdPersonCamera'
 import TempleTouchControls from '../temple/TempleTouchControls'
 import { playFootstep } from '../audioSynth'
 import {
-  getInteriorStation, interiorBlocks, interiorSpawn, INTERIOR_STATIONS,
+  galleryStations, getInteriorStation, interiorBlocks, interiorSpawn, INTERIOR_STATIONS,
   ROOM_BOUNDS, ROOM_HEIGHT, ROOM_METRE, ROOM_WIDTH, roomGuides, roomPixel, type SanctuaryStation,
 } from './sanctuaryLayout'
+import { galleryNotes, type GalleryRecord } from './convergence'
 import { sanctuaryObjective, type SanctuaryProgress, type SanctuaryRoom } from './sanctuaryProgress'
 import './Sanctuary.css'
 
@@ -84,15 +85,15 @@ export default function SanctuaryInterior({
   const spawn = switched ? position : saved
 
   return (
-    <section className={`sanctuary-interior mode-${mode}`} aria-label={room === 'annex' ? 'Forgotten Catacombs archive annex' : 'Last Sanctuary interior'}>
+    <section className={`sanctuary-interior mode-${mode}`} aria-label={room === 'convergence' ? 'Convergence Gallery' : room === 'annex' ? 'Forgotten Catacombs archive annex' : 'Last Sanctuary interior'}>
       {mode === '3d'
         ? <SceneBoundary onFailure={onGraphicsFailure}>
-          <Room3D room={room} opened={progress.completed} locked={locked} keys={keys} spawn={spawn} onPosition={frame} onInteract={interact} />
+          <Room3D room={room} records={progress.records} opened={progress.completed} locked={locked} keys={keys} spawn={spawn} onPosition={frame} onInteract={interact} />
         </SceneBoundary>
-        : <Room2D room={room} opened={progress.completed} locked={locked} keys={keys} spawn={spawn} onPosition={frame} onInteract={interact} />}
+        : <Room2D room={room} records={progress.records} opened={progress.completed} locked={locked} keys={keys} spawn={spawn} onPosition={frame} onInteract={interact} />}
       <header className="sanctuary-hud">
         <div>
-          <h1>{room === 'annex' ? 'Archive Annex' : 'The Last Sanctuary'}</h1>
+          <h1>{room === 'convergence' ? 'Convergence Gallery' : room === 'annex' ? 'Archive Annex' : 'The Last Sanctuary'}</h1>
           <p>{sanctuaryObjective(progress)}</p>
           {graphicsNotice && <p role="status">{graphicsNotice}</p>}
         </div>
@@ -120,6 +121,7 @@ export default function SanctuaryInterior({
 type RoomProps = {
   room: SanctuaryRoom
   opened: boolean
+  records?: GalleryRecord[]
   locked: boolean
   keys: Keys
   spawn: { x: number; z: number }
@@ -127,7 +129,7 @@ type RoomProps = {
   onInteract: () => void
 }
 
-function Room3D({ room, opened, locked, keys, spawn, onPosition, onInteract }: RoomProps) {
+function Room3D({ room, opened, records, locked, keys, spawn, onPosition, onInteract }: RoomProps) {
   const floor = loadPBRTextureBundle('brick_moss_001', 4)
   const wall = loadPBRTextureBundle('rustic_stone_wall', 3)
   const camera = useRef<CameraControlState>({ yaw: 0, pitch: .46, distance: 4.6, highAngleView: false })
@@ -161,7 +163,7 @@ function Room3D({ room, opened, locked, keys, spawn, onPosition, onInteract }: R
             </group>
           ))}
         </RigidBody>
-        <RoomProps3D room={room} opened={opened} />
+        <RoomProps3D room={room} records={records} opened={opened} />
         <PlayerController initialPos2D={{ x: 0, y: 0 }} initialPos3D={{ ...spawn, y: .16 }}
           cameraControlRef={camera} runtimeRef={runtime} virtualKeysRef={keys}
           controlsLocked={locked} isUnderground undergroundBounds={ROOM_BOUNDS} footstepType="stone"
@@ -173,7 +175,16 @@ function Room3D({ room, opened, locked, keys, spawn, onPosition, onInteract }: R
 }
 
 // The same labels identify the evidence and safe feed from either camera.
-function roomSigns(room: SanctuaryRoom, opened: boolean): [string, number, number, number][] {
+function roomSigns(room: SanctuaryRoom, opened: boolean, records?: GalleryRecord[]): [string, number, number, number][] {
+  if (room === 'convergence') {
+    const label = (id: GalleryRecord, name: string = galleryNotes[id].title) =>
+      records?.includes(id) ? '✓ ' + name : name
+    return [
+      [label('roots'), -5.7, 1.65, -1.35], [label('spill'), -5.7, 2, -11.35],
+      [label('lower'), 5.65, 1.55, -6.75], [label('cap', 'Sealed return'), 0, 2.45, -5.5],
+      [label('basin', 'Basin controls'), 0, 1.95, -15], ['Sanctuary', 0, 2, 6.85],
+    ]
+  }
   if (room === 'annex') return [
     ['Seli · Ward rolls', 3.1, 2.1, -4.6], ['Tally · 44', -3.5, 1.6, -3.8],
   ]
@@ -198,7 +209,7 @@ function BronzePlate({ text, position }: { text: string; position: [number, numb
     pen.fillStyle = '#ffe8b5'
     pen.textAlign = 'center'
     pen.font = 'bold 36px sans-serif'
-    pen.fillText(text, 192, 52)
+    pen.fillText(text, 192, 52, 360)
     const map = new CanvasTexture(face)
     map.colorSpace = SRGBColorSpace
     return map
@@ -211,20 +222,52 @@ function BronzePlate({ text, position }: { text: string; position: [number, numb
   )
 }
 
-function RoomProps3D({ room, opened }: { room: SanctuaryRoom; opened: boolean }) {
+// Inlays use the same footprint and orientation on the stonework in both views.
+function galleryDetails() {
+  const pieces: { x: number; y: number; z: number; w: number; h: number; d: number; color: string; angle: number }[] = []
+  const add = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, angle = 0) =>
+    pieces.push({ x, y, z, w, h, d, color, angle })
+  const brass = '#e8b767'
+  add(-5.98, .62, 0, 1.4, .08, 3.8, '#523c2b')
+  add(-6, .71, 0, .12, .11, 3.6, '#c6b884')
+  for (const side of [-1, 1]) {
+    for (const z of [-1.2, -.45, .3, 1.05]) add(-6 + side * .28, .73, z, .18, .12, .84, '#adc780', side * .76)
+    add(0, 1.33, -5, .28, .22, 4.2, brass, side * .785)
+    add(5.98 + side * .65, .72, -5, .16, .45, 4.9, '#96865e')
+  }
+  add(0, 1.23, -5, 2.95, .08, 3, '#283b35')
+  add(5.98, .57, -5, 1.2, .1, 4.85, '#40868a')
+  add(5.98, .69, -6.2, .78, .14, .18, brass)
+  for (let i = 0; i < 6; i++) {
+    const height = .15 + i * .15
+    add(-5.98, .35 + height / 2, -8.55 - i * .58, 1.6, height, .54, i % 2 ? '#859b8f' : '#acbca7')
+    add(5.98, .64, -5.7 + i * .43, .53, .03, .065, '#93cfbe', i % 2 ? .3 : -.3)
+  }
+  for (const i of [-1, 0, 1]) add(i * .75, 1.04, -14.85, .13, .1, 1.12, brass)
+  add(0, 1.06, -14.85, 2.4, .09, .11, brass)
+  return pieces
+}
+const details = galleryDetails().sort((a, b) => a.y - b.y)
+
+function RoomProps3D({ room, opened, records }: Pick<RoomProps, 'room' | 'opened' | 'records'>) {
   const amber = '#f5bc62'
   return (
     <>
-      {roomSigns(room, opened).map(([text, x, y, z]) => (
+      {roomSigns(room, opened, records).map(([text, x, y, z]) => (
         <BronzePlate key={text} text={text} position={[x, y, z]} />
       ))}
       {roomGuides[room].map(([x, z]) => (
-        <group key={z} position={[x, .035, z]}>
+        <group key={`${x},${z}`} position={[x, .035, z]}>
           <mesh><boxGeometry args={[.22, .07, .14]} /><meshBasicMaterial color={amber} /></mesh>
           <mesh position={[.38, 0, 0]}><boxGeometry args={[.22, .07, .14]} /><meshBasicMaterial color={amber} /></mesh>
         </group>
       ))}
-      {room === 'annex' ? (
+      {room === 'convergence' ? details.map(({ x, y, z, w, h, d, angle, color }, index) => (
+        <mesh key={index} position={[x, y, z]} rotation={[0, angle, 0]}>
+          <boxGeometry args={[w, h, d]} />
+          <meshStandardMaterial color={color} roughness={.65} />
+        </mesh>
+      )) : room === 'annex' ? (
         <>
           {[0, 1, 2].map((i) => (
             <mesh key={i} position={[2.2 + i * .72, 1.32, -4.61]} rotation={[0, 0, Math.PI / 2]}>
@@ -299,7 +342,7 @@ function RoomProps3D({ room, opened }: { room: SanctuaryRoom; opened: boolean })
   )
 }
 
-function Room2D({ room, opened, locked, keys, spawn, onPosition, onInteract }: RoomProps) {
+function Room2D({ room, opened, records, locked, keys, spawn, onPosition, onInteract }: RoomProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   // The live coordinates are initialized on mount and survive puzzle overlays.
   const initial = roomPixel(spawn.x, spawn.z)
@@ -316,7 +359,7 @@ function Room2D({ room, opened, locked, keys, spawn, onPosition, onInteract }: R
     const rects = blocks.map(({ x, z, width, depth }) => ({
       ...roomPixel(x - width / 2, z - depth / 2), width: width * ROOM_METRE, height: depth * ROOM_METRE,
     }))
-    const signs = roomSigns(room, opened)
+    const signs = roomSigns(room, opened, records)
     const resize = () => {
       element.width = element.clientWidth
       element.height = element.clientHeight
@@ -375,7 +418,7 @@ function Room2D({ room, opened, locked, keys, spawn, onPosition, onInteract }: R
       window.removeEventListener('blur', blur)
       window.removeEventListener('resize', resize)
     }
-  }, [keys, room, blocks, opened])
+  }, [keys, room, blocks, opened, records])
   return <canvas className="sanctuary-canvas" ref={canvas} />
 }
 
@@ -422,7 +465,19 @@ function drawRoom(
       ctx.fillRect(glyph.x - 3, glyph.y - 14, 6, 28)
     }
   }
-  const marks = room === 'annex' ? ['rack', 'exit'] as const : ['exit', 'gallery', 'tablet', 'console', 'gate'] as const
+  if (room === 'convergence') {
+    for (const { x, z, w, d, color, angle } of details) {
+      const p = local(x, z)
+      ctx.save()
+      ctx.translate(p.x, p.y)
+      ctx.rotate(-angle)
+      ctx.scale(ROOM_METRE, ROOM_METRE)
+      ctx.fillStyle = color
+      ctx.fillRect(-w / 2, -d / 2, w, d)
+      ctx.restore()
+    }
+  }
+  const marks = room === 'convergence' ? galleryStations : room === 'annex' ? ['rack', 'exit'] as const : ['exit', 'gallery', 'tablet', 'console', 'gate'] as const
   for (const id of marks) {
     if ((id === 'gate' || id === 'tablet') && !opened) continue
     const p = local(INTERIOR_STATIONS[id].x, INTERIOR_STATIONS[id].z)
@@ -444,7 +499,7 @@ function drawRoom(
       ctx.fillStyle = '#c2a685'
       ctx.beginPath(); ctx.arc(vessel.x, vessel.y, 7, 0, Math.PI * 2); ctx.fill()
     }
-  } else {
+  } else if (room === 'sanctuary') {
     const p = local(3.8, -7.1)
     ctx.strokeStyle = '#322726'
     ctx.lineWidth = 4

@@ -1,14 +1,15 @@
-import { readGameSave, saveGame, SAVE_KEY, type TidelineSaveData } from './saveManager.ts'
+import { migrateUnderLock, readGameSave, writeSnapshot, type WriteIssue, SAVE_KEY, type TidelineSaveData } from './saveManager.ts'
 
 export const SAVE_LOCK_NAME = `${SAVE_KEY}:writer`
 
 export interface SaveSession {
   initialSave: TidelineSaveData | null
   write: (data: TidelineSaveData) => boolean
+  lastIssue: () => WriteIssue | undefined
   release: () => void
 }
 
-export type SaveSessionIssue = 'invalid' | 'read_failed' | 'locking_unavailable' | 'handoff_failed'
+export type SaveSessionIssue = WriteIssue | 'read_failed' | 'locking_unavailable' | 'handoff_failed'
 
 export function waitForSaveSession(
   onAcquired: (session: SaveSession) => void,
@@ -27,7 +28,14 @@ export function waitForSaveSession(
       // Hold the browser lock during validation, then publish a writer only
       // for a valid snapshot or a confirmed empty save slot.
       const result = readGameSave()
-      if (result.status === 'read_failed' || result.status === 'invalid') return result.status
+      if (result.status !== 'missing' && result.status !== 'loaded') return result.status
+      let expected: string | null = null
+      if (result.status === 'loaded') {
+        const migration = migrateUnderLock(result)
+        if (!migration.ok) return migration.issue
+        expected = migration.raw
+      }
+      let lastIssue: WriteIssue | undefined
 
       let held = true
       const ownership = new Promise<void>((resolve) => {
@@ -40,7 +48,18 @@ export function waitForSaveSession(
       try {
         onAcquired({
           initialSave: result.status === 'loaded' ? result.save : null,
-          write: (data) => held && saveGame(data),
+          lastIssue: () => lastIssue,
+          write: (data) => {
+            if (!held) return false
+            const outcome = writeSnapshot(data, expected)
+            if (!outcome.ok) {
+              lastIssue = outcome.issue
+              return false
+            }
+            lastIssue = undefined
+            expected = outcome.raw
+            return true
+          },
           release,
         })
         await ownership

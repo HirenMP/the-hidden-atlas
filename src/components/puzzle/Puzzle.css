@@ -408,3 +408,33 @@
     padding-inline: 14px;
   }
 }
+
+.basin-mark {
+  position: absolute;
+  top: 4%;
+  left: 7%;
+  font: 700 .8rem/1.1 system-ui, sans-serif;
+  color: #ffe4ab;
+}
+
+.basin-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  max-width: 390px;
+  margin: -.45rem auto 0;
+  text-align: center;
+  font-size: clamp(.78rem, 2.2vw, .92rem);
+  color: #ffe4ab;
+}
+
+.basin-flow span {
+  background: #172621;
+  border: 1px solid #756444;
+  border-radius: .5rem;
+  padding: .35rem .1rem;
+  overflow-wrap: anywhere;
+}
+
+.basin-flow strong { display: block; }
+.basin-flow [data-supplied="true"] { color: #91f4db; border-color: #479c8c; background: #103432; }

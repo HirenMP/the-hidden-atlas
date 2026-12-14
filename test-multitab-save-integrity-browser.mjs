@@ -4,7 +4,7 @@ import { DISCOVERY_SITES_PHASE1 } from './src/game/engine/forestMap.ts'
 import { SURVEY_CHART_ID } from './src/game/observatory/silentMeridian.ts'
 import { puzzleLevels } from './src/game/puzzleLevels.ts'
 import { simulateWater } from './src/game/puzzleLogic.ts'
-import { SAVE_KEY } from './src/game/save/saveManager.ts'
+import { SAVE_KEY, SAVE_VERSION } from './src/game/save/saveManager.ts'
 import { SAVE_LOCK_NAME } from './src/game/save/saveSession.ts'
 import { createInitialStoryState } from './src/game/story/storyManager.ts'
 
@@ -249,7 +249,7 @@ try {
       await expectWaiting(observer)
       await preview(observer).getByText(/Chapter 2/).waitFor()
       const saved = await read(observer)
-      assert.equal(saved.version, 4)
+      assert.equal(saved.version, SAVE_VERSION)
       assert.deepEqual(saved.player.relics, fixture.player.relics)
       assert.equal(saved.player.xp, 800)
       assert.equal(saved.quests.activeQuestId, null)

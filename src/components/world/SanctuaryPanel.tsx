@@ -1,3 +1,5 @@
+import { BASIN, basinReady } from '../../game/sanctuary/basin'
+import { convergenceNote, galleryObjective, inspections, inspectionIds, type GalleryAction } from '../../game/sanctuary/convergence'
 import { useState } from 'react'
 import PuzzleBoard from '../puzzle/PuzzleBoard'
 import { ThresholdDialog } from './ThresholdPanel'
@@ -8,14 +10,19 @@ import {
   verifyCrossingReturns, type SanctuaryProgress,
 } from '../../game/sanctuary/sanctuaryProgress'
 
-export type SanctuaryPanelState = SanctuaryStation | 'board' | 'replay'
+export type SanctuaryPanelState = SanctuaryStation | 'convergenceBoard' | 'board' | 'replay'
 
 export default function SanctuaryPanel({
-  panel, progress, failed, onClose, onRead, onMatch, onOpenBoard, onLeave, onWin, onRotate,
+  panel, progress, failed, onEnding, onOpenBasin, onBasinEdit, onBasinRelease, onGallery, onClose, onRead, onMatch, onOpenBoard, onLeave, onWin, onRotate,
 }: {
   panel: SanctuaryPanelState
   progress: SanctuaryProgress
   failed: boolean
+  onEnding: () => void
+  onOpenBasin: () => void
+  onBasinEdit: (board: PuzzleLevel) => boolean
+  onBasinRelease: (board: PuzzleLevel) => false | void
+  onGallery: (action: GalleryAction) => void
   onClose: () => void
   onRead: (id: 'rack' | 'tablet') => void
   onMatch: (seals: string[]) => void
@@ -27,13 +34,19 @@ export default function SanctuaryPanel({
   const [seals, setSeals] = useState<string[]>(['', '', ''])
   const [mismatch, setMismatch] = useState(false)
   const titles: Record<SanctuaryPanelState, string> = {
+    convergenceBoard: BASIN.name,
+    roots: inspections.roots.title, spill: inspections.spill.title, lower: inspections.lower.title,
+    cap: inspections.cap.title, basin: 'Basin controls', back: 'Sanctuary passage',
     rack: 'Crossing Allocations', gallery: 'Crossing Return', tablet: 'Reading the Flood Marks',
     console: 'Sealed Core Console', exit: 'Return to the Abyssal Wilds', gate: 'Convergence Gallery Entrance',
     board: 'Service Gate', replay: 'Replay Service Feed',
   }
+  const records = progress.records ?? []
+  const inspection = panel === 'roots' || panel === 'spill' || panel === 'lower' || panel === 'cap' ? panel : null
+  const supplied = progress.basin?.solved && inspection !== 'cap'
   const solving = panel === 'board' || panel === 'replay'
   return (
-    <ThresholdDialog title={titles[panel]} eyebrow="The Last Sanctuary" board={solving} onClose={onClose}>
+    <ThresholdDialog title={titles[panel]} eyebrow={progress.room === 'convergence' ? 'Convergence Gallery' : 'The Last Sanctuary'} board={solving || panel === 'convergenceBoard'} onClose={onClose}>
       {panel === 'rack' && (
         <>
           <p>Crossing day · Dawn · Seli, keeper’s apprentice</p>
@@ -104,7 +117,58 @@ export default function SanctuaryPanel({
           <p>The service gate is open. The Counterseal certifies the final controls.</p>
           <blockquote>“Keep the roots fed, give the flood a way out, and leave the lower water moving.” — Nera</blockquote>
           <OutletNotes />
-          <p role="status">Final Chapter available · The Return of the Tide</p>
+          <p role="status">{progress.basin?.solved ? 'Basin Convergence solved' : 'Final Chapter available'} · The Return of the Tide</p>
+          <button className="primary-button" type="button" onClick={() => onGallery('gate')}>Enter Convergence Gallery</button>
+        </>
+      )}
+      {inspection && (
+        <>
+          <p><strong>{inspections[inspection].mark} · {supplied ? 'Supplied' : inspections[inspection].state}</strong></p>
+          <p>{supplied && 'Before the release · '}{inspections[inspection].detail}</p>
+          {inspection === 'cap' && <blockquote>{NERA_ORDER} — Nera</blockquote>}
+          <p>{inspections[inspection].lesson}</p>
+          {records.includes(inspection)
+            ? <p role="status">Recorded in the Journal. {progress.basin?.solved ? 'All three safe outlets share one current.' : galleryObjective(records)}</p>
+            : <button type="button" className="primary-button" onClick={() => onGallery(inspection)}>Record inspection</button>}
+        </>
+      )}
+      {panel === 'back' && (
+        <>
+          <p>The dry passage leads back to the service gate. Your inspection notes stay in the Journal.</p>
+          <button className="primary-button" type="button" onClick={() => onGallery('back')}>Walk back to the gate</button>
+        </>
+      )}
+      {panel === 'convergenceBoard' && (
+        <PuzzleBoard level={BASIN} initialRotations={progress.basin?.rotations}
+          onBasinEdit={onBasinEdit} onComplete={onBasinRelease} onNextSection={onEnding}
+          completionCopy={{
+            title: 'Three outlets supplied',
+            description: 'The root beds, spillway and lower channel share one current. The central return remains sealed.',
+            nextLabel: 'Read the crossing record',
+          }} />
+      )}
+      {panel === 'basin' && progress.basin?.solved && (
+        <>
+          <p role="status">Basin Convergence solved. All three outlets are supplied. The central return remains sealed.</p>
+          {progress.ending?.presentation === 'epilogue_pending' && <button className="primary-button" onClick={onEnding}>Read the crossing record</button>}
+          {progress.ending?.presentation === 'seen' && <p>Campaign complete. The Story tab in your Journal holds the ending and credits.</p>}
+        </>
+      )}
+      {panel === 'basin' && !progress.basin?.solved && (
+        <>
+          {basinReady(progress) && <button type="button" className="primary-button" onClick={onOpenBasin}>Open Basin Convergence</button>}
+          <p>Three cuts meet on the rim. A fourth line ends beneath a bronze seal.</p>
+          <ul aria-label="Inspection log">{inspectionIds.map(id => (
+            <li key={id}>{inspections[id].title} · {records.includes(id) ? inspections[id].state : 'Uninspected'}</li>
+          ))}</ul>
+          {inspectionIds.every(id => records.includes(id)) ? (
+            <>
+              <p>{convergenceNote}</p>
+              {records.includes('basin')
+                ? <p role="status">Checkpoint saved at the basin controls. One waterline is in your Journal.</p>
+                : <button className="primary-button" type="button" onClick={() => onGallery('basin')}>Record one waterline and save checkpoint</button>}
+            </>
+          ) : <p role="status">{galleryObjective(records)}</p>}
         </>
       )}
       {panel === 'exit' && (
@@ -130,7 +194,7 @@ export default function SanctuaryPanel({
           {panel === 'board' && progress.completed && <OutletNotes />}
         </>
       )}
-      {failed && !solving && <p role="alert">Progress could not be saved. Check browser storage and try again.</p>}
+      {failed && !solving && panel !== 'convergenceBoard' && <p role="alert">Progress could not be saved. Check browser storage and try again.</p>}
     </ThresholdDialog>
   )
 }

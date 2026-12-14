@@ -9,6 +9,7 @@ import type {
 
 import { rotateTile, simulateWater } from '../../game/puzzleLogic'
 
+import { BASIN, basinHints, evaluateBasin, outlets } from '../../game/sanctuary/basin'
 import PuzzleTile from './PuzzleTile'
 import PuzzleControls from './PuzzleControls'
 
@@ -18,6 +19,7 @@ interface PuzzleBoardProps {
   level: PuzzleLevel
   initialRotations?: Record<string, TileRotation>
   onRotationsChange?: (rotations: Record<string, TileRotation>) => void
+  onBasinEdit?: (board: PuzzleLevel) => boolean
   onComplete?: (level: PuzzleLevel) => void | false
   completionCopy?: { title: string; description: string; nextLabel: string }
   onNextSection?: () => void
@@ -41,24 +43,32 @@ function PuzzleBoard({
   level,
   initialRotations,
   onRotationsChange,
+  onBasinEdit,
   onComplete,
   completionCopy,
   onNextSection,
   hasNextSection = true,
   onReturnToMap,
 }: PuzzleBoardProps) {
+  const isBasin = level.id === BASIN.id
   const [tiles, setTiles] = useState(() => createInitialTiles(level, initialRotations))
   const [history, setHistory] = useState<PuzzleTileData[][]>([])
   const [waterResult, setWaterResult] =
     useState<WaterFlowResult | null>(null)
-  const [hintVisible, setHintVisible] = useState(false)
+  const [hintStep, setHintStep] = useState(0)
   const [completed, setCompleted] = useState(false)
 
   const updateTiles = (next: typeof tiles) => {
+    if (isBasin && !onBasinEdit?.({ ...level, tiles: next })) {
+      setWaterResult({ success: false, connectedTiles: [], reachedDestination: false,
+        message: 'Move could not be saved. The previous layout is intact. Try the move again.' })
+      return false
+    }
     setTiles(next)
     onRotationsChange?.(Object.fromEntries(next
       .filter(({ tile }) => !tile.fixed && tile.kind !== 'empty')
       .map(({ tile }) => [tile.id, tile.rotation])))
+    return true
   }
 
   // Rotate a movable tile.
@@ -76,16 +86,15 @@ function PuzzleBoard({
       return
     }
 
+    if (!updateTiles(tiles.map(cell =>
+      cell.tile.id === tileId
+        ? { ...cell, tile: rotateTile(cell.tile) }
+        : cell
+    ))) return
     setHistory(previous => [
       ...previous,
       tiles.map(cell => ({ ...cell.tile })),
     ])
-
-    updateTiles(tiles.map(cell =>
-      cell.tile.id === tileId
-        ? { ...cell, tile: rotateTile(cell.tile) }
-        : cell
-    ))
 
     setWaterResult(null)
   }
@@ -96,10 +105,10 @@ function PuzzleBoard({
 
     const previousTiles = history[history.length - 1]
 
-    updateTiles(tiles.map(cell => {
+    if (!updateTiles(tiles.map(cell => {
       const previousTile = previousTiles.find(tile => tile.id === cell.tile.id)
       return previousTile ? { ...cell, tile: previousTile } : cell
-    }))
+    }))) return
 
     setHistory(previous => previous.slice(0, -1))
     setWaterResult(null)
@@ -107,16 +116,16 @@ function PuzzleBoard({
 
   // Restart the puzzle.
   const handleRestart = () => {
-    updateTiles(createInitialTiles(level))
+    if (!updateTiles(createInitialTiles(level))) return
     setHistory([])
     setWaterResult(null)
-    setHintVisible(false)
+    setHintStep(0)
     setCompleted(false)
   }
 
   // Display a contextual hint.
   const handleHint = () => {
-    setHintVisible(true)
+    setHintStep(step => isBasin ? step % basinHints.length + 1 : 1)
   }
 
   // Simulate the water flow.
@@ -131,9 +140,9 @@ function PuzzleBoard({
       })),
     }
 
-    const result = simulateWater(currentLevel)
+    const result = isBasin ? evaluateBasin(currentLevel) : simulateWater(currentLevel)
 
-    if (result.success && onComplete?.(currentLevel) === false) {
+    if (result.success && ((isBasin && !onComplete) || onComplete?.(currentLevel) === false)) {
       setWaterResult({
         ...result,
         success: false,
@@ -150,14 +159,15 @@ function PuzzleBoard({
     onNextSection?.()
   }
 
-  const connectedTileIds = waterResult?.connectedTiles ?? []
+  const flow = isBasin ? evaluateBasin({ ...level, tiles }) : null
+  const connectedTileIds = flow?.connectedTiles ?? waterResult?.connectedTiles ?? []
 
   return (
     <section className="puzzle-container">
 
       <div className="puzzle-heading">
         <p className="eyebrow">ANCIENT WATER SYSTEM</p>
-        <h2>{level.name}</h2>
+        {!flow && <h2>{level.name}</h2>}
         <p>{level.description}</p>
       </div>
 
@@ -172,6 +182,9 @@ function PuzzleBoard({
           <PuzzleTile
             key={cell.tile.id}
             tile={cell.tile}
+            outlet={flow ? outlets.find(o => o.row === cell.row && o.col === cell.col)?.name : undefined}
+            describePorts={Boolean(flow)}
+            locked={Boolean(flow && completed)}
             row={cell.row}
             col={cell.col}
             onRotate={handleRotate}
@@ -179,6 +192,16 @@ function PuzzleBoard({
           />
         ))}
       </div>
+
+      {flow && (
+        <div className="basin-flow" aria-live="polite" aria-atomic="true">
+          {outlets.map(({ name }, i) => (
+            <span key={name} data-supplied={flow.reached[i]}>
+              {name}<strong>{flow.reached[i] ? '✓ Supplied' : 'Dry'}</strong>
+            </span>
+          ))}
+        </div>
+      )}
 
       {!completed && (
         <PuzzleControls
@@ -190,9 +213,9 @@ function PuzzleBoard({
         />
       )}
 
-      {hintVisible && !completed && (
-        <div className="puzzle-feedback">
-          {level.hint ??
+      {hintStep > 0 && !completed && (
+        <div className="puzzle-feedback" aria-live="polite">
+          {flow ? `Hint ${hintStep}/${basinHints.length} · ${basinHints[hintStep - 1]}` : level.hint ??
             'Follow the water from the source. Each pipe must connect to its neighbouring tile without leaving a gap.'}
         </div>
       )}
@@ -213,7 +236,7 @@ function PuzzleBoard({
           role="status"
           aria-live="polite"
         >
-          <span className="completion-badge">✦ ANCIENT GATE RESTORED ✦</span>
+          <span className="completion-badge">{flow ? '✦ BASIN BALANCED ✦' : '✦ ANCIENT GATE RESTORED ✦'}</span>
           <h3 className="completion-title">{completionCopy?.title ?? 'Pathway Awakening Complete!'}</h3>
           <p className="completion-desc">
             {completionCopy?.description ??
