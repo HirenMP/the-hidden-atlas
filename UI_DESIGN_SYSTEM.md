@@ -133,3 +133,17 @@ Scoped under `.world-hud-container`. Film-black translucent panels, hairline bon
 
 ### 16.4 In-world map rules
 Chrome uses the atlas skin; canvas drawing, coordinates and filters are unchanged. The chart carries a permanent note: it is a schematic of explored ground, not a survey-accurate plan of the 3D world. Only locations already in game data are plotted; Locations 4–6 are not invented.
+
+---
+
+## 17. Global atlas and navigation hierarchy
+
+Hierarchy: **Global atlas → Continent → Region → Location → Mission → Discovery** (master plan §3.2, §8.2). Today the Global atlas, one fictional expedition (Survey 01), its regions, locations and missions are real; continents are orientation only.
+
+- **Rendering decision:** a lightweight 2D SVG world sheet (Equal Earth projection), not a WebGL globe. Reasons: no new dependency, no WebGL requirement to reach the expedition, no GPU resources to dispose, trivially accessible, and the continents carry no content that benefits from rotation. The chunk (`WorldSheet`) is lazy-loaded; the initial bundle is unchanged apart from a few kilobytes of UI.
+- **Geography:** Natural Earth 1:110m only (see `ASSET_ATTRIBUTIONS.md` §8). Never hand-drawn or generated. Continent outlines only: no national boundaries, no territorial styling.
+- **Honesty rules:** a continent with no expedition says "Not yet surveyed" and offers no action. No percentages, counts of empty locations or fake markers. The Forest Basin is a separate record ("Fictional · geographic placement unconfirmed") and is never plotted.
+- **Palette:** ocean `#1c3b45`, land tinted per continent in muted natural tones, film-black frame, ember used only for emphasis. Names are always written; selection is shown by brightening the chosen continent, dimming the rest, labelling and the dossier note, never colour alone.
+- **Interaction:** pointer drag, wheel, +/− buttons, keyboard (arrows pan, + − zoom, 0 reset), Reset button, accessible continent index with `aria-pressed`, selectable continent paths (Enter/Space), "← Whole atlas" clears selection. Focus ring 3px; touch targets ≥ 48px; reduced motion removes transitions.
+- **Return paths:** Home → Global atlas → "Current expedition" opens the location dossier in one step; "Open the Forest Basin" opens the regional survey; Back from the survey returns to the Global atlas; "Resume exploring" returns to the field.
+- **Extending:** add a continent expedition by putting its id in `CONTINENTS[].expeditions` and supplying real content; the index then reads "N charted". Add the expedition record next to `FOREST_BASIN_RECORD`; do not reuse the fictional one.

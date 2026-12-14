@@ -219,3 +219,29 @@
   .an-sheet--animate { transition: none; }
   .an-button { transition: none; }
 }
+
+/* ---------- Global atlas (Phase 5) ---------- */
+.ga-viewport { background: #0a1213; cursor: grab; }
+.ga-sheet { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+.ga-viewport:has(.ga-sheet:focus-visible) { outline: 3px solid var(--atlas-focus); outline-offset: 2px; }
+.ga-ocean { fill: #1c3b45; }
+.ga-frame { fill: none; stroke: rgba(236, 227, 204, 0.4); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ga-grat { pointer-events: none; fill: none; stroke: rgba(236, 227, 204, 0.14); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.ga-land { fill: #7d8466; stroke: none; }
+.ga-continent { stroke-width: 0.7; stroke-linejoin: round; cursor: pointer; transition: opacity var(--atlas-dur-base) var(--atlas-ease), filter var(--atlas-dur-base) var(--atlas-ease); outline: none; }
+.ga-continent:hover { filter: brightness(1.12); }
+.ga-continent--selected:hover { filter: brightness(1.22) saturate(1.1); }
+.ga-continent--dim { opacity: 0.55; }
+.ga-continent--selected { filter: brightness(1.22) saturate(1.1); }
+.ga-continent:focus-visible { outline: 3px solid var(--atlas-focus); outline-offset: 2px; }
+.ga-label--selected { font-weight: 800; fill: #000; }
+.ga-label { font-family: var(--atlas-font-label); font-weight: 700; letter-spacing: 0.16em; fill: #14201f; paint-order: stroke; stroke: rgba(236, 232, 214, 0.78); stroke-width: 2.4px; stroke-linejoin: round; pointer-events: none; }
+.ga-loading { margin: 0; padding: var(--atlas-space-5); font-family: var(--atlas-font-mono); font-size: var(--atlas-fs-small); color: var(--an-muted); }
+.ga-swatch { display: inline-block; width: 22px; height: 14px; border: 1px solid rgba(236, 227, 204, 0.3); flex: none; }
+.ga-swatch--land { background: linear-gradient(90deg, #a8996b, #6e8e60); }
+.ga-swatch--sea { background: #1c3b45; }
+.ga-swatch--grat { background: linear-gradient(rgba(236,227,204,.5), rgba(236,227,204,.5)) center / 100% 1px no-repeat, #1c3b45; }
+.ga-record { border-top: 3px solid var(--atlas-ember); padding-top: var(--atlas-space-3); }
+@media (prefers-reduced-motion: reduce) { .ga-continent { transition: none; } }
+@media (forced-colors: active) { .ga-continent { stroke: CanvasText !important; } }
+@media (max-width: 900px) { .an-viewport.ga-viewport { flex: none; height: auto; min-height: 0; aspect-ratio: 2 / 1.05; } }

@@ -6,6 +6,7 @@ import { AtlasHeader, BasisStamp } from './atlas/AtlasHeader'
 import {
   getCurrentLocationId, locationStatus, PLOTTED_LOCATION_IDS, RECORD_BASIS_LABEL, STATUS_LABEL, type LocationStatus,
 } from './atlas/atlasData'
+import GlobalAtlas from './atlas/GlobalAtlas'
 import { SurveyCanvas } from './atlas/SurveyCanvas'
 import { SHEET_SIZE } from './atlas/surveyTerrain'
 import './atlas/atlas.css'
@@ -37,13 +38,36 @@ function Glyph({ status, current }: { status: LocationStatus; current?: boolean 
   )
 }
 
-export default function AdventureMap({
+/** Presentation memory only (not persisted): returning from a dossier lands back on the survey the player left. */
+let rememberedLevel: 'global' | 'basin' = 'global'
+
+export default function AdventureMap(props: AdventureMapProps) {
+  const [level, setLevel] = useState<'global' | 'basin'>(rememberedLevel)
+  const go = (next: 'global' | 'basin') => { rememberedLevel = next; setLevel(next) }
+  const { locations = defaultLocations, completedLocationIds = [], readOnly = false, onNavigate, onSelectLocation } = props
+  if (level === 'basin') return <BasinSurvey {...props} onBackToGlobal={() => go('global')} />
+  const currentId = getCurrentLocationId(locations, completedLocationIds)
+  const current = locations.find((l) => l.id === currentId)
+  return (
+    <GlobalAtlas
+      readOnly={readOnly}
+      current={current}
+      onHome={() => { rememberedLevel = 'global'; onNavigate('home') }}
+      onOpenBasin={() => go('basin')}
+      onOpenCurrent={() => { if (current && !readOnly) onSelectLocation?.(current) }}
+      onResume={() => onNavigate('world')}
+    />
+  )
+}
+
+function BasinSurvey({
   locations = defaultLocations,
   readOnly = false,
   completedLocationIds = [],
   onNavigate,
   onSelectLocation,
-}: AdventureMapProps) {
+  onBackToGlobal,
+}: AdventureMapProps & { onBackToGlobal: () => void }) {
   const [selection, setSelection] = useState<Selection>(null)
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 })
   const [animate, setAnimate] = useState(false)
@@ -146,10 +170,11 @@ export default function AdventureMap({
   return (
     <main className="an-screen">
       <AtlasHeader
-        backLabel="Home"
-        onBack={() => onNavigate('home')}
+        backLabel="Global atlas"
+        onBack={onBackToGlobal}
         trail={[
           { label: 'The Hidden Atlas' },
+          { label: 'Global atlas' },
           { label: 'Survey 01 · The Forest Basin', current: !selection },
           ...(selectedRegion ? [{ label: selectedRegion.name, current: true }] : []),
           ...(selectedLocation ? [{ label: selectedLocation.name, current: true }] : []),
