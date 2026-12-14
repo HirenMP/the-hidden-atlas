@@ -82,14 +82,17 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    // Visual pass: water now takes part in scene fog (atmospheric perspective).
+    fog: true,
     uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       uTime: SHARED_WATER_TIME,
       uFlowSpeed: sharedSet.uFlowSpeed,
       uRestored: sharedSet.uRestored,
       uReflect: sharedSet.uReflect,
       uDeepColor: sharedSet.uDeepColor,
       uShallowColor: sharedSet.uShallowColor,
-      uFoamColor: { value: new THREE.Color('#c8f4f9') },
+      uFoamColor: { value: new THREE.Color('#c9d6d2') },
       uSunDir: { value: new THREE.Vector3(0.55, 0.75, 0.35).normalize() },
     },
     vertexShader: `
@@ -98,6 +101,7 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vNormal;
+      #include <fog_pars_vertex>
 
       void main() {
         vUv = uv;
@@ -107,7 +111,9 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
         vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
         vWorldPos = worldPosition.xyz;
         vNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        vec4 mvPosition = viewMatrix * worldPosition;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }
     `,
     fragmentShader: `
@@ -123,6 +129,7 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vNormal;
+      #include <fog_pars_fragment>
 
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -164,12 +171,14 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
         float sunRefl = pow(max(dot(reflDir, uSunDir), 0.0), 5.0);
 
         vec3 baseCol = mix(uShallowColor, uDeepColor, depthFactor);
-        vec3 skyTint = mix(vec3(0.42, 0.68, 0.74), vec3(0.92, 0.78, 0.56), sunRefl) * fresnel * (0.3 + uReflect * 0.38);
+        // Visual pass: sky reflection matched to the slate/haze sky (was a cyan sheen that made
+        // the river read as an opaque milky band at grazing angles).
+        vec3 skyTint = mix(vec3(0.44, 0.52, 0.52), vec3(0.88, 0.76, 0.58), sunRefl) * fresnel * (0.22 + uReflect * 0.3);
 
         // Shoreline & rapid water foam
-        float shoreFoam = smoothstep(0.68, 0.96, edgeDist + (ripple - 0.5) * 0.25);
+        float shoreFoam = smoothstep(0.8, 0.98, edgeDist + (ripple - 0.5) * 0.2);
         float rapidStreaks = smoothstep(0.74, 0.92, ripple) * (0.25 + uRestored * 0.4);
-        float foam = clamp(shoreFoam * 0.65 + rapidStreaks, 0.0, 1.0);
+        float foam = clamp(shoreFoam * 0.5 + rapidStreaks, 0.0, 1.0);
 
         // Subtle cyan bioluminescence accent on restored magic hydraulic flow
         vec3 magicAccent = vec3(0.0, 0.85, 0.95) * (ripple * 0.14 * uRestored);
@@ -179,6 +188,7 @@ function createAnimatedWaterMaterial(sharedSet: WaterUniformSet): THREE.ShaderMa
 
         float alpha = mix(0.42, 0.86, depthFactor) + foam * 0.2;
         gl_FragColor = vec4(col, clamp(alpha * (1.0 - smoothstep(0.92, 1.0, edgeDist)), 0.0, 0.92));
+        #include <fog_fragment>
       }
     `,
   })

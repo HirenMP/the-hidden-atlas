@@ -155,10 +155,12 @@ export function enhanceFoliageMaterial(
     std.transparent = false
     std.depthWrite = true
     std.roughness = Math.max(0.65, std.roughness ?? 0.75)
-    // Natural deep woodland foliage balance without neon glow
-    std.color.setRGB(1.06, 1.14, 0.98)
-    std.emissive.set('#0a1b10')
-    std.emissiveIntensity = 0.16
+    // Natural deep woodland foliage balance without neon glow. Visual pass: the albedo
+    // boost and green self-illumination were lowered so leaves are lit by the sun/sky rather
+    // than glowing uniformly (see 3D_VISUAL_ENHANCEMENT_REPORT.md).
+    std.color.setRGB(0.96, 1.0, 0.9)
+    std.emissive.set('#0b140e')
+    std.emissiveIntensity = 0.08
   }
 
   const useSightlineFade = isLeavesOrFern && enableSightlineFade
@@ -175,6 +177,7 @@ export function enhanceFoliageMaterial(
       uniform float uWindStrength;
       varying vec3 vFoliageWorldPos;
       varying float vBarkLocalY;
+      varying float vFoliageTint;
       ` + shader.vertexShader
 
     shader.vertexShader = shader.vertexShader.replace(
@@ -195,6 +198,8 @@ export function enhanceFoliageMaterial(
       transformed.x += gust * ${windAmp.toFixed(3)} * swayMask * uWindStrength;
       transformed.z += cos(uTime * 1.15 + phase) * ${(windAmp * 0.55).toFixed(3)} * swayMask * uWindStrength;
       vFoliageWorldPos = wVertex.xyz;
+      // Stable per-instance tonal seed (no extra attributes or draw calls)
+      vFoliageTint = fract(sin(wOrigin.x * 12.9898 + wOrigin.z * 78.233) * 43758.5453);
       `
     )
 
@@ -210,6 +215,23 @@ export function enhanceFoliageMaterial(
         #include <map_fragment>
         // Blend damp mossy forest soil skirt around trunk base (clears photogrammetry light ground rim)
         diffuseColor.rgb *= mix(vec3(0.19, 0.16, 0.10), vec3(1.0), smoothstep(0.05, 0.50, vBarkLocalY));
+        `
+      )
+    }
+
+    if (isLeavesOrFern) {
+      shader.fragmentShader =
+        `
+        varying float vFoliageTint;
+        ` + shader.fragmentShader
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+        #include <map_fragment>
+        // Per-plant variation: some cooler/darker, some drier/olive, so canopies stop
+        // reading as one cloned green.
+        diffuseColor.rgb *= mix(vec3(0.82, 0.88, 0.84), vec3(1.05, 1.0, 0.84), vFoliageTint);
         `
       )
     }
@@ -248,7 +270,7 @@ export function enhanceFoliageMaterial(
     }
   }
   std.customProgramCacheKey = () =>
-    `tideline_wind_fade_v4_${windHeightStart}_${windHeightMax}_${windAmp}_${useSightlineFade}_${isBarkOrWood}`
+    `tideline_wind_fade_v5_${windHeightStart}_${windHeightMax}_${windAmp}_${useSightlineFade}_${isBarkOrWood}_${isLeavesOrFern}`
 
   return std
 }

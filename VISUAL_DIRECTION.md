@@ -76,23 +76,33 @@ Each continent/expedition defines: (1) **light** (sun angle, haze, sky colour), 
 
 ## 4. Practical Three.js improvements for Codex (no engine replacement)
 
-Based on `PHASE6_STAGE5_GRAPHICS_ARCHITECTURE.md` and a read of `ForestAtmosphere.tsx` / `GraphicsSettings.ts` (R3F, ACES Filmic, fog, procedural sky dome, drei `Environment` HDRI, directional shadow light, `EffectComposer` with N8AO + Bloom (threshold 1.08, intensity 0.42) + Vignette, existing `sunRaysEnabled`, `particleMultiplier`, adaptive quality). These were **not implemented here**; order is by value per cost. Line numbers/values should be re-verified against Codex's current branch.
+Based on `PHASE6_STAGE5_GRAPHICS_ARCHITECTURE.md` and a read of `ForestAtmosphere.tsx` / `GraphicsSettings.ts` (R3F, ACES Filmic, fog, procedural sky dome, drei `Environment` HDRI, directional shadow light, `EffectComposer` with N8AO + Bloom (threshold 1.08, intensity 0.42) + Vignette, existing `sunRaysEnabled`, `particleMultiplier`, adaptive quality). Order is by value per cost. **Status as of `design/3d-visual-enhancement` (uncommitted; see `3D_VISUAL_ENHANCEMENT_REPORT.md`):** ✅ implemented · ◐ partial · ☐ pending. Line numbers/values should be re-verified against Codex's current branch.
 
 | # | Change | Where | Cost | Preset gate |
 |---|---|---|---|---|
-| 1 | **Colour grade**: teal-leaning shadows, warm highlights, foliage saturation −10–15%, slight contrast curve. Use postprocessing `LUT3DEffect` (small 32³ LUT) or `HueSaturation` + `BrightnessContrast` merged into the existing composer. | `ForestAtmosphere.tsx` EffectComposer | Very low (one merged pass) | All with `postProcessing` |
-| 2 | **Calm the bloom**: raise threshold or drop intensity (~0.42 → ~0.2); let only true emissives (lantern, sun disc) bloom. Removes the "unrealistic glow" look. | same | None | — |
-| 3 | **Height-based fog**: replace uniform fog with exponential height fog (inject into fog chunk via `onBeforeCompile`, or a shared shader chunk) so valleys fill with haze while ridges stay clear; tint toward the sky horizon colour. | `ForestAtmosphere.tsx`, terrain/vegetation materials | Low | All |
-| 4 | **Atmospheric perspective check**: make sure impostors, distant chunks and the water shader all use fog so far layers lose contrast like the home plate does. | `ForestVegetation.tsx`, impostor materials | Low | All |
-| 5 | **Light shafts**: implement the existing `sunRaysEnabled` flag as a handful of additive, camera-facing quads/cones under canopy gaps with noise-animated opacity (very low, ≤ 0.08) rather than full-screen god-rays. | `ForestAtmosphere.tsx` | Low–medium | high+ |
-| 6 | **Shadow quality**: fit the directional shadow frustum to the player (smaller, stable box, texel snapping), tune bias/normalBias, soft PCF; add a cheap blob/contact shadow under props on lower presets. | `ForestAtmosphere.tsx` | Low | per preset |
-| 7 | **Material variation**: per-instance colour jitter (`instanceColor`) and scale/lean jitter for trees, rocks, ruins; world-space macro-variation noise on terrain to break tiling; drive roughness by wetness near water. Reduce uniform brightness of leaf albedo. | `ForestVegetation.tsx`, `ForestTerrain.tsx` | Low | All |
-| 8 | **Ruin storytelling**: decals/texture overlays for water lines, moss on the weather side, soot, chisel marks; instanced rubble at wall bases; a small library of human-trace props (rope, pegs, tarp, crates, a cold fire pit and lantern already exist). | `AncientRuins.tsx`, new prop files | Low–medium | density by preset |
-| 9 | **Sky/time-of-day sets**: ship 3–4 HDRIs (low sun, overcast, dusk, night) and drive fog/sun colour from a single `TimeOfDay` preset. Sun disc + warmer low-angle light for golden hour. | `ForestAtmosphere.tsx`, `public/assets/env/` | Low (one 1k HDR each) | — |
-| 10 | **Water finishing**: depth-faded shoreline and foam using the scene depth where available; restrained specular; keep planar reflections to `waterReflections` presets. | `ForestWater.tsx` | Low–medium | high+ |
-| 11 | **Cinematic-only camera polish**: FOV 38–50° for hero shots, subtle breathing/handheld, shallow depth-of-field and 2.39:1 letterbox in cinematics only, film grain ≤ 0.03. Never in gameplay. | `src/game/cinematics/*` | Low (cinematic only) | cinematic |
-| 12 | **Character grounding**: cloth roughness/AO tuning, remove or shrink emissive amulet glow, lantern as a warm (~2700K) point light with ±3% flicker and a short falloff; pooled lights already limited to 4 slots. | player/camp prop files | Low | All |
-| 13 | **Ambient life**: fewer, better particles (dust in light shafts, midges near water at dusk) in place of generic floating particles. | `ForestAtmosphere.tsx` | Low | scale with `particleMultiplier` |
+| ✅ 1 | **Colour grade**: teal-leaning shadows, warm highlights, foliage saturation −10–15%, slight contrast curve. Use postprocessing `LUT3DEffect` (small 32³ LUT) or `HueSaturation` + `BrightnessContrast` merged into the existing composer. | `ForestAtmosphere.tsx` EffectComposer | Very low (one merged pass) | All with `postProcessing` |
+| ✅ 2 | **Calm the bloom**: raise threshold or drop intensity (~0.42 → ~0.2); let only true emissives (lantern, sun disc) bloom. Removes the "unrealistic glow" look. | same | None | — |
+| ☐ 3 | **Height-based fog**: replace uniform fog with exponential height fog (inject into fog chunk via `onBeforeCompile`, or a shared shader chunk) so valleys fill with haze while ridges stay clear; tint toward the sky horizon colour. | `ForestAtmosphere.tsx`, terrain/vegetation materials | Low | All |
+| ◐ 4 | **Atmospheric perspective check**: make sure impostors, distant chunks and the water shader all use fog so far layers lose contrast like the home plate does. | `ForestVegetation.tsx`, impostor materials | Low | All |
+| ☐ 5 | **Light shafts**: implement the existing `sunRaysEnabled` flag as a handful of additive, camera-facing quads/cones under canopy gaps with noise-animated opacity (very low, ≤ 0.08) rather than full-screen god-rays. | `ForestAtmosphere.tsx` | Low–medium | high+ |
+| ☐ 6 | **Shadow quality**: fit the directional shadow frustum to the player (smaller, stable box, texel snapping), tune bias/normalBias, soft PCF; add a cheap blob/contact shadow under props on lower presets. | `ForestAtmosphere.tsx` | Low | per preset |
+| ◐ 7 | **Material variation**: per-instance colour jitter (`instanceColor`) and scale/lean jitter for trees, rocks, ruins; world-space macro-variation noise on terrain to break tiling; drive roughness by wetness near water. Reduce uniform brightness of leaf albedo. | `ForestVegetation.tsx`, `ForestTerrain.tsx` | Low | All |
+| ☐ 8 | **Ruin storytelling**: decals/texture overlays for water lines, moss on the weather side, soot, chisel marks; instanced rubble at wall bases; a small library of human-trace props (rope, pegs, tarp, crates, a cold fire pit and lantern already exist). | `AncientRuins.tsx`, new prop files | Low–medium | density by preset |
+| ◐ 9 | **Sky/time-of-day sets**: ship 3–4 HDRIs (low sun, overcast, dusk, night) and drive fog/sun colour from a single `TimeOfDay` preset. Sun disc + warmer low-angle light for golden hour. | `ForestAtmosphere.tsx`, `public/assets/env/` | Low (one 1k HDR each) | — |
+| ◐ 10 | **Water finishing**: depth-faded shoreline and foam using the scene depth where available; restrained specular; keep planar reflections to `waterReflections` presets. | `ForestWater.tsx` | Low–medium | high+ |
+| ☐ 11 | **Cinematic-only camera polish**: FOV 38–50° for hero shots, subtle breathing/handheld, shallow depth-of-field and 2.39:1 letterbox in cinematics only, film grain ≤ 0.03. Never in gameplay. | `src/game/cinematics/*` | Low (cinematic only) | cinematic |
+| ☐ 12 | **Character grounding**: cloth roughness/AO tuning, remove or shrink emissive amulet glow, lantern as a warm (~2700K) point light with ±3% flicker and a short falloff; pooled lights already limited to 4 slots. | player/camp prop files | Low | All |
+| ◐ 13 | **Ambient life**: fewer, better particles (dust in light shafts, midges near water at dusk) in place of generic floating particles. | `ForestAtmosphere.tsx` | Low | scale with `particleMultiplier` |
+
+Implementation notes:
+- #1: HueSaturation −0.12 + contrast +0.07, merged with the vignette (High+).
+- #2: threshold 1.2, intensity 0.22.
+- #4: region fog is blended 50% toward a neutral haze, and water now uses fog. Height fog (#3) is still pending.
+- #7: per-instance foliage tint and terrain macro variation are done. Rocks and ruins are not.
+- #9: the sky was regraded to slate/haze. Additional HDRIs are not done.
+- #10: the water sheen and foam were calmed and fog added. Depth-faded shoreline is not done.
+- #12: blocked, because the explorer model is missing.
+- #13: daytime fireflies were toned down to dust motes.
 
 Guardrails: keep puzzle fields readable (grade and fog never applied inside puzzle boards); every addition must be switchable off by preset and covered by the existing adaptive-quality loop; measure against the baseline in `PERFORMANCE_REPORT.md` (AMD 740M, 1280×720) before enabling by default.
 

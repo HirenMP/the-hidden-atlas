@@ -112,10 +112,10 @@ const ForestTerrain = memo(function ForestTerrain() {
         forestDiff.rgb *= vec3(0.46, 0.62, 0.38);
 
         vec4 leavesDiff = texture2D( uLeavesDiff, tileUvDetail );
-        leavesDiff.rgb *= vec3(0.55, 0.46, 0.36);
+        leavesDiff.rgb *= vec3(0.50, 0.45, 0.37);
 
         vec4 trailDiff = texture2D( uTrailDiff, tileUvDetail );
-        trailDiff.rgb *= vec3(0.52, 0.42, 0.32);
+        trailDiff.rgb *= vec3(0.47, 0.42, 0.35);
 
         vec4 groundMix = mix(forestDiff, leavesDiff, leafPatch * 0.68);
         vec4 finalAlbedo = mix(groundMix, trailDiff, max(pathMix * 0.92, wetMix * 0.88));
@@ -127,6 +127,10 @@ const ForestTerrain = memo(function ForestTerrain() {
           finalAlbedo.rgb * vec3(0.76, 0.80, 0.78) + vec3(0.03, 0.035, 0.035),
           slopeStone
         );
+        // Visual pass: low-frequency world-space macro variation breaks texture tiling
+        // and the uniform orange cast across the basin floor.
+        float macroVar = terrainNoise(vWorldXZ * 0.045 + vec2(17.0, 5.0));
+        finalAlbedo.rgb *= mix(vec3(0.84, 0.86, 0.82), vec3(1.06, 1.03, 0.96), macroVar);
         diffuseColor *= finalAlbedo;
         `
       )
@@ -159,7 +163,7 @@ const ForestTerrain = memo(function ForestTerrain() {
         `
       )
     }
-    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v4'
+    mat.customProgramCacheKey = () => 'tideline_terrain_pbr_splat_v5'
     return mat
   }, [])
 
