@@ -1,0 +1,160 @@
+/* Exploration HUD — expedition-instrument skin.
+   Presentation only: colours, borders, type and focus. No layout, no behaviour.
+   Scoped under .world-hud-container so it outranks the legacy ForestWorld.css
+   rules regardless of import order. Diagnostic overlays are intentionally left
+   untouched. */
+.world-hud-container {
+  --hud-panel: rgba(5, 11, 11, 0.86);
+  --hud-panel-solid: #0b1413;
+  --hud-line: rgba(236, 227, 204, 0.22);
+  --hud-line-strong: rgba(236, 227, 204, 0.42);
+  --hud-ink: var(--atlas-bone, #ece3cc);
+  --hud-ink-dim: rgba(236, 227, 204, 0.72);
+  --hud-accent: var(--atlas-ember, #d49a55);
+  --hud-focus: var(--atlas-focus, #f1c27d);
+}
+
+.world-hud-container .forest-hud-block,
+.world-hud-container .hud-stats-card,
+.world-hud-container .hud-compass-pill,
+.world-hud-container .forest-hint-pill,
+.world-hud-container .hud-mini-radar {
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  color: var(--hud-ink);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.world-hud-container .forest-hud-block { border-left: 3px solid var(--hud-accent); }
+
+.world-hud-container .hud-brand,
+.world-hud-container .hud-current-zone,
+.world-hud-container .prompt-site-name {
+  font-family: var(--atlas-font-display, Georgia, serif);
+  color: var(--hud-ink);
+  text-shadow: none;
+}
+.world-hud-container .hud-gps-tag,
+.world-hud-container .compact-coords,
+.world-hud-container .prompt-status-line {
+  font-family: var(--atlas-font-mono, monospace);
+  color: var(--hud-accent);
+  letter-spacing: 0.04em;
+}
+.world-hud-container .compact-obj-text,
+.world-hud-container .hud-region-meta,
+.world-hud-container .prompt-landmark-hint { color: var(--hud-ink-dim); }
+
+.world-hud-container .hud-collapse-btn {
+  background: transparent;
+  border: 1px solid var(--hud-line);
+  border-radius: 3px;
+  color: var(--hud-ink);
+}
+
+/* Vitals: flat gauges, no glow. Fill is distinguished by label, not colour alone. */
+.world-hud-container .vital-track { background: rgba(236, 227, 204, 0.12); border-radius: 1px; }
+.world-hud-container .vital-fill { box-shadow: none; border-radius: 1px; }
+.world-hud-container .vital-health { background: #a65a45; }
+.world-hud-container .vital-stamina { background: #8a9a6a; }
+.world-hud-container .vital-label { font-family: var(--atlas-font-label, sans-serif); color: var(--hud-ink-dim); }
+
+/* Action buttons */
+.world-hud-container .hud-button {
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line-strong);
+  border-radius: 3px;
+  color: var(--hud-ink);
+  font-family: var(--atlas-font-label, sans-serif);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  min-height: var(--atlas-touch-min, 48px);
+  box-shadow: none;
+}
+.world-hud-container .hud-button:hover {
+  background: rgba(212, 154, 85, 0.16);
+  border-color: var(--hud-accent);
+  box-shadow: none;
+}
+.world-hud-container .hud-btn-active {
+  background: rgba(212, 154, 85, 0.22) !important;
+  border-color: var(--hud-accent) !important;
+  color: var(--hud-ink) !important;
+  box-shadow: inset 0 -3px 0 var(--hud-accent);
+}
+.world-hud-container .renderer-notice {
+  background: rgba(5, 11, 11, 0.9) !important;
+  border: 1px solid var(--hud-line-strong) !important;
+  border-left: 3px solid var(--hud-accent) !important;
+  border-radius: 3px;
+  color: var(--hud-ink) !important;
+}
+
+/* Interaction prompt: a ledger slip, not a glowing card */
+.world-hud-container .forest-prompt {
+  background: var(--atlas-ledger, #e4e1d4);
+  color: var(--atlas-text-on-ledger, #1d2420);
+  border: 1px solid #1d2420;
+  border-top: 3px double #1d2420;
+  border-radius: 2px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.world-hud-container .forest-prompt .prompt-glyph { color: #1d2420; filter: none; }
+.world-hud-container .forest-prompt .prompt-site-name { color: #1d2420; }
+.world-hud-container .forest-prompt .prompt-status-line { color: #6b4a1f; }
+.world-hud-container .forest-prompt .prompt-landmark-hint { color: #3b4640; }
+.world-hud-container .forest-inspect-btn {
+  background: #1d2420;
+  color: var(--atlas-bone, #ece3cc);
+  border: 1px solid #1d2420;
+  border-radius: 2px;
+  box-shadow: none;
+  min-height: var(--atlas-touch-min, 48px);
+  font-family: var(--atlas-font-label, sans-serif);
+  letter-spacing: 0.04em;
+}
+.world-hud-container .forest-inspect-btn:hover { background: #2c3a33; box-shadow: none; }
+.world-hud-container .prompt-glow-pulse { animation: none; box-shadow: none; }
+
+/* Visible focus on every HUD control */
+.world-hud-container button:focus-visible,
+.world-hud-container [role='button']:focus-visible {
+  outline: 3px solid var(--hud-focus);
+  outline-offset: 2px;
+}
+.world-hud-container .forest-prompt button:focus-visible { outline-color: #8a5a1c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .world-hud-container .forest-prompt,
+  .world-hud-container .forest-hud-block { animation: none; transition: none; }
+}
+@media (forced-colors: active) {
+  .world-hud-container .forest-hud-block,
+  .world-hud-container .hud-button,
+  .world-hud-container .forest-prompt { border: 1px solid CanvasText; }
+}
+
+/* Quest tracker (mounted inside the HUD) */
+.world-hud-container .quest-tracker-container {
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  border-left: 3px solid var(--hud-accent);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.world-hud-container .tracker-pulse-dot { background: var(--hud-accent); box-shadow: none; animation: none; border-radius: 1px; }
+.world-hud-container .tracker-status-label { font-family: var(--atlas-font-label, sans-serif); color: var(--hud-accent); letter-spacing: 0.14em; font-size: 0.66rem; }
+.world-hud-container .tracker-toggle-btn { color: var(--hud-ink-dim); min-width: 36px; min-height: 36px; }
+.world-hud-container .tracker-toggle-btn:hover { color: var(--hud-ink); }
+.world-hud-container .tracker-title { font-family: var(--atlas-font-display, Georgia, serif); font-weight: 600; color: var(--hud-ink); margin: 4px 0 2px; }
+.world-hud-container .tracker-title-btn { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hud-line-strong); text-underline-offset: 3px; }
+.world-hud-container .objective-bullet { color: var(--hud-accent); }
+.world-hud-container .objective-desc { color: var(--hud-ink-dim); }
+.world-hud-container .tracker-meta-row { color: var(--hud-ink-dim); font-family: var(--atlas-font-mono, monospace); }
+.world-hud-container .tracker-dist-pill { color: var(--hud-ink); background: transparent; border: 1px solid var(--hud-line-strong); border-radius: 2px; }

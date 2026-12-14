@@ -1,3 +1,4 @@
+import { MechanismActions } from '../mechanism/Mechanism'
 
 interface PuzzleControlsProps {
   canUndo: boolean
@@ -8,6 +9,7 @@ interface PuzzleControlsProps {
   isPaused?: boolean
 }
 
+/** Water-puzzle action row. Behaviour is unchanged; presentation comes from MechanismActions. */
 function PuzzleControls({
   canUndo,
   onUndo,
@@ -18,41 +20,15 @@ function PuzzleControls({
 }: PuzzleControlsProps) {
   return (
     <div className="puzzle-controls">
-      <button
-        type="button"
-        className="puzzle-secondary-button"
-        onClick={onUndo}
-        disabled={!canUndo || isPaused}
-      >
-        ↶ Undo
-      </button>
-
-      <button
-        type="button"
-        className="puzzle-secondary-button"
-        onClick={onHint}
-        disabled={isPaused}
-      >
-        Hint
-      </button>
-
-      <button
-        type="button"
-        className="puzzle-secondary-button"
-        onClick={onRestart}
-        disabled={isPaused}
-      >
-        ↻ Restart
-      </button>
-
-      <button
-        type="button"
-        className="puzzle-release-button"
-        onClick={onReleaseWater}
-        disabled={isPaused}
-      >
-        Release the Water
-      </button>
+      <MechanismActions
+        label="Mechanism controls"
+        controls={[
+          { id: 'undo', label: 'Undo', glyph: '↶', onClick: onUndo, disabled: !canUndo || isPaused, hint: 'Undo the last turn' },
+          { id: 'hint', label: 'Hint', onClick: onHint, disabled: isPaused, hint: 'Show a field note' },
+          { id: 'restart', label: 'Restart', glyph: '↻', onClick: onRestart, disabled: isPaused, hint: 'Return every part to its starting position' },
+          { id: 'release', label: 'Release the Water', onClick: onReleaseWater, disabled: isPaused, primary: true, hint: 'Open the sluice and watch where the water goes' },
+        ]}
+      />
     </div>
   )
 }

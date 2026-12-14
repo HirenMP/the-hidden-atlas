@@ -440,7 +440,7 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
       <div className="world-map-modal">
         <header className="world-map-header">
           <div>
-            <span className="map-eyebrow">TIDELINE // ARCHAEOLOGICAL FIELD CHART</span>
+            <span className="map-eyebrow">The Hidden Atlas · Field chart</span>
             <h2>The Lost Basin — Six Regions ({discoveryPct}% Charted)</h2>
           </div>
           <div className="map-header-actions">
@@ -454,10 +454,10 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
                 })
               }}
             >
-              ◎ Center on Explorer
+              Centre on explorer
             </button>
             <button type="button" className="map-ctrl-btn" onClick={onClose}>
-              ✕ Close [M]
+              Close [M]
             </button>
           </div>
         </header>
@@ -496,11 +496,15 @@ const InteractiveWorldMap = memo(function InteractiveWorldMap({
               onClick={handleCanvasClick}
             />
             <div className="map-zoom-strip">
-              <button type="button" onClick={() => setZoom((z) => Math.min(2.6, z + 0.25))}>+</button>
+              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2.6, z + 0.25))}>+</button>
               <span>{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom((z) => Math.max(0.8, z - 0.25))}>−</button>
+              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.8, z - 0.25))}>−</button>
             </div>
             <p className="map-click-hint">Drag to pan · Scroll to zoom · Click terrain to place Waypoint</p>
+            <p className="map-schematic-note">
+              Working field chart: a schematic of explored ground, not a survey-accurate plan of the 3D world.
+              Only locations already recorded in the game are plotted.
+            </p>
           </div>
 
           {/* Right Cartographic Sidebar */}

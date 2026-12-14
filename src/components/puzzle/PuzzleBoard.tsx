@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type {
   PuzzleLevel,
@@ -8,6 +8,8 @@ import type {
 } from '../../game/puzzleTypes'
 
 import { rotateTile, simulateWater } from '../../game/puzzleLogic'
+import { FieldNote, MechanismKey, MechanismPanel } from '../mechanism/Mechanism'
+import { analyseFlow } from './puzzleFlow'
 
 import PuzzleTile from './PuzzleTile'
 import PuzzleControls from './PuzzleControls'
@@ -151,33 +153,71 @@ function PuzzleBoard({
   }
 
   const connectedTileIds = waterResult?.connectedTiles ?? []
+  const flows = waterResult ? analyseFlow(tiles, connectedTileIds) : new Map()
+  const showDeadEnds = Boolean(waterResult && !waterResult.success)
+  const boardRef = useRef<HTMLDivElement>(null)
+
+  // Arrow keys move between the parts that can be turned. Enter / Space still turn the focused part.
+  const handleBoardKey = (e: React.KeyboardEvent) => {
+    const delta: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    }
+    const step = delta[e.key]
+    if (!step || !boardRef.current) return
+    const active = document.activeElement as HTMLElement | null
+    const buttons = Array.from(boardRef.current.querySelectorAll<HTMLButtonElement>('button.puzzle-tile:not(:disabled)'))
+    const idx = active ? buttons.indexOf(active as HTMLButtonElement) : -1
+    if (idx < 0) return
+    const pos = (b: HTMLElement) => ({ r: Number(b.style.gridRowStart) || 0, c: Number(b.style.gridColumnStart) || 0 })
+    const here = pos(buttons[idx])
+    let best: HTMLButtonElement | null = null
+    let bestScore = Infinity
+    for (const b of buttons) {
+      if (b === buttons[idx]) continue
+      const p = pos(b)
+      const dr = (p.r - here.r) * step[0]
+      const dc = (p.c - here.c) * step[1]
+      const along = step[0] ? dr : dc
+      if (along <= 0) continue
+      const across = step[0] ? Math.abs(p.c - here.c) : Math.abs(p.r - here.r)
+      const score = across * 10 + along
+      if (score < bestScore) { bestScore = score; best = b }
+    }
+    if (best) { e.preventDefault(); best.focus() }
+  }
 
   return (
-    <section className="puzzle-container">
-
-      <div className="puzzle-heading">
-        <p className="eyebrow">ANCIENT WATER SYSTEM</p>
-        <h2>{level.name}</h2>
-        <p>{level.description}</p>
-      </div>
-
-      <div
-        className="puzzle-board"
-        style={{
-          gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))`,
-        }}
-        aria-label={`${level.name} puzzle board`}
-      >
-        {tiles.map(cell => (
-          <PuzzleTile
-            key={cell.tile.id}
-            tile={cell.tile}
-            row={cell.row}
-            col={cell.col}
-            onRotate={handleRotate}
-            waterConnected={connectedTileIds.includes(cell.tile.id)}
-          />
-        ))}
+    <MechanismPanel
+      className="puzzle-container"
+      eyebrow="Hydraulic mechanism · field survey"
+      title={level.name}
+      description={level.description}
+    >
+      <div className="puzzle-table">
+        <div
+          ref={boardRef}
+          className="puzzle-board"
+          style={{ gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))` }}
+          role="group"
+          aria-label={`${level.name} puzzle board. Arrow keys move between parts; Enter or Space turns the focused part a quarter turn clockwise.`}
+          onKeyDown={handleBoardKey}
+        >
+          {tiles.map(cell => (
+            <PuzzleTile
+              key={cell.tile.id}
+              tile={cell.tile}
+              row={cell.row}
+              col={cell.col}
+              onRotate={handleRotate}
+              waterConnected={connectedTileIds.includes(cell.tile.id)}
+              flow={flows.get(cell.tile.id)}
+              showDeadEnds={showDeadEnds}
+            />
+          ))}
+        </div>
       </div>
 
       {!completed && (
@@ -190,30 +230,35 @@ function PuzzleBoard({
         />
       )}
 
-      {hintVisible && !completed && (
-        <div className="puzzle-feedback">
-          {level.hint ??
-            'Follow the water from the source. Each pipe must connect to its neighbouring tile without leaving a gap.'}
-        </div>
-      )}
+      <MechanismKey
+        items={[
+          { id: 'movable', label: 'Turns (brass collar)', mark: <><rect x="4" y="4" width="32" height="32" className="k-slab" /><circle cx="20" cy="20" r="9" className="k-collar" /><circle cx="20" cy="20" r="3" className="k-boss" /></> },
+          { id: 'fixed', label: 'Fixed in stone', mark: <><rect x="4" y="4" width="32" height="32" className="k-slab k-slab--sunk" /><circle cx="20" cy="20" r="6" className="k-groove" /></> },
+          { id: 'source', label: 'Spring (source)', mark: <><rect x="4" y="4" width="32" height="32" className="k-slab" /><circle cx="20" cy="20" r="11" className="k-rim" /><circle cx="20" cy="20" r="7" className="k-water" /></> },
+          { id: 'outlet', label: 'Outlet gate', mark: <><rect x="4" y="4" width="32" height="32" className="k-slab" /><path d="M13 29 V21 a7 7 0 0 1 14 0 V29 Z" className="k-arch" /></> },
+          { id: 'flow', label: 'Water, flowing →', mark: <><rect x="4" y="15" width="32" height="10" className="k-water" /><polyline points="14,12 21,20 14,28" className="k-chevron" /></> },
+          { id: 'stop', label: 'Water stops (cap)', mark: <><rect x="4" y="15" width="24" height="10" className="k-water" /><rect x="28" y="9" width="5" height="22" className="k-cap" /></> },
+        ]}
+      />
 
-      {waterResult && !waterResult.success && (
-        <div
-          className="puzzle-feedback puzzle-error"
-          role="status"
-          aria-live="polite"
-        >
-          {waterResult.message}
-        </div>
-      )}
+      <div className="puzzle-live" role="status" aria-live="polite">
+        {hintVisible && !completed && (
+          <FieldNote tone="hint" label="Field note">
+            {level.hint ??
+              'Follow the water from the source. Each pipe must connect to its neighbouring tile without leaving a gap.'}
+          </FieldNote>
+        )}
+
+        {waterResult && !waterResult.success && (
+          <FieldNote tone="blocked" label="Survey result — water did not reach the outlet">
+            {waterResult.message}
+          </FieldNote>
+        )}
+      </div>
 
       {completed && (
-        <div
-          className="puzzle-completion-card"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="completion-badge">✦ ANCIENT GATE RESTORED ✦</span>
+        <div className="puzzle-completion-card" role="status" aria-live="polite">
+          <span className="completion-badge">Mechanism restored</span>
           <h3 className="completion-title">{completionCopy?.title ?? 'Pathway Awakening Complete!'}</h3>
           <p className="completion-desc">
             {completionCopy?.description ??
@@ -221,28 +266,19 @@ function PuzzleBoard({
           </p>
 
           <div className="completion-actions">
-            <button
-              type="button"
-              className="completion-next-button"
-              onClick={handleNextClick}
-            >
+            <button type="button" className="completion-next-button" onClick={handleNextClick}>
               {completionCopy?.nextLabel ?? (hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map ✦')}
             </button>
 
             {onReturnToMap && (
-              <button
-                type="button"
-                className="completion-map-button"
-                onClick={onReturnToMap}
-              >
+              <button type="button" className="completion-map-button" onClick={onReturnToMap}>
                 Adventure Map
               </button>
             )}
           </div>
         </div>
       )}
-
-    </section>
+    </MechanismPanel>
   )
 }
 

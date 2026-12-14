@@ -101,3 +101,35 @@ First applied in `src/components/journal/` and `src/components/quest/QuestJourna
 - **Evidence view rules:** group only by classes the data supports; show the sentence that establishes a link; state plainly when a class has no data. Controls navigate only (open the record), they never author content.
 - **Dialog behaviour:** native `<dialog>` via `useGameDialog`; initial focus on the notebook (not the search field, so a J keypress is never typed into it); `J` is ignored while typing; Escape clears a search first, then closes.
 - **Tokens added:** none. New classes are scoped under `.hj-*` in `src/components/journal/journal.css`.
+
+---
+
+## 16. Gameplay interface: mechanisms, puzzle state and exploration HUD
+
+Presentation only. No puzzle simulation, save, progression or world data is touched.
+
+### 16.1 Mechanism visual language (`src/components/mechanism/`)
+- **Generic primitives** (water-agnostic, reusable by later puzzle families): `MechanismPanel`, `MechanismKey` (legend), `FieldNote` (`hint` dotted, `blocked` solid, `restored` double border), `MechanismActions`. Scoped tokens `--mech-*` live in `mechanism.css`.
+- **Materials:** weathered stone slabs, a dark bedrock board in a stone table frame, carved channel grooves, brass collars/lugs for turning parts, slate-teal water (`#4a7a80`). No glow, no cartoon water, no timers, no decorative particles.
+- **Interactive vs static** is carried by shape, not colour: turning parts stand proud with a brass collar, four lugs and a ↻ mark; fixed and source/outlet parts are sunk into the stone and are `disabled`.
+
+### 16.2 Puzzle state vocabulary (never colour alone)
+| State | Cue |
+|---|---|
+| Turns | brass collar + lugs + ↻ mark, `tile-movable` |
+| Fixed in stone | sunk slab, boss mark, `disabled` |
+| Spring (source) | basin with ripples, label "carrying water" when wet |
+| Outlet gate | arch |
+| Water flowing | teal fill + dashed flow line + chevrons showing direction |
+| Water stops | brass cap bar on the dry side of the last wet channel (shown after a failed release only) |
+| Restored | ledger-paper card headed "Mechanism restored" |
+
+Each tile has a descriptive `aria-label` (kind, open sides, turn direction, wet/dry, row/column). A persistent `role="status"` region announces hints and blocked releases. Arrow keys move focus between turnable parts; Enter/Space rotate. Focus ring 3px. Controls ≥ 48px. Tile rotation animation is disabled under `prefers-reduced-motion`.
+
+`puzzleFlow.ts#analyseFlow` derives flow direction and dead ends from the existing `simulateWater` result. It never decides success.
+
+### 16.3 Exploration HUD (`world/hud-atlas.css`)
+Scoped under `.world-hud-container`. Film-black translucent panels, hairline bone borders, 3px ember left rule, serif titles, mono coordinates, flat vitals (labelled), no glow or pulse. Interaction prompt is a ledger slip with a double top rule. All controls keep their keys (J, M, Escape unchanged). Diagnostics (FPS overlay, renderer notice) stay available. Quest tracker header no longer nests a button inside `role="button"`; the toggle is a real button with `aria-expanded`, and the title is a real button that opens the Journal.
+
+### 16.4 In-world map rules
+Chrome uses the atlas skin; canvas drawing, coordinates and filters are unchanged. The chart carries a permanent note: it is a schematic of explored ground, not a survey-accurate plan of the 3D world. Only locations already in game data are plotted; Locations 4–6 are not invented.
