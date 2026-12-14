@@ -89,3 +89,15 @@ First applied in `src/components/atlas/` (see `ATLAS_NAVIGATION_IMPLEMENTATION_R
 - **State by shape, not colour:** current = dashed outer ring, available = ring + dot, completed = filled disc + tick, unavailable = dashed hollow circle (index only).
 - **Dossier/briefing pages:** flat ledger sheet (not parchment) on the dark desk; record tables with mono field names; "FICTION · PROJECT CANON" stamp on every record (`RecordBasis` in `atlasData.ts`, master plan §3.4); blank "not yet surveyed" plate when no illustration or position exists.
 - **Navigation trail:** `AtlasHeader` shows The Hidden Atlas › Survey › Region › Location › Mission; only existing levels are shown.
+
+## 15. Implemented: Explorer's Journal and evidence view (v0.3)
+
+First applied in `src/components/journal/` and `src/components/quest/QuestJournal.tsx` (see `JOURNAL_AND_EVIDENCE_IMPLEMENTATION_REPORT.md`). Reusable patterns:
+
+- **Field notebook shell:** leather cover (`--atlas-leather`) with a wider left edge for the binding, flat cool-cream ledger pages (`--atlas-ledger`), 2px ink rule under the header, index tabs down the left edge. No parchment, no ornamental borders, no glow. Mobile: one page, tabs become a horizontal strip.
+- **Catalogue card:** mono catalogue id (`HA-INS-003`), tracked-caps classification tag, serif title, a `Location / Expedition stage / Provenance` field table, then existing description and "recorded significance". Provenance always reads "Fictional — project canon".
+- **Evidence class by shape, not colour:** observation = solid rule, source claim = dashed, artefact = double, historical account = dotted. The same border style is repeated on the tag, and the class name is always written out.
+- **Measured scale:** objective progress and index coverage are drawn as ticked rulers derived from real counts. The text count is always present beside them.
+- **Evidence view rules:** group only by classes the data supports; show the sentence that establishes a link; state plainly when a class has no data. Controls navigate only (open the record), they never author content.
+- **Dialog behaviour:** native `<dialog>` via `useGameDialog`; initial focus on the notebook (not the search field, so a J keypress is never typed into it); `J` is ignored while typing; Escape clears a search first, then closes.
+- **Tokens added:** none. New classes are scoped under `.hj-*` in `src/components/journal/journal.css`.

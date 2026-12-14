@@ -1,25 +1,25 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGameDialog } from '../useGameDialog'
-import { useEffect, useState } from 'react'
-import { SurveyChartImage } from '../../game/observatory/SilentMeridianPanel'
 import { isSurveyAvailable, SURVEY_CHART_ID } from '../../game/observatory/silentMeridian'
-import type { Quest, QuestState } from '../../game/quests/questTypes'
+import type { Quest } from '../../game/quests/questTypes'
+import { STORY_CHAPTERS } from '../../game/story/storyData'
+import { createInitialStoryState, getChapterStatusLabel } from '../../game/story/storyManager'
+import type { ChapterId, CinematicId, CodexCategory, StoryProgressState } from '../../game/story/storyTypes'
+import EvidenceBoard from '../journal/EvidenceBoard'
+import MissionsPage from '../journal/MissionsPage'
+import type { MissionFilter } from '../journal/MissionsPage'
+import RecordCard from '../journal/RecordCard'
 import {
-  CODEX_ENTRIES,
-  RELIC_MEMORIES,
-  STORY_CHAPTERS,
-} from '../../game/story/storyData'
-import {
-  createInitialStoryState,
-  getChapterStatusLabel,
-} from '../../game/story/storyManager'
-import type {
-  CinematicId,
-  CodexCategory,
-  StoryProgressState,
-} from '../../game/story/storyTypes'
-import { CHAPTER5_LEAD, THRESHOLD_QUEST_ID } from '../../game/threshold/thresholdProgress'
-import { FINAL_LEAD, SANCTUARY_QUEST } from '../../game/sanctuary/sanctuaryProgress'
-import './Quest.css'
+  KIND_LABEL,
+  chaptersWithRecords,
+  getCategoryCounts,
+  getRecordedRecords,
+  getRecordedSites,
+  getVisibleQuests,
+  matchesQuery,
+} from '../journal/journalData'
+import type { JournalRecord } from '../journal/journalData'
+import '../journal/journal.css'
 
 interface QuestJournalProps {
   isOpen: boolean
@@ -32,15 +32,56 @@ interface QuestJournalProps {
   onReplayCinematic?: (cinematicId: CinematicId) => void
 }
 
-type JournalSection =
-  | 'quests'
-  | 'story'
-  | 'discovery'
-  | 'inscription'
-  | 'relic'
+type TabId =
+  | 'index'
+  | 'missions'
+  | 'observations'
+  | 'inscriptions'
+  | 'relics'
   | 'history'
+  | 'evidence'
+  | 'chronicle'
 
-type JournalFilter = 'all' | 'active' | 'available' | 'completed'
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'index', label: 'Index' },
+  { id: 'missions', label: 'Missions' },
+  { id: 'observations', label: 'Observations' },
+  { id: 'inscriptions', label: 'Inscriptions' },
+  { id: 'relics', label: 'Relics' },
+  { id: 'history', label: 'History' },
+  { id: 'evidence', label: 'Evidence' },
+  { id: 'chronicle', label: 'Chronicle' },
+]
+
+const TAB_BY_CATEGORY: Record<CodexCategory, TabId> = {
+  discovery: 'observations',
+  inscription: 'inscriptions',
+  relic: 'relics',
+  history: 'history',
+}
+
+const CATEGORY_BY_TAB: Partial<Record<TabId, CodexCategory>> = {
+  observations: 'discovery',
+  inscriptions: 'inscription',
+  relics: 'relic',
+  history: 'history',
+}
+
+const CATEGORY_TITLE: Record<CodexCategory, string> = {
+  discovery: 'Field observations',
+  inscription: 'Inscriptions',
+  relic: 'Relics and artefacts',
+  history: 'Historical accounts',
+}
+
+const EMPTY_HINT: Record<CodexCategory, string> = {
+  discovery: 'Explore the basin and its ruins; what you find on the ground is entered here.',
+  inscription: 'Read the stelae and carved panels you come across; each inscription is copied here.',
+  relic: 'Recover relics from restored sites; each is catalogued here.',
+  history: 'Historical accounts are entered as the expedition pieces them together.',
+}
+
+const SECTION_NOTE = 'All records in this notebook are fictional project canon.'
 
 export default function QuestJournal({
   isOpen,
@@ -52,430 +93,463 @@ export default function QuestJournal({
   onReplayCinematic,
   onReplaySentinel,
 }: QuestJournalProps) {
-  const [section, setSection] = useState<JournalSection>('quests')
-  const [filter, setFilter] = useState<JournalFilter>('all')
-  const [userSelectedQuestId, setUserSelectedQuestId] = useState<string | null>(null)
+  const [tab, setTab] = useState<TabId>('index')
+  const [query, setQuery] = useState('')
+  const [chapterFilter, setChapterFilter] = useState<ChapterId | 'all'>('all')
+  const [missionFilter, setMissionFilter] = useState<MissionFilter>('all')
+  const [userMissionId, setUserMissionId] = useState<string | null>(null)
+  const [pane, setPane] = useState<'list' | 'detail'>('list')
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const bookRef = useRef<HTMLDivElement>(null)
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
 
-  const resolvedStory = storyState ?? createInitialStoryState()
-  const selectedQuestId = userSelectedQuestId || activeQuestId || quests[0]?.id || ''
-
-  // Hotkey Escape or J to close
+  const story = storyState ?? createInitialStoryState()
   const dialogRef = useGameDialog(isOpen)
 
+  // showModal() focuses the first focusable control, which would be the search field. When the
+  // journal is opened with the J key, that keypress would then be typed into the field. Park focus
+  // on the notebook itself (declared after useGameDialog, so it runs after showModal()).
+  useLayoutEffect(() => {
+    if (isOpen) bookRef.current?.focus({ preventScroll: true })
+  }, [isOpen])
+
+  const records = useMemo(() => getRecordedRecords(story), [story])
+  const counts = useMemo(() => getCategoryCounts(story), [story])
+  const sites = useMemo(() => getRecordedSites(records), [records])
+  const visibleQuests = useMemo(() => getVisibleQuests(quests), [quests])
+  const missionId = userMissionId ?? activeQuestId ?? visibleQuests[0]?.id ?? ''
+  const activeQuest = quests.find((q) => q.id === activeQuestId)
+
+  // "J" closes the journal — but never while the player is typing in the search/filter controls.
   useEffect(() => {
     if (!isOpen) return
     const handleKey = (e: KeyboardEvent) => {
-      if (!e.repeat && e.code === 'KeyJ') {
-        onClose()
-      }
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return
+      if (!e.repeat && e.code === 'KeyJ') onClose()
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [isOpen, onClose])
 
+  const searching = query.trim().length > 0
+  const view: TabId | 'search' = searching ? 'search' : tab
+
+  // Jump-to-record: after the target page renders, bring the entry into view and focus it.
+  useEffect(() => {
+    if (!isOpen || !focusId) return
+    const el = pageRef.current?.querySelector<HTMLElement>(`#hj-rec-${CSS.escape(focusId)}`)
+    if (el) {
+      el.scrollIntoView({ block: 'start' })
+      el.focus({ preventScroll: true })
+    }
+  }, [isOpen, focusId, view])
+
   if (!isOpen) return null
 
-  // Filter quests
-  const filteredQuests = quests.filter((q) => {
-    if (filter === 'all') return true
-    if (filter === 'active') return q.state === 'active'
-    if (filter === 'completed') return q.state === 'completed'
-    if (filter === 'available') return q.state === 'available' || q.state === 'discovered'
-    return true
-  })
-
-  const selectedQuest = quests.find((q) => q.id === selectedQuestId) || filteredQuests[0] || quests[0]
-
-  const getStateBadgeClass = (state: QuestState) => {
-    switch (state) {
-      case 'active':
-        return 'state-active'
-      case 'completed':
-        return 'state-completed'
-      case 'discovered':
-      case 'available':
-        return 'state-discovered'
-      default:
-        return 'state-locked'
-    }
+  const goTab = (id: TabId) => {
+    setTab(id)
+    setQuery('')
+    setFocusId(null)
+    setChapterFilter('all')
+    pageRef.current?.scrollTo({ top: 0 })
+  }
+  const openRecord = (id: string) => {
+    const rec = records.find((r) => r.id === id)
+    if (!rec) return
+    setQuery('')
+    setChapterFilter('all')
+    setTab(TAB_BY_CATEGORY[rec.category])
+    setFocusId(id)
+  }
+  const openMission = (id: string) => {
+    setQuery('')
+    setMissionFilter('all')
+    setUserMissionId(id)
+    setPane('detail')
+    setTab('missions')
+    setFocusId(null)
   }
 
-  const getStateLabel = (state: QuestState) => {
-    switch (state) {
-      case 'active':
-        return '⚡ ACTIVE'
-      case 'completed':
-        return '✦ COMPLETED'
-      case 'discovered':
-        return '🧭 DISCOVERED'
-      case 'available':
-        return '🔓 AVAILABLE'
-      default:
-        return '🔒 LOCKED'
-    }
+  const onTabKey = (e: React.KeyboardEvent, i: number) => {
+    let next = -1
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (i + 1) % TABS.length
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = TABS.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    tabRefs.current[TABS[next].id]?.focus()
+    goTab(TABS[next].id)
   }
 
-  return (
-    <dialog
-      ref={dialogRef}
-      className="quest-journal-overlay game-modal-overlay"
-      onCancel={(event) => { event.preventDefault(); onClose() }}
-      aria-label="Expedition Field Journal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="quest-journal-window">
-        {/* HEADER */}
-        <div className="journal-header">
-          <div className="journal-header-titles">
-            <span className="journal-eyebrow">TIDELINE — FIELD EXPEDITION LOG</span>
-            <h2 className="journal-title">Explorer’s Ancient Journal</h2>
-          </div>
+  const recordedTotal = counts.reduce((n, c) => n + c.recorded, 0)
+  const isBlank = recordedTotal === 0 && visibleQuests.length === 0
 
-          <button
-            type="button"
-            className="journal-close-btn"
-            onClick={onClose}
-            aria-label="Close journal"
-            title="Close [J / ESC]"
-          >
-            ✕
-          </button>
+  const renderRecordPage = (category: CodexCategory) => {
+    const inCat = records.filter((r) => r.category === category)
+    const filtered = inCat.filter((r) => chapterFilter === 'all' || r.chapterId === chapterFilter)
+    const total = counts.find((c) => c.category === category)?.total ?? 0
+    const chapters = chaptersWithRecords(inCat)
+    return (
+      <>
+        <div className="hj-page-head">
+          <h2 className="hj-h2">{CATEGORY_TITLE[category]}</h2>
+          <p className="hj-count-line">
+            {inCat.length} recorded · {Math.max(total - inCat.length, 0)} not yet recorded
+          </p>
         </div>
-
-        {/* PRIMARY CODEX & JOURNAL SECTIONS */}
-        <div className="journal-sections-bar" role="tablist" aria-label="Journal Sections">
-          {(
-            [
-              { id: 'quests', label: 'Quests' },
-              { id: 'story', label: 'Story' },
-              { id: 'discovery', label: 'Discoveries' },
-              { id: 'inscription', label: 'Inscriptions' },
-              { id: 'relic', label: 'Relics' },
-              { id: 'history', label: 'Civilization History' },
-            ] as { id: JournalSection; label: string }[]
-          ).map((sec) => (
-            <button
-              key={sec.id}
-              type="button"
-              role="tab"
-              aria-selected={section === sec.id}
-              className={`journal-section-pill ${
-                section === sec.id ? 'journal-section-active' : ''
-              }`}
-              onClick={() => setSection(sec.id)}
+        {chapters.length > 1 && (
+          <label className="hj-filter">
+            <span>Expedition stage</span>
+            <select
+              value={chapterFilter}
+              onChange={(e) => setChapterFilter(e.target.value as ChapterId | 'all')}
             >
-              {sec.label}
-            </button>
-          ))}
-        </div>
-
-        {/* QUEST FILTER TABS (shown in Quests section) */}
-        {section === 'quests' && (
-          <div className="journal-tabs-bar">
-            <button
-              type="button"
-              className={`journal-tab-btn ${filter === 'all' ? 'journal-tab-active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              All Missions ({quests.length})
-            </button>
-            <button
-              type="button"
-              className={`journal-tab-btn ${filter === 'active' ? 'journal-tab-active' : ''}`}
-              onClick={() => setFilter('active')}
-            >
-              Active ({quests.filter((q) => q.state === 'active').length})
-            </button>
-            <button
-              type="button"
-              className={`journal-tab-btn ${filter === 'available' ? 'journal-tab-active' : ''}`}
-              onClick={() => setFilter('available')}
-            >
-              Available ({quests.filter((q) => q.state === 'available' || q.state === 'discovered').length})
-            </button>
-            <button
-              type="button"
-              className={`journal-tab-btn ${filter === 'completed' ? 'journal-tab-active' : ''}`}
-              onClick={() => setFilter('completed')}
-            >
-              Completed ({quests.filter((q) => q.state === 'completed').length})
-            </button>
+              <option value="all">All stages</option>
+              {chapters.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {filtered.length === 0 ? (
+          <p className="hj-empty">
+            {inCat.length === 0 ? EMPTY_HINT[category] : 'No records in this stage.'}
+          </p>
+        ) : (
+          <div className="hj-records">
+            {filtered.map((r) => (
+              <RecordCard
+                key={r.id}
+                record={r}
+                allRecords={records}
+                highlighted={focusId === r.id}
+                surveyHint={
+                  r.id === 'codex_celestial_observatory' &&
+                  isSurveyAvailable(story) &&
+                  !story.unlockedCodexIds.includes(SURVEY_CHART_ID)
+                }
+                onOpenRecord={openRecord}
+                onReplayCinematic={onReplayCinematic}
+                onClose={onClose}
+              />
+            ))}
           </div>
         )}
+      </>
+    )
+  }
 
-        {/* STORY CHAPTERS & CINEMATIC REPLAY */}
-        {section === 'story' && (
-          <div className="journal-codex-scroll">
-            <div className="codex-grid">
-              {STORY_CHAPTERS.map((chap) => {
-                const st = resolvedStory.chapters[chap.id]
-                const isLocked = st === 'locked'
-                return (
-                  <article
-                    key={chap.id}
-                    className={`codex-parchment-card ${isLocked ? 'codex-card-locked' : ''}`}
-                  >
-                    <div className="codex-card-top">
-                      <span className="codex-eyebrow">{chap.numberLabel}</span>
-                      <span className={`quest-state-indicator state-${st === 'completed' ? 'completed' : st === 'in_progress' || st === 'started' ? 'active' : st === 'available' ? 'discovered' : 'locked'}`}>
-                        {getChapterStatusLabel(st)}
-                      </span>
-                    </div>
-                    <h3>{isLocked ? 'Locked Chapter' : chap.title}</h3>
-                    <p className="codex-sub">{isLocked ? 'Continue your expedition to unlock.' : chap.subtitle}</p>
-                    {!isLocked && <p className="codex-desc">{chap.summary}</p>}
-                    {!isLocked && onReplayCinematic && chap.id === 'prologue' && (
+  const renderSearch = () => {
+    const recHits: JournalRecord[] = records.filter((r) =>
+      matchesQuery(query, r.title, r.location, r.description, r.significance, r.catalogueId),
+    )
+    const missionHits = visibleQuests.filter((q) => matchesQuery(query, q.title, q.regionName, q.summary))
+    const total = recHits.length + missionHits.length
+    return (
+      <>
+        <div className="hj-page-head">
+          <h2 className="hj-h2">Search</h2>
+          <p className="hj-count-line" role="status">
+            {total === 0 ? `Nothing recorded matches “${query.trim()}”.` : `${total} match${total === 1 ? '' : 'es'} for “${query.trim()}”`}
+          </p>
+        </div>
+        {recHits.length > 0 && (
+          <ul className="hj-ev-list">
+            {recHits.map((r) => (
+              <li key={r.id} className="hj-ev-row">
+                <span className="hj-cat">{r.catalogueId}</span>
+                <span className="hj-ev-row__main">
+                  <button type="button" className="hj-link" onClick={() => openRecord(r.id)}>
+                    {r.title}
+                  </button>
+                  <span className="hj-ev-row__loc">
+                    {KIND_LABEL[r.kind]} · {r.location}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {missionHits.length > 0 && (
+          <>
+            <h3 className="hj-h4">Missions</h3>
+            <ul className="hj-ev-list">
+              {missionHits.map((q) => (
+                <li key={q.id} className="hj-ev-row">
+                  <span className="hj-cat">MISSION</span>
+                  <span className="hj-ev-row__main">
+                    <button type="button" className="hj-link" onClick={() => openMission(q.id)}>
+                      {q.title}
+                    </button>
+                    <span className="hj-ev-row__loc">{q.regionName}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </>
+    )
+  }
+
+  const renderIndex = () => (
+    <>
+      <div className="hj-page-head">
+        <p className="hj-cat">Field notebook · Forest Basin expedition</p>
+        <h2 className="hj-h2">Expedition index</h2>
+      </div>
+
+      {isBlank || (recordedTotal === 0 && !activeQuest) ? (
+        <p className="hj-empty">
+          The notebook is still blank. Entries appear here as you explore, read inscriptions and recover
+          relics.
+        </p>
+      ) : null}
+
+      {activeQuest && (
+        <div className="hj-directive">
+          <p className="hj-cat">Current directive</p>
+          <p className="hj-directive__t">{activeQuest.title}</p>
+          <button type="button" className="hj-link" onClick={() => openMission(activeQuest.id)}>
+            Open mission dossier
+          </button>
+        </div>
+      )}
+
+      <table className="hj-toc">
+        <caption className="hj-sr">Notebook contents and how many records are entered</caption>
+        <thead>
+          <tr>
+            <th scope="col">Section</th>
+            <th scope="col">Entered</th>
+            <th scope="col"><span className="hj-sr">Coverage</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <button type="button" className="hj-link" onClick={() => goTab('missions')}>
+                Missions and history
+              </button>
+            </th>
+            <td>{visibleQuests.length} known · {visibleQuests.filter((q) => q.state === 'completed').length} complete</td>
+            <td />
+          </tr>
+          {counts.map((c) => (
+            <tr key={c.category}>
+              <th scope="row">
+                <button type="button" className="hj-link" onClick={() => goTab(TAB_BY_CATEGORY[c.category])}>
+                  {CATEGORY_TITLE[c.category]}
+                </button>
+              </th>
+              <td>
+                {c.recorded} of {c.total}
+              </td>
+              <td>
+                <span className="hj-ruler hj-ruler--thin" aria-hidden="true">
+                  <span style={{ width: `${c.total ? (c.recorded / c.total) * 100 : 0}%` }} className="hj-ruler__fill" />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3 className="hj-h4">Sites recorded</h3>
+      {sites.length === 0 ? (
+        <p className="hj-empty">No sites recorded yet.</p>
+      ) : (
+        <ul className="hj-sites">
+          {sites.map((s) => (
+            <li key={s.site}>
+              <button type="button" className="hj-link" onClick={() => setQuery(s.site)}>
+                {s.site}
+              </button>
+              <span className="hj-count">{s.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hj-foot">{SECTION_NOTE}</p>
+    </>
+  )
+
+  const renderChronicle = () => (
+    <>
+      <div className="hj-page-head">
+        <h2 className="hj-h2">Chronicle</h2>
+        <p className="hj-count-line">Expedition stages and recorded cinematics.</p>
+      </div>
+      <ol className="hj-chron">
+        {STORY_CHAPTERS.map((chap) => {
+          const st = story.chapters[chap.id]
+          const locked = st === 'locked'
+          return (
+            <li key={chap.id} className={locked ? 'is-locked' : ''}>
+              <p className="hj-cat">
+                {chap.numberLabel} · {getChapterStatusLabel(st)}
+              </p>
+              {locked ? (
+                <p className="hj-empty">Not yet recorded.</p>
+              ) : (
+                <>
+                  <h3 className="hj-rec__title">{chap.title}</h3>
+                  <p className="hj-dossier__region">{chap.subtitle}</p>
+                  <p className="hj-rec__body">{chap.summary}</p>
+                  {onReplayCinematic && chap.id === 'prologue' && (
+                    <button
+                      type="button"
+                      className="hj-btn"
+                      onClick={() => {
+                        onClose()
+                        onReplayCinematic('opening_prologue')
+                      }}
+                    >
+                      Replay opening cinematic
+                    </button>
+                  )}
+                  {onReplayCinematic &&
+                    chap.id === 'chapter_1' &&
+                    story.viewedCinematics.includes('forest_return_epilogue') && (
                       <button
                         type="button"
-                        className="codex-replay-btn"
-                        onClick={() => {
-                          onClose()
-                          onReplayCinematic('opening_prologue')
-                        }}
-                      >
-                        ▶ Replay Opening Cinematic
-                      </button>
-                    )}
-                    {!isLocked && onReplayCinematic && chap.id === 'chapter_1' && resolvedStory.viewedCinematics.includes('forest_return_epilogue') && (
-                      <button
-                        type="button"
-                        className="codex-replay-btn"
+                        className="hj-btn"
                         onClick={() => {
                           onClose()
                           onReplayCinematic('forest_return_epilogue')
                         }}
                       >
-                        ▶ Replay Chapter 1 Finale
+                        Replay chapter 1 finale
                       </button>
                     )}
-                  </article>
-                )
-              })}
-            </div>
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+
+  const categoryForView = view === 'search' ? undefined : CATEGORY_BY_TAB[view]
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="hj-dialog game-modal-overlay"
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      aria-label="Explorer’s field notebook"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="hj-book" ref={bookRef} tabIndex={-1}>
+        <header className="hj-top">
+          <div className="hj-top__titles">
+            <span className="hj-cat">The Hidden Atlas · Field notebook</span>
+            <h1 className="hj-h1">Explorer’s Journal</h1>
           </div>
-        )}
-
-        {/* ARCHAEOLOGICAL CODEX SECTIONS (Discoveries / Inscriptions / Relics / History) */}
-        {section !== 'quests' && section !== 'story' && (
-          <div className="journal-codex-scroll">
-            <div className="codex-grid">
-              {CODEX_ENTRIES.filter((e) => e.category === (section as CodexCategory)).map((entry) => {
-                const unlocked = resolvedStory.unlockedCodexIds.includes(entry.id)
-                const isSurveyChart = entry.id === SURVEY_CHART_ID
-                if (isSurveyChart && !unlocked) return null
-                const linkedMemory =
-                  section === 'relic'
-                    ? RELIC_MEMORIES.find((m) => m.relicName === entry.title)
-                    : undefined
-                const memoryUnlocked =
-                  linkedMemory && resolvedStory.unlockedMemories.includes(linkedMemory.id)
-
-                if (!unlocked) {
-                  return (
-                    <article key={entry.id} className="codex-parchment-card codex-card-locked">
-                      <div className="codex-card-top">
-                        <span className="codex-eyebrow">UNKNOWN RECORD</span>
-                        <span className="quest-state-indicator state-locked">🔒 UNDISCOVERED</span>
-                      </div>
-                      <h3>Uncharted Aqualith Entry</h3>
-                      <p className="codex-desc">
-                        Explore ancient ruins, inspect stelae, and restore hydraulic conduits to uncover this record.
-                      </p>
-                    </article>
-                  )
+          <label className="hj-search">
+            <span className="hj-sr">Search the notebook</span>
+            <input
+              type="search"
+              placeholder="Search records, sites, missions"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // Chrome consumes Escape inside a search field; handle it explicitly so Escape
+                // first clears the query and then closes the journal, as for every other control.
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  if (query) setQuery('')
+                  else onClose()
                 }
+              }}
+            />
+          </label>
+          <button type="button" className="hj-close" onClick={onClose} aria-label="Close journal (J or Escape)">
+            Close
+          </button>
+        </header>
 
-                return (
-                  <article key={entry.id} className="codex-parchment-card">
-                    <div className="codex-card-top">
-                      <span className="codex-eyebrow">
-                        {entry.symbol ? `${entry.symbol} ` : ''}
-                        {entry.location}
-                      </span>
-                      <span className="quest-state-indicator state-completed">✦ RECORDED</span>
-                    </div>
-                    <h3>{entry.title}</h3>
-                    {isSurveyChart && <SurveyChartImage />}
-                    <p className="codex-desc">{entry.description}</p>
-                    <div className="codex-significance">
-                      <strong>HISTORICAL SIGNIFICANCE</strong>
-                      <p>{entry.historicalSignificance}</p>
-                    </div>
-                    {entry.id === 'codex_celestial_observatory' && isSurveyAvailable(resolvedStory) &&
-                      !resolvedStory.unlockedCodexIds.includes(SURVEY_CHART_ID) && (
-                      <p className="codex-desc">A survey instrument on the terrace bears the same mark on two rings.</p>
-                    )}
-                    {memoryUnlocked && linkedMemory && (
-                      <div className="codex-memory-box">
-                        <strong>{linkedMemory.symbol} RELIC MEMORY: {linkedMemory.title}</strong>
-                        <p>{linkedMemory.clue}</p>
-                        {onReplayCinematic && (
-                          <button
-                            type="button"
-                            className="codex-replay-btn"
-                            onClick={() => {
-                              onClose()
-                              onReplayCinematic(linkedMemory.cinematicId)
-                            }}
-                          >
-                            ▶ Replay Relic Memory
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* BODY SPLIT VIEW (Quests Section) */}
-        {section === 'quests' && (
-        <div className="journal-body-split">
-          {/* LEFT: QUEST LIST */}
-          <div className="journal-quest-list" role="tablist">
-            {filteredQuests.map((quest) => {
-              const isSelected = selectedQuest?.id === quest.id
-              const isCurrentActive = activeQuestId === quest.id
-
-              return (
+        <div className="hj-body">
+          <nav className="hj-tabs" aria-label="Notebook sections">
+            <div role="tablist" aria-orientation="vertical" className="hj-tablist">
+              {TABS.map((t, i) => (
                 <button
-                  key={quest.id}
+                  key={t.id}
+                  ref={(el) => {
+                    tabRefs.current[t.id] = el
+                  }}
                   type="button"
-                  className={`journal-quest-item ${
-                    isSelected ? 'journal-quest-item-selected' : ''
-                  }`}
-                  onClick={() => setUserSelectedQuestId(quest.id)}
                   role="tab"
-                  aria-selected={isSelected}
+                  id={`hj-tab-${t.id}`}
+                  aria-selected={view === t.id}
+                  aria-controls="hj-page"
+                  tabIndex={view === t.id || (view === 'search' && t.id === tab) ? 0 : -1}
+                  className="hj-tab"
+                  onClick={() => goTab(t.id)}
+                  onKeyDown={(e) => onTabKey(e, i)}
                 >
-                  <div className="quest-item-header">
-                    <span className="quest-category-badge">{quest.category}</span>
-                    <span className={`quest-state-indicator ${getStateBadgeClass(quest.state)}`}>
-                      {isCurrentActive ? '⚡ ACTIVE' : getStateLabel(quest.state)}
-                    </span>
-                  </div>
-
-                  <h3 className="quest-item-title">{quest.title}</h3>
-                  <span className="quest-item-region">{quest.regionName}</span>
+                  {t.label}
                 </button>
-              )
-            })}
-
-            {filteredQuests.length === 0 && (
-              <p style={{ color: '#64748b', fontSize: '0.85rem', textAlign: 'center', margin: '30px 0' }}>
-                No missions found in this category.
-              </p>
-            )}
-          </div>
-
-          {/* RIGHT: DETAILED DOSSIER */}
-          {selectedQuest ? (
-            <div className="journal-quest-detail">
-              <div className="detail-badge-row">
-                <span className="quest-category-badge">{selectedQuest.category}</span>
-                <span
-                  className={`detail-difficulty-badge difficulty-${selectedQuest.difficulty.toLowerCase()}`}
-                >
-                  {selectedQuest.difficulty} Tier
-                </span>
-                <span className={`quest-state-indicator ${getStateBadgeClass(selectedQuest.state)}`}>
-                  {getStateLabel(selectedQuest.state)}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="detail-title">{selectedQuest.title}</h3>
-                <span style={{ color: '#34d399', fontSize: '0.82rem', fontFamily: 'JetBrains Mono, monospace' }}>
-                  {selectedQuest.regionName}
-                </span>
-              </div>
-
-              <div className="detail-section">
-                <h4>Archaeological Lore</h4>
-                <p className="detail-lore">{selectedQuest.lore}</p>
-              </div>
-
-              <div className="detail-section">
-                <h4>Expedition Objectives</h4>
-                <div className="detail-objectives-list">
-                  {selectedQuest.objectives.map((obj) => (
-                    <div key={obj.id} className="detail-objective-row">
-                      <div className={`obj-checkbox ${obj.isCompleted ? 'obj-done' : 'obj-pending'}`}>
-                        {obj.isCompleted ? '✓' : ''}
-                      </div>
-                      <span
-                        style={{
-                          fontSize: '0.84rem',
-                          color: obj.isCompleted ? '#94a3b8' : '#e2e8f0',
-                          textDecoration: obj.isCompleted ? 'line-through' : 'none',
-                        }}
-                      >
-                        {obj.description}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="detail-section">
-                <h4>Discovery Rewards</h4>
-                <div className="detail-rewards-grid">
-                  <div className="detail-reward-card">
-                    <span style={{ fontSize: '1.4rem' }}>⚡</span>
-                    <div>
-                      <strong>+{selectedQuest.rewards.xp} XP</strong>
-                      <span>Wilderness Mastery</span>
-                    </div>
-                  </div>
-
-                  <div className="detail-reward-card">
-                    <span style={{ fontSize: '1.4rem' }}>💎</span>
-                    <div>
-                      <strong>{selectedQuest.rewards.relicName}</strong>
-                      <span>{selectedQuest.rewards.relicDescription}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ACTION: TRACK QUEST */}
-              <div className="journal-actions-row">
-                {selectedQuest.state !== 'completed' && (
-                  <button
-                    type="button"
-                    className={`btn-track-quest ${
-                      activeQuestId === selectedQuest.id ? 'btn-tracking-active' : ''
-                    }`}
-                    onClick={() => onSelectActiveQuest(selectedQuest.id)}
-                    disabled={activeQuestId === selectedQuest.id}
-                  >
-                    {activeQuestId === selectedQuest.id
-                      ? '⚡ Current Active Directive'
-                      : 'Track This Mission →'}
-                  </button>
-                )}
-
-                {selectedQuest.id === THRESHOLD_QUEST_ID && selectedQuest.state === 'completed' && onReplaySentinel && (
-                  <button type="button" className="btn-track-quest" onClick={() => { onClose(); onReplaySentinel() }}>
-                    Replay Sentinel Bypass
-                  </button>
-                )}
-                {selectedQuest.state === 'completed' && (
-                  <span style={{ color: '#34d399', fontSize: '0.85rem', fontWeight: 700 }}>
-                    {selectedQuest.id === THRESHOLD_QUEST_ID ? CHAPTER5_LEAD : selectedQuest.id === SANCTUARY_QUEST ? FINAL_LEAD : '✦ Conduit Restored · Master Aquifer Awakened'}
-                  </span>
-                )}
-              </div>
+              ))}
             </div>
-          ) : (
-            <div style={{ padding: '40px', color: '#64748b' }}>Select a mission to inspect details.</div>
-          )}
+          </nav>
+
+          <div
+            id="hj-page"
+            ref={pageRef}
+            className="hj-page"
+            role="tabpanel"
+            aria-labelledby={view === 'search' ? undefined : `hj-tab-${view}`}
+            aria-label={view === 'search' ? 'Search results' : undefined}
+          >
+            {view === 'search' && renderSearch()}
+            {view === 'index' && renderIndex()}
+            {view === 'missions' && (
+              <MissionsPage
+                quests={quests}
+                activeQuestId={activeQuestId}
+                filter={missionFilter}
+                onFilter={setMissionFilter}
+                query=""
+                selectedId={missionId}
+                onSelect={setUserMissionId}
+                pane={pane}
+                onPane={setPane}
+                onTrack={onSelectActiveQuest}
+                onReplaySentinel={onReplaySentinel}
+                onClose={onClose}
+              />
+            )}
+            {categoryForView && renderRecordPage(categoryForView)}
+            {view === 'evidence' && (
+              <>
+                <div className="hj-page-head">
+                  <h2 className="hj-h2">Evidence</h2>
+                </div>
+                <EvidenceBoard
+                  records={records}
+                  quests={quests}
+                  story={story}
+                  onOpenRecord={openRecord}
+                  onOpenMission={openMission}
+                />
+              </>
+            )}
+            {view === 'chronicle' && renderChronicle()}
+          </div>
         </div>
-        )}
       </div>
     </dialog>
   )
