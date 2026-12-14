@@ -4,6 +4,7 @@ import type { ContextualDialogue } from '../story/storyTypes.ts'
 import type { CinematicUIState } from './CinematicCamera.tsx'
 import type { CinematicSequence } from './cinematicTypes.ts'
 import './Cinematic.css'
+import './cinematic-atlas.css'
 
 interface CinematicOverlayProps {
   sequence: CinematicSequence | null
@@ -73,7 +74,7 @@ export function CinematicOverlay({
             className="cinematic-ctrl-btn"
             onClick={onTogglePause}
           >
-            {paused ? '▶ Resume' : '⏸ Pause'}
+            {paused ? 'Resume [P]' : 'Pause [P]'}
           </button>
           {sequence.skippable && (
             <button
@@ -81,7 +82,7 @@ export function CinematicOverlay({
               className="cinematic-ctrl-btn cinematic-skip-btn"
               onClick={onSkip}
             >
-              Skip Cinematic [ESC] ⏭
+              Skip [Esc]
             </button>
           )}
         </div>
@@ -103,11 +104,9 @@ export function CinematicOverlay({
       {/* Scene 2 Expedition Notes & Aquifer Crystal Card */}
       {uiState.showExpeditionNotes && (
         <aside className="cinematic-artifact-card">
-          <div className="artifact-crystal-orb" aria-hidden="true">
-            ◈
-          </div>
+          <div className="artifact-crystal-orb" aria-hidden="true" />
           <div>
-            <span className="artifact-eyebrow">EXPEDITION NOTES // AQUIFER CRYSTAL</span>
+            <span className="artifact-eyebrow">Expedition notes · fiction</span>
             <h3>Fragment of the Aqualith Network</h3>
             <p>
               Field maps trace a forgotten hydraulic civilization beneath the Verdant Woods.
@@ -121,7 +120,7 @@ export function CinematicOverlay({
       {uiState.showRelicMemoryCard && (
         <aside className="cinematic-memory-card">
           <span className="artifact-eyebrow">
-            {memory.symbol} RELIC MEMORY // {memory.relicName.toUpperCase()}
+            Relic memory · {memory.relicName} · fiction
           </span>
           <h3>{memory.title}</h3>
           {memory.fragments.map((frag, idx) => (

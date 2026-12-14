@@ -224,3 +224,15 @@
   .cine__haze, .atlas-home__intro, .atlas-menu, .atlas-caption { animation: none; }
   .atlas-entry, .atlas-entry::before { transition: none; }
 }
+
+/* Explorer personnel record (Phase 6) */
+.atlas-sheet--record { border-top: 3px double var(--atlas-ink-800); background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(40, 52, 56, 0.08) 31px 32px); }
+.atlas-sheet__record { margin: 0; border-top: 1px solid rgba(40, 52, 56, 0.35); }
+.atlas-sheet__record > div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: var(--atlas-space-3); padding: var(--atlas-space-2) 0; border-bottom: 1px solid rgba(40, 52, 56, 0.25); }
+.atlas-sheet__record dt { font-family: var(--atlas-font-label); font-size: var(--atlas-fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--atlas-text-muted-on-ledger); padding-top: 3px; }
+.atlas-sheet__record dd { margin: 0; font-family: var(--atlas-font-display); font-size: 1.1rem; }
+.atlas-sheet__unset { font-style: italic; color: var(--atlas-text-muted-on-ledger); font-size: 1rem !important; }
+@media (max-width: 480px) { .atlas-sheet__record > div { grid-template-columns: 1fr; gap: 2px; } }
+/* Phase 6 fixes: centre the native dialog (a global margin reset pins it top-left) and keep headings legible on paper. */
+dialog.atlas-sheet { margin: auto; inset: 0; max-height: calc(100dvh - 24px); overflow-y: auto; }
+dialog.atlas-sheet h2, dialog.atlas-sheet h3 { color: var(--atlas-text-on-ledger); }

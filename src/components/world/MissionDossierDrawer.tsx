@@ -1,5 +1,6 @@
 import { useGameDialog } from '../useGameDialog'
 import type { ForestSite } from '../../types/game'
+import './discovery-atlas.css'
 
 interface MissionDossierDrawerProps {
   site: ForestSite | null
@@ -42,14 +43,14 @@ export default function MissionDossierDrawer({
         <div className="dossier-header">
           <div className="dossier-badges">
             <span className="gps-badge">
-              🧭 {coords}
+              {coords}
             </span>
             <span
               className={`status-badge ${
                 isRestored ? 'status-restored' : 'status-unawakened'
               }`}
             >
-              {isRestored ? '✦ FLOW AWAKENED' : '⚡ DORMANT RESONANCE'}
+              {isRestored ? 'Status: flow restored' : 'Status: dormant'}
             </span>
           </div>
 
@@ -59,7 +60,7 @@ export default function MissionDossierDrawer({
             onClick={onClose}
             aria-label="Close dossier"
           >
-            ✕
+            Close
           </button>
         </div>
 
@@ -68,6 +69,7 @@ export default function MissionDossierDrawer({
             <p className="eyebrow-accent">{region}</p>
             <h2 className="dossier-title">{site.name}</h2>
             <p className="dossier-subtitle">{site.title}</p>
+            <span className="dossier-stamp">Fiction · project canon</span>
           </div>
 
           {/* LORE & ARCHAEOLOGICAL DOSSIER */}
@@ -84,10 +86,10 @@ export default function MissionDossierDrawer({
 
           {/* REWARDS */}
           <div className="dossier-section dossier-rewards">
-            <h3>Discovery Rewards</h3>
+            <h3>Rewards on completion</h3>
             <div className="rewards-grid">
               <div className="reward-card xp-reward">
-                <span className="reward-icon">⚡</span>
+                <span className="reward-icon" aria-hidden="true">XP</span>
                 <div>
                   <strong>+{site.rewards.xp} EXP</strong>
                   <p>Wilderness Mastery</p>
@@ -95,7 +97,7 @@ export default function MissionDossierDrawer({
               </div>
 
               <div className="reward-card relic-reward">
-                <span className="reward-icon">💎</span>
+                <span className="reward-icon" aria-hidden="true">Relic</span>
                 <div>
                   <strong>{site.rewards.relicName}</strong>
                   <p>{site.rewards.relicDescription}</p>

@@ -147,3 +147,15 @@ Hierarchy: **Global atlas → Continent → Region → Location → Mission → 
 - **Interaction:** pointer drag, wheel, +/− buttons, keyboard (arrows pan, + − zoom, 0 reset), Reset button, accessible continent index with `aria-pressed`, selectable continent paths (Enter/Space), "← Whole atlas" clears selection. Focus ring 3px; touch targets ≥ 48px; reduced motion removes transitions.
 - **Return paths:** Home → Global atlas → "Current expedition" opens the location dossier in one step; "Open the Forest Basin" opens the regional survey; Back from the survey returns to the Global atlas; "Resume exploring" returns to the field.
 - **Extending:** add a continent expedition by putting its id in `CONTINENTS[].expeditions` and supplying real content; the index then reads "N charted". Add the expedition record next to `FOREST_BASIN_RECORD`; do not reuse the fictional one.
+
+---
+
+## 18. Final interfaces: settings, record, discovery, cinematic, status
+
+- **Settings** (`world/SettingsModal.tsx`, `settings-atlas.css`): three labelled sections, Display and graphics / Audio / Accessibility. Controls are native inputs (checkbox, range) or `aria-pressed` segmented buttons (48px, selected state shown by fill, bottom rule and a decorative ✓ with empty alt text). Only existing preferences appear; nothing is decorative. Close is a visible button; Escape and `G` close.
+- **Reduce motion:** one stored preference (existing audio-preferences blob, `reducedMotion`) drives (a) the existing 3D cinematic and survey-cabinet behaviour and (b) `:root[data-reduce-motion]`, which stops CSS animation/transition in shared UI. It does not freeze 3D scene animation; the help text says so. The OS `prefers-reduced-motion` setting is honoured independently by each stylesheet.
+- **Explorer record:** a ledger-paper personnel record listing only data that exists (assignment, level, XP, sites restored, relics). Missing data is stated ("Not recorded in this build"), never invented.
+- **Discovery:** toast and site dossier use the ledger-slip language (double top rule, serif title, mono label, stamp "Fiction · project canon"). No icons, glow, confetti or currency.
+- **Cinematic:** title in serif small caps with ember eyebrow and hairlines; subtitles on a solid black plate (computed contrast 21:1); controls 44px, labelled with their keys ("Pause [P]", "Skip [Esc]"); letterbox only inside the cinematic overlay.
+- **Status screens:** loading badge and shared-save screen use plain-language, truthful text prefixed "Status:" / "Problem:" so state never relies on colour; no fabricated progress.
+- **Native `<dialog>` note:** a global margin reset pinned non-overlay dialogs top-left; `dialog.atlas-sheet` now sets `margin: auto`.

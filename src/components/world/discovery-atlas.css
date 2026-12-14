@@ -1,0 +1,37 @@
+/* Discovery toast and site dossier — field-note presentation. Presentation only. */
+aside.forest-discovery-toast {
+  background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420);
+  border: 1px solid #1d2420; border-top: 3px double #1d2420; border-radius: 2px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none;
+  min-width: min(22rem, calc(100vw - 24px)); animation: ds-fade 240ms ease-out;
+}
+aside.forest-discovery-toast .toast-icon { display: none; }
+aside.forest-discovery-toast .toast-label { font-family: var(--atlas-font-label, sans-serif); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: #6b4a1f; }
+aside.forest-discovery-toast .toast-label::after { content: ' recorded'; }
+aside.forest-discovery-toast .toast-name { font-family: var(--atlas-font-display, Georgia, serif); font-size: 1.15rem; font-weight: 600; color: #1d2420; }
+aside.forest-discovery-toast .toast-desc { margin: 0; font-size: .85rem; color: #3b4640; }
+@keyframes ds-fade { from { opacity: 0; } to { opacity: 1; } }
+
+dialog.mission-dossier-overlay { background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420); border: 1px solid #1d2420; border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
+dialog.mission-dossier-overlay::backdrop { background: rgba(5, 11, 11, 0.82); }
+.mission-dossier-drawer .dossier-badges { color: var(--atlas-text-muted-on-ledger, #4a565a); font-family: var(--atlas-font-mono, monospace); font-size: .75rem; }
+.mission-dossier-drawer .dossier-body { border-block: 1px solid rgba(40, 52, 56, .35); }
+.mission-dossier-drawer .dossier-title { font-family: var(--atlas-font-display, Georgia, serif); font-size: 1.6rem; font-weight: 600; color: #1d2420; }
+.mission-dossier-drawer .eyebrow-accent, .mission-dossier-drawer .objective-label { font-family: var(--atlas-font-label, sans-serif); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: #6b4a1f; }
+.mission-dossier-drawer .dossier-subtitle, .mission-dossier-drawer .dossier-lore, .mission-dossier-drawer .objective-text { color: #2c3633; line-height: 1.55; }
+.mission-dossier-drawer .dossier-section h3 { font-family: var(--atlas-font-label, sans-serif); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--atlas-text-muted-on-ledger, #4a565a); }
+.mission-dossier-drawer .dossier-objective-box { border-left: 3px solid #6b4a1f; padding-left: 12px; }
+.mission-dossier-drawer .dossier-section .reward-card { align-items: center; padding: 8px 10px; border: 1px solid rgba(40, 52, 56, .35); border-radius: 2px; }
+.mission-dossier-drawer .reward-icon { font-family: var(--atlas-font-mono, monospace); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; min-width: 3rem; color: #6b4a1f; }
+.mission-dossier-drawer .dossier-section .reward-card p, .mission-dossier-drawer .dossier-footer-note { color: #3b4640; }
+.mission-dossier-drawer .dossier-locked-box { color: #5a2a14; border: 1px solid #8f3f22; padding: 8px 12px; }
+.mission-dossier-drawer .dossier-stamp { display: inline-block; margin-top: 4px; padding: 2px 8px; border: 1.5px solid #8f3f22; color: #8f3f22; font-family: var(--atlas-font-mono, monospace); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; }
+.mission-dossier-drawer .status-badge { font-family: var(--atlas-font-label, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
+.mission-dossier-drawer .dossier-btn, .mission-dossier-drawer .dossier-close-btn { min-height: 48px; background: transparent; color: #1d2420; border: 1px solid #1d2420; border-radius: 2px; font-family: var(--atlas-font-label, sans-serif); letter-spacing: .04em; }
+.mission-dossier-drawer .dossier-btn-accept, .mission-dossier-drawer .dossier-btn-replay { background: #1d2420; color: var(--atlas-bone, #ece3cc); }
+.mission-dossier-drawer .dossier-btn:disabled { opacity: .6 !important; }
+.mission-dossier-drawer .dossier-btn:focus-visible, .mission-dossier-drawer .dossier-close-btn:focus-visible, .mission-dossier-drawer .dossier-body:focus-visible { outline: 3px solid var(--atlas-focus-on-paper, #8a5a1c); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { aside.forest-discovery-toast { animation: none; } }
+
+/* Loading badge: truthful status, no fabricated percentage. */
+.world-loading-badge { background: rgba(5, 11, 11, .9) !important; color: var(--atlas-bone, #ece3cc) !important; border: 1px solid rgba(236, 227, 204, .4) !important; border-left: 3px solid var(--atlas-ember, #d49a55) !important; border-radius: 2px !important; font-family: var(--atlas-font-label, sans-serif); letter-spacing: .04em; box-shadow: none !important; }

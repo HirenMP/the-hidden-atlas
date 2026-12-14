@@ -1,5 +1,5 @@
 import { useGameDialog } from '../useGameDialog'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   getAudioPreferences,
   saveAudioPreferences,
@@ -11,6 +11,7 @@ import {
   type UserGraphicsPreferences,
 } from '../../game/settings/GraphicsSettings'
 import type { PerformanceMetrics } from '../../game/settings/PerformanceSettings'
+import './settings-atlas.css'
 
 interface SettingsModalProps {
   isOpen: boolean
@@ -25,6 +26,43 @@ interface SettingsModalProps {
 }
 
 const QUALITY_ORDER: GraphicsQuality[] = ['low', 'medium', 'high', 'ultra', 'cinematic']
+const CAMERA_MODES = ['standard', 'cinematic', 'elevated', 'photo'] as const
+const SUBTITLE_SIZES = ['small', 'medium', 'large'] as const
+const VOLUMES = [
+  { key: 'masterVolume', label: 'Master volume' },
+  { key: 'musicVolume', label: 'Music' },
+  { key: 'ambientVolume', label: 'World ambience' },
+  { key: 'sfxVolume', label: 'Sound effects' },
+] as const
+
+/**
+ * Presentation-only: mirrors the existing stored "reduced motion" preference onto <html> so shared
+ * interface animations can honour it. It does not touch the 3D renderer; the cinematic camera and
+ * survey cabinet already read the same preference themselves.
+ */
+function applyReducedMotion(on: boolean) {
+  if (typeof document === 'undefined') return
+  if (on) document.documentElement.dataset.reduceMotion = 'true'
+  else delete document.documentElement.dataset.reduceMotion
+}
+applyReducedMotion(getAudioPreferences().reducedMotion)
+
+function Segmented<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly T[]; onChange: (next: T) => void
+}) {
+  return (
+    <div className="st-field" role="group" aria-label={label}>
+      <span className="st-field__label">{label}</span>
+      <div className="st-seg">
+        {options.map((option) => (
+          <button key={option} type="button" className="st-seg__btn" aria-pressed={value === option} onClick={() => onChange(option)}>
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export default function SettingsModal({
   isOpen,
@@ -38,10 +76,12 @@ export default function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => getAudioPreferences())
+  const titleId = useId()
 
   const updateAudioPref = (patch: Partial<AudioPreferences>) => {
     const next = saveAudioPreferences({ ...audioPrefs, ...patch })
     setAudioPrefs(next)
+    if ('reducedMotion' in patch) applyReducedMotion(next.reducedMotion)
   }
 
   const dialogRef = useGameDialog(isOpen)
@@ -49,9 +89,7 @@ export default function SettingsModal({
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (!e.repeat && e.code === 'KeyG') {
-        onClose()
-      }
+      if (!e.repeat && e.code === 'KeyG') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -66,223 +104,114 @@ export default function SettingsModal({
       ref={dialogRef}
       className="settings-modal-overlay game-modal-overlay"
       onCancel={(event) => { event.preventDefault(); onClose() }}
-      aria-label="Graphics & World Settings"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
+      aria-labelledby={titleId}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="settings-modal-card">
-        <div className="settings-modal-header">
+      <div className="settings-modal-card st-card">
+        <header className="st-head">
           <div>
-            <span className="settings-eyebrow">EXPEDITION ENGINE // CONFIGURATION</span>
-            <h2>Graphics & World Settings</h2>
+            <p className="st-kicker">The Hidden Atlas · Field settings</p>
+            <h2 id={titleId} className="st-title">Settings</h2>
           </div>
-          <button
-            type="button"
-            className="settings-close-btn"
-            onClick={onClose}
-            aria-label="Close Settings"
-          >
-            ✕
-          </button>
-        </div>
+          <button type="button" className="st-close" onClick={onClose}>Close</button>
+        </header>
 
-        {/* Graphics Quality Presets */}
-        <section className="settings-section">
-          <div className="settings-section-head">
-            <h3>3D Forest Quality Preset</h3>
-            <span className="settings-rec-tag">
-              Recommended: {GRAPHICS_PRESETS[recommendedQuality].label}
+        {/* ---------------- Display and graphics ---------------- */}
+        <section className="st-section" aria-labelledby={`${titleId}-display`}>
+          <h3 id={`${titleId}-display`} className="st-h">Display and graphics</h3>
+
+          <Segmented
+            label="Renderer"
+            value={rendererMode}
+            options={['3d', '2d'] as const}
+            onChange={onSwitchRenderer}
+          />
+          <p className="st-help">3d is the explorable forest; 2d is the classic top-down view and needs no WebGL.</p>
+
+          <div className="st-field" role="group" aria-label="3D quality preset">
+            <span className="st-field__label">
+              3D quality preset <span className="st-tag">Recommended: {GRAPHICS_PRESETS[recommendedQuality].label}</span>
             </span>
-          </div>
-
-          <div className="quality-grid">
-            {QUALITY_ORDER.map((q) => {
-              const cfg = GRAPHICS_PRESETS[q]
-              const isSelected = preferences.quality === q
-              return (
-                <button
-                  key={q}
-                  type="button"
-                  className={`quality-option-btn ${isSelected ? 'quality-selected' : ''}`}
-                  onClick={() =>
-                    onChangePreferences({
-                      ...preferences,
-                      quality: q,
-                    })
-                  }
-                >
-                  <strong>{cfg.label}</strong>
-                  <span>{Math.round(cfg.treeDensity * 650)} trees · {cfg.drawDistance}m</span>
-                </button>
-              )
-            })}
-          </div>
-          <p className="settings-help-text">{activePreset.description}</p>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#cbd5e1' }}>
-              <span>Camera Mode:</span>
-              {(['standard', 'cinematic', 'elevated', 'photo'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={`renderer-pill ${(preferences.cameraMode ?? 'standard') === mode ? 'pill-active' : ''}`}
-                  onClick={() => onChangePreferences({ ...preferences, cameraMode: mode })}
-                >
-                  {mode}
+            <div className="st-seg st-seg--wrap">
+              {QUALITY_ORDER.map((q) => (
+                <button key={q} type="button" className="st-seg__btn" aria-pressed={preferences.quality === q}
+                  onClick={() => onChangePreferences({ ...preferences, quality: q })}>
+                  {GRAPHICS_PRESETS[q].label}
                 </button>
               ))}
             </div>
-            <label className="settings-toggle-item">
-              <input
-                type="checkbox"
-                checked={Boolean(preferences.adaptiveQuality)}
-                onChange={(e) =>
-                  onChangePreferences({
-                    ...preferences,
-                    adaptiveQuality: e.target.checked,
-                  })
-                }
-              />
-              <span>Adaptive GPU Scaling</span>
-            </label>
           </div>
-        </section>
+          <p className="st-help">{activePreset.description}</p>
 
-        {/* Brightness & Visibility */}
-        <section className="settings-section">
-          <div className="settings-section-head">
-            <label htmlFor="brightness-range">Canopy Exposure / Brightness</label>
-            <strong>{Math.round(preferences.brightness * 100)}%</strong>
-          </div>
-          <input
-            id="brightness-range"
-            type="range"
-            min={0.7}
-            max={1.6}
-            step={0.05}
-            value={preferences.brightness}
-            onChange={(e) =>
-              onChangePreferences({
-                ...preferences,
-                brightness: Number(e.target.value),
-              })
-            }
-            className="settings-slider"
-          />
-        </section>
-
-        {/* Performance Telemetry & Renderer Switch */}
-        <section className="settings-section settings-row-toggles">
-          <label className="settings-toggle-item">
-            <input
-              type="checkbox"
-              checked={Boolean(preferences.showPerformanceMetrics)}
-              onChange={(e) =>
-                onChangePreferences({
-                  ...preferences,
-                  showPerformanceMetrics: e.target.checked,
-                })
-              }
-            />
-            <span>Show FPS & Frame Time Overlay [F3]</span>
+          <label className="st-check">
+            <input type="checkbox" checked={Boolean(preferences.adaptiveQuality)}
+              onChange={(e) => onChangePreferences({ ...preferences, adaptiveQuality: e.target.checked })} />
+            <span>Adaptive quality scaling</span>
           </label>
 
+          <Segmented
+            label="Camera"
+            value={preferences.cameraMode ?? 'standard'}
+            options={CAMERA_MODES}
+            onChange={(mode) => onChangePreferences({ ...preferences, cameraMode: mode })}
+          />
+
+          <label className="st-slider">
+            <span className="st-slider__head"><span>Brightness and exposure</span><strong>{Math.round(preferences.brightness * 100)}%</strong></span>
+            <input type="range" min={0.7} max={1.6} step={0.05} value={preferences.brightness}
+              onChange={(e) => onChangePreferences({ ...preferences, brightness: Number(e.target.value) })} />
+          </label>
+
+          <label className="st-check">
+            <input type="checkbox" checked={Boolean(preferences.showPerformanceMetrics)}
+              onChange={(e) => onChangePreferences({ ...preferences, showPerformanceMetrics: e.target.checked })} />
+            <span>Performance diagnostics overlay [F3]</span>
+          </label>
           {metrics && (
-            <div className="settings-metrics-preview">
-              Live: <strong>{metrics.fps} FPS</strong> · {metrics.frameTimeMs} ms avg ·{' '}
-              {metrics.p95FrameTimeMs} ms p95
-            </div>
+            <p className="st-metrics">Live: {metrics.fps} FPS · {metrics.frameTimeMs} ms average · {metrics.p95FrameTimeMs} ms p95</p>
           )}
-        </section>
-
-        {/* Audio Volume & Cinematic Accessibility */}
-        <section className="settings-section">
-          <div className="settings-section-head">
-            <h3>Audio & Cinematics</h3>
-            <span className="settings-rec-tag">Subtitles: {audioPrefs.subtitleSize.toUpperCase()}</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-            {(
-              [
-                { key: 'masterVolume', label: 'Master Volume' },
-                { key: 'musicVolume', label: 'Music Theme' },
-                { key: 'ambientVolume', label: 'World Ambience' },
-                { key: 'sfxVolume', label: 'Sound Effects' },
-              ] as { key: keyof Pick<AudioPreferences, 'masterVolume' | 'musicVolume' | 'ambientVolume' | 'sfxVolume'>; label: string }[]
-            ).map((ch) => (
-              <label key={ch.key} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: '#cbd5e1' }}>
-                <span>
-                  {ch.label}: <strong>{Math.round(audioPrefs[ch.key] * 100)}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={audioPrefs[ch.key]}
-                  onChange={(e) => updateAudioPref({ [ch.key]: Number(e.target.value) })}
-                  className="settings-slider"
-                />
-              </label>
-            ))}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#cbd5e1' }}>
-              <span>Subtitle Size:</span>
-              {(['small', 'medium', 'large'] as const).map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  className={`renderer-pill ${audioPrefs.subtitleSize === sz ? 'pill-active' : ''}`}
-                  onClick={() => updateAudioPref({ subtitleSize: sz })}
-                >
-                  {sz}
-                </button>
-              ))}
-            </div>
-            <label className="settings-toggle-item">
-              <input
-                type="checkbox"
-                checked={audioPrefs.reducedMotion}
-                onChange={(e) => updateAudioPref({ reducedMotion: e.target.checked })}
-              />
-              <span>Reduced Cinematic Motion</span>
-            </label>
-          </div>
-        </section>
-
-        <section className="settings-section settings-footer-actions">
-          <div className="renderer-switcher">
-            <span>Engine Mode:</span>
-            <button
-              type="button"
-              className={`renderer-pill ${rendererMode === '3d' ? 'pill-active' : ''}`}
-              onClick={() => onSwitchRenderer('3d')}
-            >
-              3D World
-            </button>
-            <button
-              type="button"
-              className={`renderer-pill ${rendererMode === '2d' ? 'pill-active' : ''}`}
-              onClick={() => onSwitchRenderer('2d')}
-            >
-              2D Classic
-            </button>
-          </div>
 
           {onRecoverPosition && rendererMode === '3d' && (
-            <button
-              type="button"
-              className="recover-btn"
-              onClick={() => {
-                onClose()
-                requestAnimationFrame(onRecoverPosition)
-              }}
-            >
-              🧭 Return to Ground / Unstuck [H]
+            <button type="button" className="st-action" onClick={() => { onClose(); requestAnimationFrame(onRecoverPosition) }}>
+              Return to ground / unstuck [H]
             </button>
           )}
+        </section>
+
+        {/* ---------------- Audio ---------------- */}
+        <section className="st-section" aria-labelledby={`${titleId}-audio`}>
+          <h3 id={`${titleId}-audio`} className="st-h">Audio</h3>
+          {VOLUMES.map((v) => (
+            <label key={v.key} className="st-slider">
+              <span className="st-slider__head"><span>{v.label}</span><strong>{Math.round(audioPrefs[v.key] * 100)}%</strong></span>
+              <input type="range" min={0} max={1} step={0.05} value={audioPrefs[v.key]}
+                onChange={(e) => updateAudioPref({ [v.key]: Number(e.target.value) })} />
+            </label>
+          ))}
+          <p className="st-help">Set a channel to 0% to silence it. There is no separate mute switch.</p>
+        </section>
+
+        {/* ---------------- Accessibility ---------------- */}
+        <section className="st-section" aria-labelledby={`${titleId}-access`}>
+          <h3 id={`${titleId}-access`} className="st-h">Accessibility</h3>
+          <Segmented
+            label="Subtitle size"
+            value={audioPrefs.subtitleSize}
+            options={SUBTITLE_SIZES}
+            onChange={(sz) => updateAudioPref({ subtitleSize: sz })}
+          />
+          <p className={`st-sample st-sample--${audioPrefs.subtitleSize}`}>
+            <span className="st-sample__who">Field Journal:</span> The channel is older than the wall.
+          </p>
+          <label className="st-check">
+            <input type="checkbox" checked={audioPrefs.reducedMotion}
+              onChange={(e) => updateAudioPref({ reducedMotion: e.target.checked })} />
+            <span>Reduce motion</span>
+          </label>
+          <p className="st-help">
+            Stops interface animation and softens cinematic camera movement. It does not freeze the 3D world
+            (water, foliage and wildlife keep moving). Your system’s own reduced-motion setting is also respected.
+          </p>
         </section>
       </div>
     </dialog>

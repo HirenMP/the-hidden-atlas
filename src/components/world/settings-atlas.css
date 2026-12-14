@@ -1,0 +1,54 @@
+/* Settings — expedition field-sheet skin. Presentation only; uses atlas tokens. */
+dialog.settings-modal-overlay { background: transparent; padding: 0; }
+dialog.settings-modal-overlay::backdrop { background: rgba(5, 11, 11, 0.82); }
+.settings-modal-card.st-card {
+  width: min(560px, 100vw - 24px); max-width: none; max-height: min(92svh, 860px); overflow-y: auto;
+  background: #0b1413; border: 1px solid var(--atlas-hairline, rgba(236,227,204,.22)); border-top: 3px solid var(--atlas-ember, #d49a55);
+  border-radius: 3px; padding: 0 0 var(--atlas-space-4, 1rem); box-shadow: 0 18px 48px rgba(0,0,0,.8);
+  color: var(--atlas-text-on-night, #ece3cc); font-family: var(--atlas-font-body, Georgia, serif);
+}
+.st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: var(--atlas-space-4, 1rem) var(--atlas-space-5, 1.25rem); border-bottom: 1px solid var(--atlas-hairline, rgba(236,227,204,.22)); position: sticky; top: 0; background: #0b1413; z-index: 1; }
+.st-kicker { margin: 0; font-family: var(--atlas-font-label, sans-serif); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--atlas-ember, #d49a55); }
+.settings-modal-card .st-title { margin: 2px 0 0; font-family: var(--atlas-font-display, Georgia, serif); font-size: 1.6rem; font-weight: 600; color: var(--atlas-bone, #ece3cc); }
+.st-section { padding: var(--atlas-space-4, 1rem) var(--atlas-space-5, 1.25rem) 0; display: grid; gap: var(--atlas-space-3, .75rem); }
+.settings-modal-card .st-h { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--atlas-hairline, rgba(236,227,204,.22)); font-family: var(--atlas-font-label, sans-serif); font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--atlas-bone, #ece3cc); }
+.st-field { display: grid; gap: 6px; }
+.st-field__label, .st-slider__head { font-family: var(--atlas-font-label, sans-serif); font-size: .85rem; color: var(--atlas-text-on-night, #ece3cc); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.st-tag { font-family: var(--atlas-font-mono, monospace); font-size: .72rem; color: var(--atlas-text-muted-on-night, rgba(236,227,204,.72)); }
+.st-seg { display: flex; gap: 0; }
+.st-seg--wrap { flex-wrap: wrap; }
+.st-seg__btn { flex: 1 1 0; min-height: 48px; min-width: 64px; padding: 0 12px; background: transparent; border: 1px solid var(--atlas-hairline, rgba(236,227,204,.3)); margin-left: -1px; color: var(--atlas-text-on-night, #ece3cc); font-family: var(--atlas-font-label, sans-serif); font-size: .85rem; text-transform: capitalize; cursor: pointer; }
+.st-seg__btn:first-child { margin-left: 0; }
+.st-seg__btn:hover { background: rgba(236,227,204,.1); }
+.st-seg__btn[aria-pressed='true'] { background: rgba(212,154,85,.2); border-color: var(--atlas-ember, #d49a55); box-shadow: inset 0 -3px 0 var(--atlas-ember, #d49a55); font-weight: 700; position: relative; }
+.st-seg__btn[aria-pressed='true']::before { content: '✓ ' / ''; }
+.st-check { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font-family: var(--atlas-font-label, sans-serif); font-size: .9rem; }
+.st-check input { width: 24px; height: 24px; accent-color: var(--atlas-ember, #d49a55); flex: none; }
+.st-slider { display: grid; gap: 4px; }
+.st-slider input[type='range'] { width: 100%; min-height: 32px; accent-color: var(--atlas-ember, #d49a55); }
+.st-help, .st-metrics { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--atlas-text-muted-on-night, rgba(236,227,204,.72)); }
+.st-metrics { font-family: var(--atlas-font-mono, monospace); }
+.st-action, .st-close { min-height: 48px; padding: 0 16px; background: transparent; border: 1px solid var(--atlas-hairline, rgba(236,227,204,.4)); border-radius: 2px; color: var(--atlas-bone, #ece3cc); font-family: var(--atlas-font-label, sans-serif); font-size: .85rem; cursor: pointer; }
+.st-action:hover, .st-close:hover { border-color: var(--atlas-ember, #d49a55); background: rgba(212,154,85,.14); }
+.st-sample { margin: 0; padding: 10px 14px; background: rgba(4,10,14,.86); border: 1px solid var(--atlas-hairline, rgba(236,227,204,.28)); border-radius: 4px; line-height: 1.5; }
+.st-sample--small { font-size: .84rem; } .st-sample--medium { font-size: 1rem; } .st-sample--large { font-size: 1.18rem; }
+.st-sample__who { color: var(--atlas-ember, #d49a55); font-weight: 700; }
+.st-card button:focus-visible, .st-card input:focus-visible { outline: 3px solid var(--atlas-focus, #f1c27d); outline-offset: 2px; }
+
+/* Shared reduced-motion switch (set from the stored preference by SettingsModal). */
+:root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after {
+  animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+}
+@media (max-width: 480px) { .st-seg { flex-wrap: wrap; } .st-seg__btn { flex: 1 1 40%; } }
+@media (forced-colors: active) { .st-seg__btn[aria-pressed='true'] { outline: 2px solid Highlight; } }
+
+/* Shared save-status screen (SaveSessionGate): visual skin only; messages and actions are unchanged. */
+.home-screen > .game-content[aria-label='Shared save preview'] { max-width: 40rem; margin: var(--atlas-space-6, 2rem) auto; padding: var(--atlas-space-5, 1.25rem); background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420); border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
+.home-screen > .game-content[aria-label='Shared save preview'] h1 { font-family: var(--atlas-font-display, Georgia, serif); color: #1d2420; background: none; -webkit-text-fill-color: currentColor; }
+.home-screen > .game-content[aria-label='Shared save preview'] p[role='alert'] { padding: 10px 14px; border: 1px solid #8f3f22; border-left: 5px solid #8f3f22; color: #4a1f10; background: rgba(143, 63, 34, .08); }
+.home-screen > .game-content[aria-label='Shared save preview'] p[role='alert']::before { content: 'Problem: '; font-weight: 700; }
+.home-screen > .game-content[aria-label='Shared save preview'] p[role='status']::before { content: 'Status: '; font-weight: 700; }
+.home-screen > .game-content[aria-label='Shared save preview'] .primary-button { min-height: 48px; background: #1d2420; color: var(--atlas-bone, #ece3cc); border: 1px solid #1d2420; border-radius: 2px; }
+.home-screen > .game-content[aria-label='Shared save preview'] p { color: #2c3633; }
+.home-screen > .game-content[aria-label='Shared save preview'] .primary-button { box-shadow: none; }
+.home-screen > .game-content[aria-label='Shared save preview'] button:focus-visible { outline: 3px solid var(--atlas-focus-on-paper, #8a5a1c); outline-offset: 2px; }

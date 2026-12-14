@@ -1,0 +1,22 @@
+/* Cinematic overlay — film-title presentation. Letterbox/timing/camera untouched; only skin. */
+.cinematic-title-banner { background: linear-gradient(90deg, transparent, rgba(5, 11, 11, .78) 18%, rgba(5, 11, 11, .78) 82%, transparent); border: 0; border-top: 1px solid rgba(236, 227, 204, .45); border-bottom: 1px solid rgba(236, 227, 204, .45); }
+.cinematic-banner-eyebrow { font-family: var(--atlas-font-label, sans-serif); color: var(--atlas-ember, #d49a55); letter-spacing: .28em; text-transform: uppercase; }
+.cinematic-banner-title { font-family: var(--atlas-font-display, Georgia, serif); font-weight: 500; letter-spacing: .12em; color: var(--atlas-bone, #ece3cc); text-transform: uppercase; }
+.cinematic-banner-sub { font-family: var(--atlas-font-display, Georgia, serif); font-style: italic; color: rgba(236, 227, 204, .85); }
+.cinematic-chapter-pill { font-family: var(--atlas-font-label, sans-serif); color: var(--atlas-bone, #ece3cc); background: rgba(5, 11, 11, .82); border: 1px solid rgba(236, 227, 204, .35); border-radius: 2px; }
+.cinematic-ctrl-btn { min-height: 44px; min-width: 44px; padding: 0 16px; background: rgba(5, 11, 11, .9); color: var(--atlas-bone, #ece3cc); border: 1px solid rgba(236, 227, 204, .5); border-radius: 2px; font-family: var(--atlas-font-label, sans-serif); font-size: .82rem; letter-spacing: .04em; }
+.cinematic-ctrl-btn:hover { background: rgba(212, 154, 85, .2); border-color: var(--atlas-ember, #d49a55); }
+.cinematic-ctrl-btn:focus-visible { outline: 3px solid var(--atlas-focus, #f1c27d); outline-offset: 2px; }
+.cinematic-skip-btn { color: var(--atlas-bone, #ece3cc); border-color: var(--atlas-ember, #d49a55); }
+.cinematic-artifact-card, .cinematic-memory-card { background: rgba(5, 11, 11, .92); border: 1px solid rgba(236, 227, 204, .3); border-left: 3px solid var(--atlas-ember, #d49a55); border-radius: 2px; }
+.artifact-crystal-orb { display: none; }
+.artifact-eyebrow { font-family: var(--atlas-font-label, sans-serif); letter-spacing: .16em; text-transform: uppercase; color: var(--atlas-ember, #d49a55); }
+.cinematic-artifact-card h3, .cinematic-memory-card h3 { font-family: var(--atlas-font-display, Georgia, serif); font-weight: 600; color: var(--atlas-bone, #ece3cc); }
+.memory-clue-box { border-radius: 2px; border-color: rgba(236, 227, 204, .35); color: var(--atlas-bone, #ece3cc); background: rgba(236, 227, 204, .06); }
+/* Subtitles: solid film-black plate, large safe contrast, never over letterbox controls */
+.cinematic-subtitle-box { background: rgba(0, 0, 0, .86); border: 0; border-radius: 2px; color: #fff; font-family: var(--atlas-font-body, Georgia, serif); line-height: 1.55; padding: 10px 24px; text-shadow: none; }
+.cinematic-subtitle-box .subtitle-speaker { color: #f1c27d; font-family: var(--atlas-font-label, sans-serif); letter-spacing: .04em; }
+.contextual-dialogue-toast { background: rgba(0, 0, 0, .86); border-radius: 2px; border: 0; border-left: 3px solid var(--atlas-ember, #d49a55); font-family: var(--atlas-font-body, Georgia, serif); }
+.dialogue-speaker { color: #f1c27d; }
+.cinematic-progress-fill { background: var(--atlas-ember, #d49a55); }
+@media (max-width: 600px) { .cinematic-title-banner { min-width: 0; width: calc(100vw - 24px); padding: 14px 16px; } .cinematic-banner-title { font-size: 1.4rem; } .cinematic-subtitle-box { bottom: 56px; } }
