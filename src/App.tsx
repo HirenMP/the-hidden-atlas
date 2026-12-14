@@ -38,6 +38,7 @@ import {
   type UserGraphicsPreferences,
 } from './game/settings/GraphicsSettings'
 import { STORY_CHAPTERS } from './game/story/storyData'
+import { getCompletedLocationIds } from './components/atlas/atlasData'
 import {
   createInitialAqueductSaveData,
   type AqueductMissionSaveData,
@@ -885,6 +886,7 @@ function App({ session }: { session: SaveSession }) {
     }
   }
 
+  const completedLocationIds = useMemo(() => getCompletedLocationIds(storyState), [storyState])
   const homeChapter = STORY_CHAPTERS.find((chapter) => chapter.id === storyState.currentChapterId)
   const homeProgress = {
     chapterLabel: homeChapter?.numberLabel ?? 'Prologue',
@@ -1059,6 +1061,7 @@ function App({ session }: { session: SaveSession }) {
       {(screen === 'map' || blockedMission) && (
         <AdventureMap
           locations={locationsList}
+          completedLocationIds={completedLocationIds}
           onNavigate={setScreen}
           onSelectLocation={handleMapSelection}
         />
@@ -1068,6 +1071,7 @@ function App({ session }: { session: SaveSession }) {
       {screen === 'location' && !blockedMission && (
         <LocationPreview
           location={selectedLocation}
+          completed={completedLocationIds.includes(selectedLocation.id)}
           onNavigate={handleMissionNavigation}
         />
       )}

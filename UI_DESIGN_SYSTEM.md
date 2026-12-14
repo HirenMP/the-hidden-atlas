@@ -81,3 +81,11 @@ Cinematic, slow, physical: haze drift 80–110s, entrance rise 900ms, fades 1.6s
 ## 13. Accessibility requirements
 
 Semantic landmarks (one `h1`, labelled `nav`, lists, `dl`, native `dialog`); full keyboard operation with visible focus; AA contrast with extra lift under `prefers-contrast: more`; ≥ 48px targets; reduced motion honoured; decorative layers `aria-hidden`; state never colour-only; film grain and vignette are decorative and low-opacity. **Known gaps:** contrast not machine-audited; no screen-reader pass; no in-game high-contrast mode yet.
+
+## 14. Implemented: survey map, location dossier, mission briefing (v0.2.1)
+
+First applied in `src/components/atlas/` (see `ATLAS_NAVIGATION_IMPLEMENTATION_REPORT.md`). Patterns to reuse for future surveys:
+- **Survey sheet:** cool ledger-paper ground, hillshade + contours (1 unit, heavier every fifth) drawn from the project's own terrain function, dashed region boundaries, unsurveyed regions as hatched blank paper. Locked locations get **no marker**; they appear only in the index as "Not yet reached".
+- **State by shape, not colour:** current = dashed outer ring, available = ring + dot, completed = filled disc + tick, unavailable = dashed hollow circle (index only).
+- **Dossier/briefing pages:** flat ledger sheet (not parchment) on the dark desk; record tables with mono field names; "FICTION · PROJECT CANON" stamp on every record (`RecordBasis` in `atlasData.ts`, master plan §3.4); blank "not yet surveyed" plate when no illustration or position exists.
+- **Navigation trail:** `AtlasHeader` shows The Hidden Atlas › Survey › Region › Location › Mission; only existing levels are shown.
