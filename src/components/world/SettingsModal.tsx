@@ -168,7 +168,7 @@ export default function SettingsModal({
             <span>Performance diagnostics overlay [F3]</span>
           </label>
           {metrics && (
-            <p className="st-metrics">Live: {metrics.fps} FPS · {metrics.frameTimeMs} ms average · {metrics.p95FrameTimeMs} ms p95</p>
+            <p className="st-metrics">Last sample · {metrics.fps} FPS · {metrics.frameTimeMs} ms average · {metrics.p95FrameTimeMs} ms p95 · {metrics.drawCalls} draws · {metrics.triangles} triangles</p>
           )}
 
           {onRecoverPosition && rendererMode === '3d' && (

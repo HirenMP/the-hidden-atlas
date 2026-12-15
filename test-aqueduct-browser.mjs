@@ -44,7 +44,7 @@ try {
   const temple = page.getByRole('region', { name: 'The Whispering Aqueduct', exact: true })
   const coords = temple.locator('.temple-coords')
   const board = page.getByRole('dialog', { name: 'Master Hydraulic Console' })
-  const skip = page.getByRole('button', { name: /Skip Cinematic/i })
+  const skip = page.getByRole('button', { name: /Skip \[Esc\]/i })
   const readSave = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), saveKey)
   const waitForSaveField = (field, expected) => page.waitForFunction(
     ({ key, field, expected }) => JSON.parse(localStorage.getItem(key))?.aqueductTemple?.[field] === expected,
@@ -57,7 +57,7 @@ try {
   const enter = async () => {
     await page.getByRole('button', { name: /Investigate/i }).waitFor({ timeout: 45000 })
     await page.keyboard.press('e')
-    await page.getByRole('button', { name: /DESCEND & ALIGN CONDUITS|RE-EXAMINE CONDUIT MATRIX/ }).click()
+    await page.getByRole('button', { name: /DESCEND & ALIGN CONDUITS|RE-EXAMINE CONDUIT MATRIX/ }).press("Enter")
     await temple.waitFor()
   }
   const move = async (axis, target) => {

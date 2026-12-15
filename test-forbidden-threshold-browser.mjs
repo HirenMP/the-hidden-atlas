@@ -336,7 +336,7 @@ async function testLegacy3D() {
     assertCompletion(await readSave(page))
     await visibleButton(page, 'Return to the Monolith').click()
     await page.keyboard.press('g')
-    await visibleButton(page, '2D Classic').click()
+    await visibleButton(page, /^2d$/i).click()
     await visibleButton(page, /Inspect Sentinel Bypass/).waitFor()
     assertCompletion(await readSave(page))
     await visibleButton(page, /Switch to 3D Forest/).click()

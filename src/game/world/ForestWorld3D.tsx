@@ -411,6 +411,16 @@ export interface ForestWorld3DProps {
   onSwitchTo2D?: () => void
 }
 
+// The renderer owns this mutable counter object across React renders.
+function collectPasses(info: THREE.WebGLRenderer['info']) {
+  const previous = info.autoReset
+  info.autoReset = false
+  return () => {
+    info.autoReset = previous
+    info.reset()
+  }
+}
+
 interface SceneTelemetryBridgeProps {
   isActive: boolean
   assetsReadySeq: number
@@ -440,6 +450,17 @@ const SceneTelemetryBridge = memo(function SceneTelemetryBridge({
   const compiledSeqRef = useRef(0)
   const adaptiveDprRef = useRef(baseDprMax)
   const adaptiveTickRef = useRef(0)
+  const sampling = useRef(false)
+  useEffect(() => {
+    const restore = collectPasses(gl.info)
+    const reset = () => { sampling.current = false }
+    reset()
+    document.addEventListener('visibilitychange', reset)
+    return () => {
+      document.removeEventListener('visibilitychange', reset)
+      restore()
+    }
+  }, [gl, isActive, baseDprMax])
 
   useEffect(() => {
     if (!isActive || assetsReadySeq < 2 || compiledSeqRef.current >= assetsReadySeq) return
@@ -464,10 +485,15 @@ const SceneTelemetryBridge = memo(function SceneTelemetryBridge({
     playerPosVecRef.current.copy(runtimeRef.current.position3D)
     cameraPosVecRef.current.copy(camera.position)
 
-    // Ignore pause resume deltas so returning from PuzzleBoard stays accurate
-    if (delta <= 0.25) {
-      perfMonitor.recordFrame(delta * 1000)
+    // Read the previous complete frame, including composer passes.
+    const { calls, triangles } = gl.info.render
+    gl.info.reset()
+    if (document.hidden) return
+    if (!sampling.current) {
+      sampling.current = true
+      return
     }
+    perfMonitor.recordFrame(delta * 1000)
 
     if (adaptiveQuality) {
       adaptiveTickRef.current = (adaptiveTickRef.current + 1) % 60
@@ -489,7 +515,7 @@ const SceneTelemetryBridge = memo(function SceneTelemetryBridge({
 
     if (emitMetrics && perfMonitor.shouldEmitUpdate(performance.now(), 500)) {
       onMetricsUpdate(
-        perfMonitor.getMetrics(gl.info.render.calls, gl.info.render.triangles)
+        perfMonitor.getMetrics(calls, triangles)
       )
     }
   })
@@ -1109,7 +1135,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
         {rendererReady && (
           <>
             <SceneTelemetryBridge
-              isActive={isActive}
+              isActive={isActive && (!modalLocked || surveyOpen)}
               assetsReadySeq={assetsReadySeq}
               adaptiveQuality={Boolean(graphicsPrefs.adaptiveQuality)}
               baseDprMax={preset.dpr[1]}

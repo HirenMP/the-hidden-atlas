@@ -342,11 +342,29 @@ async function testTwoD() {
 }
 
 async function switchTwice(page) {
+  await page.waitForFunction(() => globalThis.s5Player?.isUnderground && globalThis.s5Render?.gl.domElement.isConnected)
+  const start = await page.evaluate(() => globalThis.s5Player.body.translation())
+  const snapshot = async () => {
+    const {version, player, quests, story, sanctuary} = await read(page)
+    assert.equal(version, SAVE_VERSION)
+    const owners = await page.evaluate(async name =>
+      (await navigator.locks.query()).held.filter(lock => lock.name === name), SAVE_LOCK_NAME)
+    assert.equal(owners.length, 1)
+    assert.equal(owners[0].mode, 'exclusive')
+    return {version, player, quests, story, sanctuary, owner:owners[0].clientId}
+  }
+  const before = await snapshot()
+  const verify = async ({x,z}) => {
+    assert.ok(Math.hypot(x-start.x,z-start.z) < 0.25, JSON.stringify({start,x,z}))
+    assert.deepEqual(await snapshot(),before)
+  }
   await button(page,'Switch to 2D').click()
   await page.locator('.sanctuary-interior.mode-2d canvas').waitFor()
   await page.waitForFunction(() => globalThis.s5Flat?.canvas.isConnected)
+  await verify(await page.evaluate(() => ({x:globalThis.s5Flat.x,z:globalThis.s5Flat.z})))
   await button(page,'Switch to 3D').click()
   await page.waitForFunction(() => globalThis.s5Render?.gl.domElement.isConnected && globalThis.s5Player?.isUnderground === true)
+  await verify(await page.evaluate(() => globalThis.s5Player.body.translation()))
 }
 
 async function testThreeD() {
@@ -694,6 +712,7 @@ async function testGallery(mode) {
     assert.equal(finish.sanctuary.ending.outcome,'living_water')
     assert.deepEqual(finish.player,JSON.parse(durable).player)
     await panelClose(returning)
+    if (mode === '3d') await switchTwice(returning)
     await walk(returning,kind,[[4,-10],[4,-5]])
     const channel = await inspect(returning,/Inspect Lower channel/,'Lower channel')
     await channel.getByText(/Twin waves · Supplied/).waitFor()

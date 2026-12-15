@@ -16,8 +16,8 @@ export class PerformanceMonitor {
   private lastSampleTime = 0
 
   recordFrame(deltaMs: number): void {
-    const clamped = Math.max(1, Math.min(250, deltaMs))
-    this.samples.push(clamped)
+    if (!Number.isFinite(deltaMs) || deltaMs <= 0) return
+    this.samples.push(deltaMs)
     if (this.samples.length > this.maxSamples) {
       this.samples.shift()
     }
@@ -34,10 +34,10 @@ export class PerformanceMonitor {
   getMetrics(drawCalls = 0, triangles = 0): PerformanceMetrics {
     if (this.samples.length === 0) {
       return {
-        fps: 60,
-        onePercentLowFps: 60,
-        frameTimeMs: 16.7,
-        p95FrameTimeMs: 16.7,
+        fps: 0,
+        onePercentLowFps: 0,
+        frameTimeMs: 0,
+        p95FrameTimeMs: 0,
         drawCalls,
         triangles,
       }
@@ -46,11 +46,11 @@ export class PerformanceMonitor {
     for (let i = 0; i < this.samples.length; i++) sum += this.samples[i]
     const avgMs = sum / this.samples.length
     const sorted = [...this.samples].sort((a, b) => a - b)
-    const p95Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))
-    const p99Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))
+    const p95Idx = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)
+    const p99Idx = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.99) - 1)
     return {
-      fps: Math.max(1, Math.round(1000 / avgMs)),
-      onePercentLowFps: Math.max(1, Math.round(1000 / sorted[p99Idx])),
+      fps: Math.round(1000 / avgMs),
+      onePercentLowFps: Math.round(1000 / sorted[p99Idx]),
       frameTimeMs: Number(avgMs.toFixed(1)),
       p95FrameTimeMs: Number(sorted[p95Idx].toFixed(1)),
       drawCalls,

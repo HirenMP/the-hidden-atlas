@@ -1,6 +1,6 @@
 # The Hidden Atlas · Implementation status
 
-14 December 2026 · Forest Basin integration · Development only
+Forest Basin integration and character foundation · Development only
 
 PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. The creative team’s seven presentation phases are a separate sequence. The working implementation includes Chapter 6 and save version 5, which were absent from the creative handover.
 
@@ -13,12 +13,20 @@ PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. T
 | §3.2 · Navigation | Tested in part | Home, Atlas, survey, briefing and back navigation in Chromium. Locations 4–6 remain listed without invented cartographic pins. Region and continent sheets do not create missions. Cross-renderer coordinates need reconciliation. |
 | §4.4 · Investigation | Read-only | 58 catalogue references fixed independently of sort order. Only recorded records and known missions feed the evidence views. No connection editor, player theories or persistent user links. Additional fields require validated schema evolution. |
 | §§6–7 · Mechanics and progression | Tested in part | Physical controls with keyboard and touch. Shared puzzle and reward logic, three-outlet simultaneous validation, sealed return and ending replay. Further puzzle families, expanded discovery detail and richer post-release room feedback remain open. |
-| Phase 4 · §§10–12 | Integrated with limits | Exclusive v5 writer, v1–4 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Missing explorer prevents full live 3D validation. No real GPU timings. |
+| Phase 4 · §§10–12 | Integrated with limits | Exclusive v5 writer, v1–4 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Original procedural proxy supports partial live 3D tests. Production explorer asset and full route verification remain blocked. No real GPU timings. |
 | §10 · Access and performance | Partial | Native dialog focus, keyboard, small touch viewport, reduced motion and WebGL fallback checks. High contrast, physical touch, screen reader, Safari/Firefox, power lifecycle and hardware budgets outstanding. |
 | §12 · Durability | Tested with residual exposure | Confirmed v5 protection against GitHub v4. Previously distributed writers can destroy still-v4 progress. Recovery copies are memory-only. Backup, downgrade, abrupt termination and mixed-version rollout exercises remain. |
-| Phase 5 · First expedition | Playable in tested segments | Chapters 1–6 covered in 2D segments, fixtures and reloads. End state living_water, level 9, 2,550 XP, five preserved relics and five Gallery records. Full uninterrupted journey and authorized 3D round trips remain unverified. |
+| Phase 5 · First expedition | Playable in tested segments | Chapters 1–6 covered in 2D segments, fixtures and reloads. End state living_water, level 9, 2,550 XP, five preserved relics and five Gallery records. Seeded Gallery 3D route and interior switching tested with proxy. Full uninterrupted journey, final character and exhaustive switch matrix unverified. |
 | Phase 6 · §§3, 13–14 | Not started here | No new continent campaign. Reusable production tooling, research, discovery content schema, provenance and editorial gates remain. |
 | Phase 7 · §9 | Deferred | No co-op prototype or multiplayer progress semantics. Exclusive tabs protect a single-player save. |
 | Phase 8 · §§17–18 | Blocked | Rights clearance, complete compatibility and accessibility matrix, GPU performance, backup/rollback plan and owner authorization required. No public deployment, asset redistribution or commercial approval. |
 
-See CODEX_CREATIVE_INTEGRATION_REPORT.md for exact Git inputs, validation, failures and the recommended next assignment. Earlier review reports describe their own snapshots.
+See CODEX_CREATIVE_INTEGRATION_REPORT.md for exact Git inputs, validation, failures and historical recommendations. Earlier review reports describe their own snapshots.
+
+## Character and live 3D foundation
+
+- **Implemented** — Development mannequin, bounded shared loads, skin and animation checks, equipment scale guard, resource cleanup and rolling telemetry corrections. No save schema changes.
+- **Passed** — Eleven existing Node suites, synthetic character and telemetry regressions, TypeScript, lint and build. Seeded Chromium Aqueduct, Gallery traversal and switches through solved Basin, flat Basin, ending recovery and multi-tab ownership passed on completed runs. All five presets exercised across six seeded regions with reduced drawing. See the live report for earlier failed attempts.
+- **Partial** — Renderer transitions and graphics fallback. Threshold, Sanctuary, survey and launch checks encountered timeouts. See LIVE_3D_FOUNDATION_REPORT.md for individual attempts and retries.
+- **Blocked** — Production explorer selection and redistribution. See CHARACTER_ASSET_QUALIFICATION_REPORT.md. Other art clearance remains unresolved.
+- **Unverified** — Radeon 740M performance, production rig animation and sustained resource use. Follow HARDWARE_QUALIFICATION_GUIDE.md before making hardware claims.

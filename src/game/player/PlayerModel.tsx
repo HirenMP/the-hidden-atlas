@@ -1,3 +1,5 @@
+import { DevelopmentExplorer } from './DevelopmentExplorer'
+import { onceWithin, validateExplorer } from './ExplorerAsset'
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -32,11 +34,17 @@ const EXPLORER_URL = '/assets/models/explorer_base.glb'
 const BACKPACK_URL = '/assets/models/camp/backpack.glb'
 const LANTERN_URL = '/assets/models/props/wooden_lantern_01/wooden_lantern_01_1k.gltf'
 
+const loadRig = onceWithin(() => loadGLTFWithAnimations(EXPLORER_URL).then(validateExplorer), 15000)
+const loadPack = onceWithin(() => loadGLTFWithDecoders(BACKPACK_URL), 7000)
+const loadLantern = onceWithin(() => loadGLTFWithDecoders(LANTERN_URL), 7000)
+let warned = false
+
 function findBone(root: THREE.Object3D, shortName: string): THREE.Object3D | null {
   const target = `mixamorig${shortName}`.toLowerCase()
   let found: THREE.Object3D | null = null
   root.traverse((obj) => {
-    if (!found && obj.name.replace(/:/g, '').toLowerCase() === target) {
+    // Equipment offsets are authored for centimetre-scale bones only.
+    if (!found && obj.name.replace(/:/g, '').toLowerCase() === target && Math.abs(obj.getWorldScale(new THREE.Vector3()).y - 0.01) < 0.001) {
       found = obj
     }
   })
@@ -62,6 +70,7 @@ export function PlayerModel({
   lanternIntensity = 1.6,
   onReady,
 }: PlayerModelProps) {
+  const proxyRef = useRef<THREE.Group>(null)
   const containerRef = useRef<THREE.Group>(null)
   const animControllerRef = useRef<ExplorerAnimationController | null>(null)
   const lanternLightRef = useRef<THREE.PointLight | null>(null)
@@ -85,10 +94,18 @@ export function PlayerModel({
     let activeModel: THREE.Object3D | null = null
     let controller: ExplorerAnimationController | null = null
 
+    const proxy = proxyRef.current
+    if (proxy) proxy.visible = true
+    onReadyRef.current?.()
+    const owned = new Set<{dispose: () => void}>()
+    const ownMesh = (mesh: THREE.Mesh) => {
+      owned.add(mesh.geometry)
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) owned.add(m)
+    }
     Promise.all([
-      loadGLTFWithAnimations(EXPLORER_URL),
-      loadGLTFWithDecoders(BACKPACK_URL).catch(() => null),
-      loadGLTFWithDecoders(LANTERN_URL).catch(() => null),
+      loadRig(),
+      loadPack().catch(() => null),
+      loadLantern().catch(() => null),
     ])
       .then(([explorerAsset, backpackAsset, lanternAsset]) => {
         if (cancelled || !containerRef.current) return
@@ -100,6 +117,7 @@ export function PlayerModel({
         clonedRoot.traverse((child) => {
           const mesh = child as THREE.Mesh
           if (!mesh.isMesh) return
+          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) owned.add((mesh as THREE.SkinnedMesh).skeleton)
           mesh.castShadow = true
           mesh.receiveShadow = true
           mesh.frustumCulled = false
@@ -121,6 +139,7 @@ export function PlayerModel({
                 clonedMat.metalness = Math.min(clonedMat.metalness, 0.18)
               }
             }
+            owned.add(clonedMat)
             return clonedMat
           })
           mesh.material = Array.isArray(mesh.material) ? clonedMats : clonedMats[0]
@@ -164,10 +183,12 @@ export function PlayerModel({
               metalness: 0.6,
             })
           )
+          ownMesh(rim)
           const crystal = new THREE.Mesh(
             new THREE.OctahedronGeometry(2.3, 0),
             amuletMat
           )
+          ownMesh(crystal)
           crystal.scale.set(0.85, 1.3, 0.65)
           amuletGroup.add(rim, crystal)
           amuletGroup.position.set(0, 4.5, 13)
@@ -185,6 +206,7 @@ export function PlayerModel({
               metalness: 0.08,
             })
           )
+          ownMesh(belt)
           belt.position.set(0, 1.5, 0)
           hips.add(belt)
         }
@@ -211,6 +233,7 @@ export function PlayerModel({
                   glowGlass.color.set('#ffd89a')
                   glowGlass.emissive.set('#ff9b3d')
                   glowGlass.emissiveIntensity = 1.8
+                  owned.add(glowGlass)
                   m.material = glowGlass
                 }
               }
@@ -224,6 +247,7 @@ export function PlayerModel({
             new THREE.SphereGeometry(2.6, 8, 8),
             new THREE.MeshBasicMaterial({ color: '#ffcb77' })
           )
+          ownMesh(flameCore)
           flameCore.position.set(0, -11, 0)
           lanternHolder.add(flameCore)
 
@@ -236,25 +260,28 @@ export function PlayerModel({
           rightHand.add(lanternHolder)
         }
 
-        // Soldier.glb faces -Z natively; align group to match forward = -Z
-        containerRef.current.add(clonedRoot)
-        activeModel = clonedRoot
 
         controller = new ExplorerAnimationController(
           clonedRoot,
           explorerAsset.animations
         )
         animControllerRef.current = controller
-        onReadyRef.current?.()
+        container.add(clonedRoot)
+        activeModel = clonedRoot
+        if (proxy) proxy.visible = false
       })
       .catch((err) => {
-        console.warn('[PlayerModel] Failed to load explorer assets:', err)
+        if (!cancelled && !warned) {
+          warned = true
+          console.warn('[PlayerModel] Using procedural development proxy', err)
+        }
       })
 
     return () => {
       cancelled = true
       animControllerRef.current = null
       controller?.dispose()
+      for (const item of owned) item.dispose()
       if (activeModel && activeModel.parent === container) {
         container.remove(activeModel)
       }
@@ -310,5 +337,7 @@ export function PlayerModel({
     }
   })
 
-  return <group ref={containerRef} name="PlayerModelRoot" />
+  return <group ref={containerRef} name="PlayerModelRoot">
+    <group ref={proxyRef}><DevelopmentExplorer motion={motionRef} /></group>
+  </group>
 }
