@@ -92,6 +92,104 @@
   --atlas-dur-slow: 900ms;
 }
 
+/* =========================================================
+   Premium semantic layer (PREMIUM_VISUAL_DIRECTION.md §3)
+   "An illustrated expedition journal brought to life": ivory paper and ink for things the explorer
+   holds, charcoal and slate for instruments laid over the scene. Components use the role tokens
+   (--atlas-sheet-*, --atlas-hud-*, --atlas-mark-*), never the primitives directly.
+   WCAG ratios below were computed from the hex values (sRGB relative luminance).
+   ========================================================= */
+:root {
+  /* ---- Primitives ---- */
+  --atlas-ivory-50: #f1ece0;      /* ivory paper */
+  --atlas-ivory-200: #e3dccb;     /* paper in shade, ruled bands */
+  --atlas-ivory-400: #cfc6b0;     /* paper edge, deckle */
+  --atlas-charcoal-900: #141a1c;  /* instrument body */
+  --atlas-charcoal-700: #1f272a;
+  --atlas-slate-700: #2a3438;
+  --atlas-slate-500: #56646a;
+  --atlas-slate-300: #9aa6a8;
+  --atlas-bronze-700: #6e5226;    /* 6.2:1 on ivory */
+  --atlas-bronze-500: #a17a3e;
+  --atlas-bronze-300: #d3b27a;    /* 8.7:1 on charcoal */
+  --atlas-stone-500: #8c8677;
+  --atlas-stone-300: #b9b3a3;     /* 8.4:1 on charcoal */
+  --atlas-forest-600: #2f5242;    /* 7.4:1 on ivory */
+  --atlas-forest-300: #93b5a0;    /* 7.8:1 on charcoal */
+  --atlas-mineral-600: #2c5a6a;   /* 6.4:1 on ivory */
+  --atlas-mineral-300: #8fb6c2;   /* 8.1:1 on charcoal */
+  --atlas-amber-500: #d9a15e;     /* 7.7:1 on charcoal; the one warm accent */
+  --atlas-earth-600: #6f4630;     /* 6.9:1 on ivory */
+  --atlas-ink: #1c2124;           /* 13.8:1 on ivory */
+  --atlas-ink-muted: #4b5357;     /* 6.7:1 on ivory, 5.8:1 on ivory-200 */
+
+  /* ---- Sheets: documents the explorer holds (Journal, dossier, record, notebook) ---- */
+  --atlas-sheet-bg: var(--atlas-ivory-50);
+  --atlas-sheet-band: var(--atlas-ivory-200);
+  --atlas-sheet-edge: var(--atlas-ivory-400);
+  --atlas-sheet-ink: var(--atlas-ink);
+  --atlas-sheet-ink-muted: var(--atlas-ink-muted);
+  --atlas-sheet-rule: rgba(28, 33, 36, 0.18);
+  --atlas-sheet-rule-strong: rgba(28, 33, 36, 0.55);
+  --atlas-sheet-accent: var(--atlas-bronze-700);
+  --atlas-sheet-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 22px 48px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
+
+  /* ---- HUD: instruments laid over the live scene ---- */
+  --atlas-hud-bg: rgba(20, 26, 28, 0.78);
+  --atlas-hud-bg-solid: var(--atlas-charcoal-900);
+  --atlas-hud-ink: var(--atlas-bone);          /* 13.8:1 on charcoal */
+  --atlas-hud-ink-muted: #b5ae9c;              /* 8.0:1 on charcoal */
+  --atlas-hud-rule: rgba(236, 227, 204, 0.16);
+  --atlas-hud-rule-strong: rgba(236, 227, 204, 0.34);
+  --atlas-hud-instrument: var(--atlas-bronze-300);
+
+  /* ---- Marks: meaning is always carried by text as well ---- */
+  --atlas-mark-primary: var(--atlas-amber-500);   /* a bar or underline, never a fill */
+  --atlas-mark-done: var(--atlas-forest-300);
+  --atlas-mark-done-on-paper: var(--atlas-forest-600);
+  --atlas-mark-info: var(--atlas-mineral-300);
+  --atlas-mark-info-on-paper: var(--atlas-mineral-600);
+  --atlas-mark-caution-on-paper: var(--atlas-earth-600);
+
+  /* ---- Type roles ---- */
+  --atlas-type-eyebrow: 600 var(--atlas-fs-label) / 1.3 var(--atlas-font-label);
+  --atlas-type-caption: 400 0.75rem / 1.45 var(--atlas-font-mono);
+  --atlas-type-entry: 600 1.125rem / 1.3 var(--atlas-font-display);
+  --atlas-type-reading: 400 1rem / 1.6 var(--atlas-font-body);
+
+  /* ---- Components ---- */
+  --atlas-control-h: 44px;          /* buttons and tabs: never below the touch minimum */
+  --atlas-control-pad-x: 0.875rem;
+  --atlas-control-radius: var(--atlas-radius-sm);
+  --atlas-dialog-max: 72rem;
+  --atlas-dialog-pad: clamp(1rem, 2.4vw, 2rem);
+
+  /* ---- Motion: short, physical; all collapse to 0 under reduced motion ---- */
+  --atlas-motion-press: 110ms;
+  --atlas-motion-reveal: 220ms;
+  --atlas-motion-notice: 320ms;
+  --atlas-motion-scene: 600ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --atlas-motion-press: 0ms; --atlas-motion-reveal: 0ms; --atlas-motion-notice: 0ms; --atlas-motion-scene: 0ms; }
+}
+:root[data-reduce-motion] { --atlas-motion-press: 0ms; --atlas-motion-reveal: 0ms; --atlas-motion-notice: 0ms; --atlas-motion-scene: 0ms; }
+
+/* Shared states. Empty: say what is missing and how it is filled, never a decorative void.
+   Loading: say what is loading; no spinner without words, no invented percentage. */
+.atlas-empty-state {
+  margin: 0;
+  padding: var(--atlas-space-4) 0;
+  font: italic 400 1rem / 1.5 var(--atlas-font-body);
+  color: inherit;
+  opacity: 0.86;
+}
+.atlas-loading-state {
+  font: var(--atlas-type-eyebrow);
+  letter-spacing: var(--atlas-tracking-label);
+  text-transform: uppercase;
+}
+
 /* Region themes. Add one block per continent/expedition. */
 [data-region="forest-basin"] {
   --atlas-region-sky-top: #0b1e22;
@@ -116,6 +214,12 @@
 /* Explicit high-contrast preference (Settings → Accessibility; master plan §10.1). Same lift as the
    system preference above, plus opaque night surfaces, stronger hairlines and a heavier focus ring. */
 :root[data-contrast='high'] {
+  --atlas-hud-bg: rgba(5, 11, 11, 0.96);
+  --atlas-hud-ink-muted: #f1ead6;
+  --atlas-hud-rule: rgba(255, 250, 240, 0.6);
+  --atlas-hud-rule-strong: rgba(255, 250, 240, 0.85);
+  --atlas-sheet-ink-muted: #262c2f;
+  --atlas-sheet-rule: rgba(28, 33, 36, 0.5);
   --atlas-text-muted-on-night: #f1ead6;
   --atlas-text-muted-on-paper: #2e2618;
   --atlas-text-muted-on-ledger: #1f292b;
