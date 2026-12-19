@@ -157,7 +157,7 @@ async function testExpedition() {
   assert.equal(geometry.chart, false)
   await screenshot(page, 'terrace-approach')
 
-  const skip = page.getByRole('button', { name: /Skip Cinematic/i })
+  const skip = page.getByRole('button', { name: /^Skip \[Esc\]$/ }) // renamed from "Skip Cinematic [ESC]" in cd9832b
   await panorama(page).click()
   await skip.waitFor()
   await screenshot(page, 'observatory-panorama')
@@ -273,7 +273,7 @@ async function testEarlyVisit() {
   await earlyRun.page.getByText('Survey instrument sealed').waitFor()
   assert.equal(await inspect(earlyRun.page).count(), 0)
   await panorama(earlyRun.page).click()
-  const earlySkip = earlyRun.page.getByRole('button', { name: /Skip Cinematic/i })
+  const earlySkip = earlyRun.page.getByRole('button', { name: /^Skip \[Esc\]$/ }) // renamed from "Skip Cinematic [ESC]" in cd9832b
   await earlySkip.waitFor()
   await earlySkip.click()
   await flushSave(earlyRun.page)

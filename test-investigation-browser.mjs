@@ -5,86 +5,15 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { SAVE_KEY, SAVE_VERSION } from './src/game/save/saveManager.ts'
-import { restoreCampaignProgress } from './src/game/story/campaignProgress.ts'
 import { SURVEY_CHART_ID } from './src/game/observatory/silentMeridian.ts'
 import { CODEX_ENTRIES } from './src/game/story/storyData.ts'
 import { createInitialStoryState } from './src/game/story/storyManager.ts'
-
-const url = process.env.TIDELINE_TEST_URL
-assert.ok(url && new URL(url).hostname === '127.0.0.1', 'set TIDELINE_TEST_URL to the local preview')
+import { url, completed, partial, titleOf, lockedForPartial, open, stored, parsed, journal, openHomeBoard, view, pin } from './test-investigation-fixtures.mjs'
 const captures = process.env.CAPTURES
 if (captures) mkdirSync(captures, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.TIDELINE_CHROMIUM ?? '/usr/bin/chromium', args: ['--disable-gpu'] })
 
-// ---- fixtures: real campaign states derived by the game's own restore logic --------------------
-const completedV4 = {
-  version: 4, timestamp: 17, activeScreen: 'world',
-  player: { x: 545, y: 460, xp: 2550, level: 9, stamina: 95,
-    relics: ['Verdant Sluice Talisman', 'Prism of Still Waters', 'Core of the Deep Cistern', "Tributary Warden's Seal", 'Sanctuary Counterseal'] },
-  quests: { states: {}, completedQuestIds: ['site_sunken_gate', 'site_whispering_aqueduct', 'site_silent_reservoir'], activeQuestId: null },
-  discoveredSiteIds: ['site_sunken_gate'], unlockedLocationIds: [1, 2, 3, 4, 5, 6],
-  threshold: { version: 1, entered: true, rootFeed: true, emergencySpill: true, completed: true, inRoute: true,
-    checkpoint: 'sanctuary', rotations: { ps01: 2, ps11: 0, ps21: 0, ps22: 1, ps23: 2, ps33: 0, ps43: 0 } },
-  sanctuary: { version: 1, entered: true, allocations: true, crossingReturn: true, completed: true,
-    rotations: { sc30: 1, sc31: 1, sc32: 3, sc22: 0, sc12: 1, sc13: 1, sc14: 3, sc21: 0 },
-    records: ['roots', 'spill', 'lower', 'cap', 'basin'], room: 'surface', checkpoint: 'entry', floodMarks: true,
-    basin: { solved: true, rotations: { b11: 1, b12: 3, b21: 0, b22: 2, b23: 1, b32: 0, b33: 2 } },
-    ending: { version: 1, outcome: 'living_water', presentation: 'seen' } },
-  silentMeridian: { mirrorA: 6, mirrorB: 7 },
-}
-function settle(save) {
-  const c = restoreCampaignProgress(save)
-  save.story = c.story
-  save.quests.completedQuestIds = c.completedSiteIds
-  save.quests.states = Object.fromEntries(c.quests.map((q) => [q.id, q.state]))
-  return save
-}
-const completed = settle(structuredClone(completedV4))
-completed.story.unlockedCodexIds = [...completed.story.unlockedCodexIds, SURVEY_CHART_ID]
-completed.version = 5
-// Partial: Chapter 5 in progress — allocations and return read, flood marks and Gallery not yet.
-const partial = settle((() => {
-  const s = structuredClone(completedV4)
-  delete s.silentMeridian
-  s.sanctuary = { version: 1, entered: true, allocations: true, crossingReturn: true, completed: false,
-    rotations: {}, records: [], room: 'surface', checkpoint: 'entry', floodMarks: false }
-  return s
-})())
-partial.version = 5
-const titleOf = (id) => CODEX_ENTRIES.find((e) => e.id === id).title
-const lockedForPartial = CODEX_ENTRIES.filter((e) => !partial.story.unlockedCodexIds.includes(e.id))
-assert.ok(lockedForPartial.length > 10)
-assert.ok(partial.story.unlockedCodexIds.includes('codex_crossing_allocations'))
-assert.ok(partial.story.unlockedCodexIds.includes('codex_crossing_return'))
-assert.ok(!partial.story.unlockedCodexIds.includes('codex_last_closing_order'))
-
-// ---- helpers ----------------------------------------------------------------------------------
-async function open(context, save, init = {}) {
-  await context.addInitScript(({ key, raw }) => {
-    localStorage.setItem('tideline_renderer_mode', '2d')
-    if (raw !== null && localStorage.getItem(key) === null) localStorage.setItem(key, raw)
-  }, { key: SAVE_KEY, raw: save === null ? null : typeof save === 'string' ? save : JSON.stringify(save) })
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.errors = errors
-  await page.goto(url, { waitUntil: 'domcontentloaded', ...init })
-  return page
-}
-const stored = (page) => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY)
-const parsed = async (page) => JSON.parse(await stored(page))
-const journal = (page) => page.locator('dialog.hj-dialog[open]')
-async function openHomeBoard(page) {
-  await page.getByRole('dialog', { name: 'Adventure Home' }).waitFor()
-  await page.getByRole('button', { name: /^03\s*Journal|Journal/ }).first().click()
-  await journal(page).waitFor()
-  await journal(page).getByRole('tab', { name: 'Evidence' }).click()
-  await journal(page).locator('.hj-evidence').waitFor()
-  return journal(page)
-}
-const view = (j, name) => j.getByRole('group', { name: 'Evidence board views' }).getByRole('button', { name: new RegExp(`^${name}`) }).click()
 const shot = async (page, name) => { if (captures) await page.screenshot({ path: `${captures}/${name}.png` }) }
-const pin = (j, title) => j.getByRole('button', { name: `Place ${title} on the comparison table` })
 
 const results = []
 const pass = (msg) => { results.push(msg); console.log('PASS', msg) }
@@ -158,9 +87,11 @@ try {
       assert.fail(`keyboard focus never reached ${name}`)
     }
     await j.locator('.hj-book').focus()
-    await tabTo(/^Place .*Allocations.* on the comparison table$/i)
+    await tabTo(/^On table: .*Allocations.*$/i)
     await page.keyboard.press('Space')
-    await tabTo(/^Place .*Return.* on the comparison table$/i)
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true')
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^On table: /, 'a toggle keeps its name when pressed')
+    await tabTo(/^On table: .*Return.*$/i)
     await page.keyboard.press('Space')
     assert.equal(await j.locator('.hj-wb__card').count(), 2)
     const connect = await j.locator('section', { has: page.getByRole('heading', { name: 'Connect two records' }) }).innerText()
@@ -329,9 +260,10 @@ try {
       return pageEl.scrollWidth - pageEl.clientWidth
     })
     assert.ok(overflow <= 1, `board overflows horizontally by ${overflow}px`)
-    const small = await j.locator('.hj-wb__pin, .hj-seg__btn, .hj-inq__reading').evaluateAll((els) =>
-      els.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 40).length)
-    assert.equal(small, 0, 'touch targets are at least 40px tall')
+    // Every board control except inline record links (WCAG 2.5.8 inline exception) is at least 44px tall.
+    const small = await j.locator('.hj-evidence :is(.hj-btn, .hj-seg__btn, .hj-inq__reading, select, input:not([type=radio]))').evaluateAll((els) =>
+      els.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44).map((e) => e.className))
+    assert.deepEqual(small, [], 'touch targets are at least 44px tall')
     await j.locator('.hj-wb__work').scrollIntoViewIfNeeded()
     await shot(page, 'mobile-workbench')
     await j.getByRole('group', { name: 'Evidence board views' }).getByRole('button', { name: /^Lines of inquiry/ }).tap()
@@ -344,7 +276,7 @@ try {
     assert.deepEqual((await parsed(page)).investigation.deductions, ['return_sealed'])
     assert.deepEqual(page.errors, [])
     await ctx.close()
-    pass('mobile 390px: tap to pin and test, no horizontal overflow, touch targets ≥40px')
+    pass('mobile 390px: tap to pin and test, no horizontal overflow, touch targets ≥44px')
   }
 
   // 5. Two tabs: the waiting tab is a read-only preview with no Journal; the notes follow the lock.

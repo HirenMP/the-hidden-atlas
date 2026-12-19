@@ -11,7 +11,7 @@ PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. T
 | Phase 2 · §§2–4 | Partial | Forest Basin canon and ending implemented. Fiction distinguished from geographic reference. The optional 315° bearing is unresolved. World bible, cultural review and source verification for expansion remain future work. |
 | Phase 3 · §§5–8 | Integrated | Adventure Home, global sheet, regional survey, location dossiers, briefings, HUD, field map, physical puzzles, Explorer Profile, Settings, Journal, Evidence, discovery and cinematic presentation. Home follows save acquisition and mandatory ending recovery. Single-slot replacement and shared gameplay pause are implemented. See EXPEDITION_LIFECYCLE_REPORT.md for qualification limits. |
 | §3.2 · Navigation | Tested in part | Home, Atlas, survey, briefing and back navigation in Chromium. Locations 4–6 remain listed without invented cartographic pins. Region and continent sheets do not create missions. Cross-renderer coordinates need reconciliation. |
-| §4.4 · Investigation | Implemented, tested in part | Interactive Evidence board. Workbench compares up to six recorded records, proposes connections and records hypotheses. Five lines of inquiry are grounded in Chapters 4–6 and the Observatory, with the 315° bearing verifiable only as unresolved. The case file keeps canon, verified and player tiers apart. Notes persist in validated save v6. 58 catalogue numbers unchanged; only recorded records feed every view. Tested in Node and 2D Chromium, desktop and 390 px touch. Screen-reader, Safari/Firefox, physical touch and 3D-renderer Journal checks are open. See INVESTIGATION_IMPLEMENTATION_REPORT.md. |
+| §4.4 · Investigation | Implemented, tested in part | Interactive Evidence board. Workbench compares up to six recorded records, proposes connections and records hypotheses. Five lines of inquiry are grounded in Chapters 4–6 and the Observatory, with the 315° bearing verifiable only as unresolved. The case file keeps canon, verified and player tiers apart. Notes persist in validated save v6, and the save status reflects confirmed storage. 58 catalogue numbers unchanged; only recorded records feed every view. Qualified in Node and Chromium: 2D desktop and 390 px touch, plus the 3D forest, both temples and the Sanctuary interior under SwiftShader. Screen-reader, real high-contrast, Safari/Firefox and physical-touch checks are open. See INVESTIGATION_QUALIFICATION_REPORT.md. |
 | §§6–7 · Mechanics and progression | Tested in part | Physical controls with keyboard and touch. Shared puzzle and reward logic, three-outlet simultaneous validation, sealed return and ending replay. Further puzzle families, expanded discovery detail and richer post-release room feedback remain open. |
 | Phase 4 · §§10–12 | Integrated with limits | Exclusive v6 writer, v1–5 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Original procedural proxy supports partial live 3D tests. Production explorer asset and full route verification remain blocked. No real GPU timings. |
 | §10 · Access and performance | Partial | Native dialog focus, keyboard, small touch viewport, reduced motion and WebGL fallback checks. High contrast, physical touch, screen reader, Safari/Firefox, power lifecycle and hardware budgets outstanding. |
@@ -50,6 +50,34 @@ Implemented owner-first Adventure Home, single-slot guarded replacement, shared 
   - `test-investigation-browser.mjs` (12 scenarios, including a real v5 build sharing the origin), plus the existing Journal and save browser suites listed in the report.
 - **Open.**
   - Screen reader, forced colours in a real high-contrast mode, Safari and Firefox, physical touch.
-  - Journal entry from the 3D world and temples (shares the component but was not driven).
 
 See INVESTIGATION_IMPLEMENTATION_REPORT.md.
+
+## Investigation qualification
+
+Development milestone; not release-ready. See INVESTIGATION_QUALIFICATION_REPORT.md.
+
+- **Fixed in the board.**
+  - D1: save status now follows confirmed storage, not the last click.
+  - D2: two edits in one task no longer lose one.
+  - D3: a same-task pagehide flush no longer writes stale notes.
+  - D4: focus no longer drops to the document. In the 3D forest that had let Escape open Pause over the Journal.
+  - Accessibility: separators no longer carry `aria-label` on generic elements; the table toggle keeps a constant name; character counts are linked to their fields; targets are 44 px.
+- **Fixed in pre-existing failures** (confirmed on `81cb34d`).
+  - A locked final quest was written into saves, which broke Silent Meridian's plot-integrity check. This was a product defect introduced in `e873e68`.
+  - Stale selectors after the creative redesign in the Silent Meridian and responsive suites.
+  - The Last Sanctuary cross-version helper did not recognise a waiting tab.
+  - The Aqueduct 3D test still expected v5 bytes after load. The migration to v6 now has to be exact.
+- **Passed.**
+  - TypeScript (app and node), lint, build and `git diff --check`.
+  - 14 Node suites, including real v4 and v5 readers.
+  - New qualification (9 scenarios) and 3D entry-point (4) suites; Investigation (12, with a real v5 build).
+  - Silent Meridian (6), responsive, and Last Sanctuary cross-version with a real v4 build.
+  - The save and Journal browser suites listed in the report.
+  - SwiftShader only: no GPU claim.
+- **Open.**
+  - Screen readers, real high contrast, Safari/Firefox and physical devices.
+  - Live-tab ownership loss (covered in Node only).
+  - The game's Escape handler while focus is outside a modal.
+  - One intermittent multi-tab timeout: it passed on two later runs, and the cause is unexplained.
+  - The explorer preset suite and the remaining 3D Sanctuary cases were not run.

@@ -106,7 +106,9 @@ First applied in `src/components/journal/` and `src/components/quest/QuestJourna
 
 Added with save v6. See `INVESTIGATION_SYSTEM_DESIGN.md`. Components: `EvidenceBoard.tsx` (views + case file), `InvestigationWorkbench.tsx`, `InquiryPanel.tsx`, `investigationUi.ts`. State comes from `InvestigationContext` (`src/game/investigation/investigationContext.ts`), whose default is read-only.
 
-- **Three views** in a `.hj-seg` segmented control (`aria-pressed`): Workbench, Lines of inquiry, Case file. A save-status line sits under it and a polite `role="status"` notice line under that.
+- **Three views** in a `.hj-seg` segmented control (`aria-pressed`, 44 px): Workbench, Lines of inquiry, Case file. A save-status line sits under it and a polite `role="status"` notice line under that.
+- **Save status is derived from storage.** "Your notes are saved with this expedition." appears only while the stored notes match the screen (after any confirmed write, notes or gameplay). Otherwise "Not saved…" stays until a later write stores the same notes. A slot changed by another writer always reads "Not saved".
+- **Edits apply to the latest notes.** Components pass an updater to `commit`, never a render-time copy, so two actions in one task cannot overwrite each other.
 - **Provenance by line style:**
 
   | Tier | Line style | Label |
@@ -118,12 +120,14 @@ Added with save v6. See `INVESTIGATION_SYSTEM_DESIGN.md`. Components: `EvidenceB
   The label is always written; colour is never the only cue.
 - **Shelf:**
   - each row has the same type rule as catalogue cards;
-  - a *Place on table* toggle (`.hj-wb__pin`, filled when pressed) whose accessible name contains the record title;
+  - an *On table* toggle (`.hj-wb__pin`, "+ On table" / "✓ On table", filled when pressed). Its accessible name is constant, "On table: ‹title›", and `aria-pressed` carries the state;
   - search plus a type `<select>`, both in `.hj-filter`.
 - **Comparison cards** (`.hj-wb__card`) reuse the catalogue-card paper and type rule, at up to six per table in an auto-fill grid with a 220 px minimum.
 - **Inquiry cards** (`.hj-inq`): a serif question, a status tag, readings as full-width radio rows (`.hj-inq__reading`, ≥ 48 px, checked row outlined), the primary *Test this reading*, and feedback with a dashed rule when the result is not supported. A verified card shows the conclusion, then "Where the records say so" (italic quote + mono catalogue number + record link), then a **Still open** `.hj-note`.
-- **Text fields:** `.hj-field` label over a notebook-paper textarea with a visible character count. Escape with a draft leaves the field and keeps the text; Escape in the shelf search clears it.
-- **Small actions:** `.hj-btn--small` (40 px) for row actions. Deletion is two-step (*Delete* → *Confirm delete* / *Keep*).
+- **Text fields:** `.hj-field` label over a notebook-paper textarea with a visible character count ("n of max characters"), linked by `aria-describedby`. Escape with a draft leaves the field and keeps the text; Escape in the shelf search clears it.
+- **Focus after replacement:** when an action removes or swaps the focused control, focus moves to a stable target: the Connect or Comparison-table heading (`tabindex="-1"`), the hypothesis field after recording, *Confirm delete* → *Keep* → *Delete*, the row's *Revise* after editing, the section heading after deletion, and the conclusion after a verified test. Swapped button groups are keyed so a removed button is never silently reused for a different action.
+- **Separators** (— and ⟶) are `aria-hidden`; their meaning ("and", "confirms") is visually hidden text (`.hj-sr`), never `aria-label` on a generic element.
+- **Small actions:** `.hj-btn--small` (44 px) for row actions. Deletion is two-step (*Delete* → *Confirm delete* / *Keep*). Inline record links inside sentences are at least 24 px tall (WCAG 2.5.8 inline exception).
 - **Responsive:** at ≤ 860 px the workbench stacks (shelf above table) and the shelf list caps at 40 vh. Mobile keeps the single-page notebook.
 - **Forced colours:** pressed pins and checked readings get a `CanvasText` outline. No animation is used, so reduced motion needs no extra rule.
 - **Tokens added:** none.

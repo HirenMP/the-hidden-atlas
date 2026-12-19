@@ -1,6 +1,6 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
-import {SAVE_KEY} from './src/game/save/saveManager.ts'
+import {SAVE_KEY,SAVE_VERSION} from './src/game/save/saveManager.ts'
 import {createInitialAqueductSaveData} from './src/game/temple/aqueductTypes.ts'
 const url=process.env.TIDELINE_DEV_URL ?? 'http://127.0.0.1:3381/'
 assert.equal(new URL(url).hostname,'127.0.0.1')
@@ -39,7 +39,8 @@ try {
  })
  await p.goto(url,{waitUntil:'domcontentloaded'})
  await button(/Continue Adventure/).waitFor()
- assert.equal(await raw(),JSON.stringify(save))
+ // Loading migrates the v5 fixture under the lock: only the version changes, byte for byte.
+ assert.equal(await raw(),JSON.stringify({...save,version:SAVE_VERSION}))
  await button(/Continue Adventure/).click()
  await p.getByRole('region',{name:'The Whispering Aqueduct'}).waitFor()
  await p.waitForFunction(()=>globalThis.ticks>12)

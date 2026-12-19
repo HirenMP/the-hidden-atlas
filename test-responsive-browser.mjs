@@ -91,10 +91,11 @@ try {
       for (const [title, dialogName, close] of [
         ['Open Forest Expedition Map [M]', 'Archaeological World Map', /Close/],
         ['Open Explorer Field Journal [J]', 'Expedition Field Journal', /Close journal/i],
-        ['Graphics Quality, Brightness & Settings [G]', 'Graphics & World Settings', /Close Settings/i],
+        // The settings sheet was renamed "Settings" with a plain "Close" in cd9832b.
+        ['Graphics Quality, Brightness & Settings [G]', 'Settings', /^Close$/],
       ]) {
         await page.getByTitle(title, { exact: true }).tap()
-        const dialog = page.getByRole('dialog', { name: dialogName })
+        const dialog = page.getByRole('dialog', { name: dialogName, exact: true })
         await dialog.waitFor()
         await dialog.getByRole('button', { name: close }).tap()
         await dialog.waitFor({ state: 'hidden' })
@@ -141,7 +142,8 @@ try {
       await release.scrollIntoViewIfNeeded()
       await checkBounds(release, 44)
       await dialog.getByRole('button', { name: 'Hint', exact: true }).tap()
-      assert.ok(await dialog.locator('.puzzle-feedback').first().isVisible())
+      // 29f5eda moved the hint from .puzzle-feedback into a field note in the live status region.
+      assert.ok(await dialog.locator('.puzzle-live .mech-note--hint').first().isVisible())
       const tile = dialog.locator('.puzzle-tile:not(:disabled)').first()
       await tile.scrollIntoViewIfNeeded()
       await checkBounds(tile, 44)

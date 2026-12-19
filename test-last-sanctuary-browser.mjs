@@ -54,7 +54,7 @@ async function reload(page) {
   await continueOwner(page)
 }
 
-async function setup(context, fixture, { mode = '2d', trace = false, reducedMotion = true, readFault = false } = {}) {
+async function setup(context, fixture, { mode = '2d', trace = false, reducedMotion = true, readFault = false, waiting = false } = {}) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -106,7 +106,8 @@ async function setup(context, fixture, { mode = '2d', trace = false, reducedMoti
     }
   }
   await page.goto(trace ? dev : url, { waitUntil: 'domcontentloaded' })
-  if (!readFault) await continueOwner(page)
+  // A tab opened while another owns the save shows the waiting preview, not Home: nothing to continue yet.
+  if (!readFault && !waiting) await continueOwner(page)
   return { page, errors }
 }
 
@@ -1035,10 +1036,11 @@ async function testCrossVersion() {
     await old.locator('.forest-canvas').waitFor()
     await old.waitForFunction(key => JSON.parse(localStorage.getItem(key)).timestamp > 1, SAVE_KEY)
     assert.equal((await read(old)).version,4)
-    const {page} = await setup(context,null)
+    const {page} = await setup(context,null,{waiting:true})
     await page.getByText(/Only one tab can play/).waitFor()
     assert.equal((await read(page)).version,4)
     await old.close()
+    await continueOwner(page)
     await page.locator('.forest-canvas').waitFor()
     assert.equal((await read(page)).version,SAVE_VERSION)
     assert.deepEqual((await read(page)).player.relics,base.player.relics)

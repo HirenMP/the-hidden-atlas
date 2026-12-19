@@ -218,6 +218,55 @@ assert.equal(bytes,null)
 blank.release()
 console.log('PASS v6 investigation round-trip, amend-only writes, released writer and empty slot')
 
+// Qualification: failed, conflicting and stale investigation writes never change the slot, and a
+// later write carries the notes it is given (the App always passes its latest notes).
+bytes=JSON.stringify(v6)
+const q=await acquire()
+const baseline=bytes
+failure='quota'
+assert.equal(q.writeInvestigation(edited),false)
+assert.equal(q.lastIssue(),'quota')
+assert.equal(bytes,baseline,'a refused notes write leaves the stored bytes untouched')
+failure='write'
+assert.equal(q.writeInvestigation(edited),false)
+assert.equal(q.lastIssue(),'write_failed')
+assert.equal(bytes,baseline)
+failure=undefined
+assert.ok(q.writeInvestigation(edited),'the next notes write after a refusal succeeds')
+assert.equal(q.lastIssue(),undefined)
+assert.deepEqual(JSON.parse(bytes).investigation,edited)
+// Overlap with gameplay saves: notes then a full snapshot then notes, in any order, keep the last of each.
+const moved={...q.initialSave,player:{...q.initialSave.player,x:700},investigation:edited}
+assert.ok(q.write(moved))
+const third={...edited,hypotheses:[...edited.hypotheses,{id:2,text:'Second reading.',cites:[],status:'open'}]}
+assert.ok(q.writeInvestigation(third))
+assert.equal(JSON.parse(bytes).player.x,700,'a notes write keeps the latest gameplay snapshot')
+assert.deepEqual(JSON.parse(bytes).investigation,third)
+// The slot changed underneath (another writer without the lock): refuse, report a conflict, keep its bytes.
+const foreign=JSON.stringify({...v6,player:{...v6.player,x:111}})
+bytes=foreign
+assert.equal(q.writeInvestigation(inv),false)
+assert.equal(q.lastIssue(),'conflict')
+assert.equal(bytes,foreign)
+assert.equal(q.write(moved),false)
+assert.equal(bytes,foreign)
+q.release()
+// A replaced expedition makes every earlier writer stale, notes included.
+bytes=JSON.stringify(v6)
+const r=await acquire()
+const replacement=r.replaceExpedition()
+assert.ok(replacement)
+const reset=bytes
+assert.equal('investigation' in JSON.parse(reset),false,'New Expedition starts without notes')
+assert.equal(r.writeInvestigation(inv),false,'the replaced writer can no longer amend notes')
+assert.equal(r.write(v6),false)
+assert.equal(bytes,reset)
+assert.ok(replacement.writeInvestigation(inv),'the new expedition amends its own checkpoint')
+assert.equal(JSON.parse(bytes).player.xp,0)
+replacement.release()
+assert.equal(replacement.writeInvestigation(edited),false)
+console.log('PASS refused, conflicting, overlapping and stale notes writes')
+
 const long='x'.repeat(INVESTIGATION_LIMITS.note+1)
 const unsupportedInvestigation=[
   {...v6,version:5},                                   // an older writer never produced this field

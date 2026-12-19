@@ -59,7 +59,7 @@ import { puzzleLevels } from './game/puzzleLevels'
 import { SAVE_VERSION, type TidelineSaveData, type WorldExpansionSaveData } from './game/save/saveManager'
 import type { SaveSession, SaveSessionIssue } from './game/save/saveSession'
 import { createInvestigation, toSaved, type InvestigationState } from './game/investigation/investigation'
-import { InvestigationContext, type InvestigationApi, type InvestigationSaveStatus } from './game/investigation/investigationContext'
+import { InvestigationContext, type CommitOutcome, type InvestigationApi, type InvestigationEdit, type InvestigationSaveStatus } from './game/investigation/investigationContext'
 import type { SurveyAlignment } from './game/observatory/silentMeridian'
 import {
   acceptQuest,
@@ -93,8 +93,11 @@ import type {
 import type { Quest, QuestState } from './game/quests/questTypes'
 import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/game'
 
+const NOTES_UNKNOWN = '\u0000unknown'
+const notesKey = (notes: InvestigationState | undefined) => JSON.stringify(notes ?? null)
+
 function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; onReplace: (next: SaveSession) => void; session: SaveSession; onRecovery: (issue: SaveSessionIssue) => void }) {
-  const { initialSave, write, release } = session
+  const { initialSave, write: sessionWrite, release } = session
   const [screen, setScreen] = useState<Screen>(() => {
     if (
       initialSave?.activeScreen === 'aqueduct_temple' &&
@@ -353,7 +356,28 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
   // Player-authored notes. Never touches XP, relics, quests or story state.
   const [investigation, setInvestigation] = useState<InvestigationState>(
     () => initialSave?.investigation ?? createInvestigation())
-  const [investigationStatus, setInvestigationStatus] = useState<InvestigationSaveStatus>('idle')
+  // The notes every write carries. Updated synchronously by each edit so a write in the same
+  // task as an edit (a flush on pagehide, a second click) never stores an older copy.
+  const investigationRef = useRef(investigation)
+  // What the slot is known to hold for the notes after this tab's last confirmed write, or
+  // NOTES_UNKNOWN once a write found the slot changed underneath. The status shown on the board is
+  // derived from this, so it reflects confirmed storage rather than the outcome of the last click.
+  const [durableNotes, setDurableNotes] = useState(() => notesKey(toSaved(investigation)))
+  const [notesEdited, setNotesEdited] = useState(false)
+  const recordWrite = useCallback((saved: boolean, notes: TidelineSaveData['investigation']) => {
+    if (saved) setDurableNotes(notesKey(notes))
+    else if (session.lastIssue() === 'conflict') setDurableNotes(NOTES_UNKNOWN)
+  }, [session])
+  // Every gameplay write stores the latest notes and records what was confirmed.
+  const write = useCallback((data: TidelineSaveData) => {
+    const payload: TidelineSaveData = { ...data, investigation: toSaved(investigationRef.current) }
+    if (payload.investigation === undefined) delete payload.investigation
+    const saved = sessionWrite(payload)
+    recordWrite(saved, payload.investigation)
+    return saved
+  }, [sessionWrite, recordWrite])
+  const investigationStatus: InvestigationSaveStatus =
+    notesKey(toSaved(investigation)) !== durableNotes ? 'unsaved' : notesEdited ? 'saved' : 'idle'
   const createSavePayload = useCallback((
     player = playerState,
     currentQuests = quests,
@@ -364,7 +388,9 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
   ): TidelineSaveData => {
     const states: Record<string, QuestState> = {}
     for (const q of currentQuests) {
-      if (q.state !== 'locked' || (q.id !== THRESHOLD_QUEST_ID && q.id !== SANCTUARY_QUEST)) states[q.id] = q.state
+      // Locked campaign-derived quests are rebuilt from story and expedition progress on load, so they are
+      // not written: an unreached chapter leaves the stored quest map exactly as it was.
+      if (q.state !== 'locked' || (q.id !== THRESHOLD_QUEST_ID && q.id !== SANCTUARY_QUEST && q.id !== FINAL_QUEST)) states[q.id] = q.state
     }
 
     return {
@@ -400,14 +426,21 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
   // Notes are amended onto the stored checkpoint immediately, so they survive a reload
   // from Home or Pause without rewriting position or puzzle state from this snapshot.
   const writeInvestigation = session.writeInvestigation
-  const commitInvestigation = useCallback((next: InvestigationState) => {
-    const saved = writeInvestigation(toSaved(next))
-    setInvestigation(next)
-    setInvestigationStatus(saved ? 'saved' : 'unsaved')
-    return saved
-  }, [writeInvestigation])
   // A fresh slot has no checkpoint to amend until the expedition starts; the board is read-only then.
   const investigationEditable = Boolean(initialSave) || started
+  const commitInvestigation = useCallback((edit: InvestigationEdit): CommitOutcome => {
+    if (!investigationEditable) return { ok: false, saved: false, reason: 'Read-only here. Start an expedition to keep notes on the board.' }
+    const result = edit(investigationRef.current)
+    if ('ok' in result && !result.ok) return { ok: false, saved: false, reason: result.reason }
+    const next = 'ok' in result ? result.state : result
+    investigationRef.current = next
+    const notes = toSaved(next)
+    const saved = writeInvestigation(notes)
+    recordWrite(saved, notes)
+    setInvestigation(next)
+    setNotesEdited(true)
+    return { ok: true, saved }
+  }, [investigationEditable, writeInvestigation, recordWrite])
   const investigationApi = useMemo<InvestigationApi>(() => ({
     editable: investigationEditable, state: investigation, status: investigationStatus, commit: commitInvestigation,
   }), [investigationEditable, investigation, investigationStatus, commitInvestigation])

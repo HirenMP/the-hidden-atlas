@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { Fragment, useId, useRef, useState } from 'react'
 import type { Quest } from '../../game/quests/questTypes'
 import type { StoryProgressState } from '../../game/story/storyTypes'
 import {
@@ -10,10 +10,10 @@ import {
   type Deduction,
   type Hypothesis,
 } from '../../game/investigation/investigation'
-import { useInvestigation } from '../../game/investigation/investigationContext'
+import { commitNotice, useInvestigation } from '../../game/investigation/investigationContext'
 import InquiryPanel from './InquiryPanel'
 import InvestigationWorkbench from './InvestigationWorkbench'
-import { keepDraftOnEscape, saveStatusText } from './investigationUi'
+import { keepDraftOnEscape, restoreFocus, saveStatusText } from './investigationUi'
 import {
   getConfirmedRelationships,
   getKnownClues,
@@ -125,8 +125,6 @@ function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission,
   const hypotheses = state.hypotheses.filter((h) => h.cites.some((id) => byId.has(id)))
   const speculation = state.hypotheses.filter((h) => !h.cites.some((id) => byId.has(id)))
 
-  const saved = (ok: boolean, done: string) => onNotice(ok ? done : `${done} Not saved: kept in this tab only.`)
-
   return (
     <>
       <p className="hj-lede">
@@ -184,7 +182,7 @@ function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission,
                     <button type="button" className="hj-link" onClick={() => onOpenRecord(c.from.id)}>
                       {c.from.title}
                     </button>
-                    <span className="hj-ev-rel__arrow" aria-label="confirms"> ⟶ </span>
+                    <span className="hj-ev-rel__arrow" aria-hidden="true"> ⟶ </span><span className="hj-sr"> confirms </span>
                     <button type="button" className="hj-link" onClick={() => onOpenRecord(c.to.id)}>
                       {c.to.title}
                     </button>
@@ -255,7 +253,7 @@ function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission,
       )}
 
       <section className="hj-ev-class hj-ev-class--player" aria-labelledby="hj-ev-hyp">
-        <h3 id="hj-ev-hyp">
+        <h3 id="hj-ev-hyp" tabIndex={-1}>
           <span className="hj-ev-mark" aria-hidden="true">E</span> Your hypotheses and proposed connections
           <span className="hj-count">{hypotheses.length + proposals.length}</span>
         </h3>
@@ -271,13 +269,16 @@ function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission,
                 <p className="hj-ev-rel__pair">
                   <span className="hj-tag hj-tag--player">Your proposal · not established</span>{' '}
                   <button type="button" className="hj-link" onClick={() => onOpenRecord(l.a)}>{byId.get(l.a)?.title}</button>
-                  <span className="hj-ev-rel__arrow" aria-label="and"> — </span>
+                  <span className="hj-ev-rel__arrow" aria-hidden="true"> — </span><span className="hj-sr"> and </span>
                   <button type="button" className="hj-link" onClick={() => onOpenRecord(l.b)}>{byId.get(l.b)?.title}</button>
                 </p>
                 {l.note && <p className="hj-basis">Your note: {l.note}</p>}
                 <button type="button" className="hj-btn hj-btn--small" disabled={!editable}
                   aria-label={`Remove your connection between ${byId.get(l.a)?.title} and ${byId.get(l.b)?.title}`}
-                  onClick={() => saved(commit(removeLink(state, l.a, l.b)), 'Connection removed.')}>
+                  onClick={() => {
+                    onNotice(commitNotice(commit((s) => removeLink(s, l.a, l.b)), 'Connection removed.'))
+                    restoreFocus(() => document.getElementById('hj-ev-hyp'))
+                  }}>
                   Remove
                 </button>
               </li>
@@ -291,7 +292,7 @@ function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission,
       </section>
 
       <section className="hj-ev-class hj-ev-class--player hj-ev-class--none" aria-labelledby="hj-ev-spec">
-        <h3 id="hj-ev-spec">
+        <h3 id="hj-ev-spec" tabIndex={-1}>
           <span className="hj-ev-mark" aria-hidden="true">F</span> Speculation
           <span className="hj-count">{speculation.length}</span>
         </h3>
@@ -346,23 +347,29 @@ function HypothesisRow({ h, byId, pinned, label, onOpenRecord, onNotice }: {
   onNotice: (message: string) => void
 }) {
   const uid = useId()
-  const { state, commit, editable } = useInvestigation()
+  const { commit, editable } = useInvestigation()
   const [draft, setDraft] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const row = useRef<HTMLLIElement>(null)
+  // The row's first control, or its section's heading once the row has moved or gone.
+  const refocus = (pick: (li: HTMLLIElement) => HTMLElement | null = (li) => li.querySelector('.hj-wb__row button')) => {
+    const section = row.current?.closest('section')
+    restoreFocus(() => (row.current?.isConnected ? pick(row.current) : null)
+      ?? section?.querySelector<HTMLElement>('h3') ?? document.getElementById('hj-ev-hyp'))
+  }
   const cites = h.cites.filter((id) => byId.has(id))
   const table = pinned.filter((id) => byId.has(id))
   const aside = h.status === 'set_aside'
 
   const apply = (changes: Partial<Pick<Hypothesis, 'text' | 'cites' | 'status'>>, done: string) => {
-    const result = updateHypothesis(state, h.id, changes)
-    if (!result.ok) { onNotice(result.reason); return false }
-    const ok = commit(result.state)
-    onNotice(ok ? done : `${done} Not saved: kept in this tab only.`)
-    return true
+    const outcome = commit((s) => updateHypothesis(s, h.id, changes))
+    onNotice(commitNotice(outcome, done))
+    refocus()
+    return outcome.ok
   }
 
   return (
-    <li className={`hj-ev-rel hj-hyp${aside ? ' is-aside' : ''}`}>
+    <li ref={row} className={`hj-ev-rel hj-hyp${aside ? ' is-aside' : ''}`}>
       <p className="hj-ev-rel__pair">
         <span className="hj-tag hj-tag--player">{label}{aside ? ' · set aside' : ''}</span>
       </p>
@@ -371,7 +378,7 @@ function HypothesisRow({ h, byId, pinned, label, onOpenRecord, onNotice }: {
       ) : (
         <>
           <label className="hj-field" htmlFor={`${uid}-t`}>Revise your hypothesis</label>
-          <textarea id={`${uid}-t`} value={draft} maxLength={INVESTIGATION_LIMITS.hypothesis} rows={3}
+          <textarea id={`${uid}-t`} value={draft} maxLength={INVESTIGATION_LIMITS.hypothesis} rows={3} autoFocus
             onChange={(e) => setDraft(e.target.value)} onKeyDown={keepDraftOnEscape} />
         </>
       )}
@@ -386,7 +393,7 @@ function HypothesisRow({ h, byId, pinned, label, onOpenRecord, onNotice }: {
       </p>
       <div className="hj-wb__row">
         {draft === null ? (
-          <>
+          <Fragment key="actions">
             <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => setDraft(h.text)}>Revise</button>
             <button type="button" className="hj-btn hj-btn--small" disabled={!editable}
               onClick={() => apply({ status: aside ? 'open' : 'set_aside' }, aside ? 'Hypothesis reopened.' : 'Hypothesis set aside.')}>
@@ -399,23 +406,26 @@ function HypothesisRow({ h, byId, pinned, label, onOpenRecord, onNotice }: {
               </button>
             )}
             {confirmDelete ? (
-              <>
+              <Fragment key="confirm">
                 <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => {
-                  const ok = commit(removeHypothesis(state, h.id))
-                  onNotice(ok ? 'Hypothesis deleted.' : 'Hypothesis deleted. Not saved: kept in this tab only.')
-                }}>Confirm delete</button>
-                <button type="button" className="hj-btn hj-btn--small" onClick={() => setConfirmDelete(false)}>Keep</button>
-              </>
+                  onNotice(commitNotice(commit((s) => removeHypothesis(s, h.id)), 'Hypothesis deleted.'))
+                  refocus(() => null)
+                }} autoFocus>Confirm delete</button>
+                <button type="button" className="hj-btn hj-btn--small" onClick={() => {
+                  setConfirmDelete(false)
+                  refocus((li) => li.querySelector<HTMLElement>('[data-delete]'))
+                }}>Keep</button>
+              </Fragment>
             ) : (
-              <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => setConfirmDelete(true)}>Delete</button>
+              <button key="delete" type="button" className="hj-btn hj-btn--small" data-delete disabled={!editable} onClick={() => setConfirmDelete(true)}>Delete</button>
             )}
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment key="editing">
             <button type="button" className="hj-btn hj-btn--primary hj-btn--small"
               onClick={() => { if (apply({ text: draft }, 'Hypothesis revised.')) setDraft(null) }}>Save</button>
-            <button type="button" className="hj-btn hj-btn--small" onClick={() => setDraft(null)}>Cancel</button>
-          </>
+            <button type="button" className="hj-btn hj-btn--small" onClick={() => { setDraft(null); refocus() }}>Cancel</button>
+          </Fragment>
         )}
       </div>
     </li>

@@ -161,7 +161,7 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 /* ---------- Missions ---------- */
 .hj-missions { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: var(--atlas-space-5); }
 .hj-seg { display: flex; flex-wrap: wrap; gap: var(--atlas-space-1); margin-bottom: var(--atlas-space-3); }
-.hj-seg__btn { min-height: 40px; padding: 0 var(--atlas-space-3); }
+.hj-seg__btn { min-height: 44px; padding: 0 var(--atlas-space-3); }
 .hj-seg__btn[aria-pressed='true'] { background: var(--hj-ink); color: var(--hj-paper); }
 .hj-seg__btn[aria-pressed='true'] .hj-count { color: var(--hj-paper); }
 .hj-mlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--atlas-space-2); }
@@ -240,8 +240,8 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 .hj-book textarea { width: 100%; max-width: 66ch; box-sizing: border-box; min-height: 5.5em; padding: var(--atlas-space-2) var(--atlas-space-3); background: #f2f0e6; color: var(--hj-ink); border: 1px solid var(--hj-ink); border-radius: var(--atlas-radius-sm); font: 400 var(--atlas-fs-body)/1.5 var(--atlas-font-body); resize: vertical; }
 .hj-book textarea:focus-visible { outline: 3px solid var(--hj-focus); outline-offset: 2px; }
 .hj-book textarea:disabled { opacity: 0.6; }
-.hj-btn--small { min-height: 40px; padding: 0 var(--atlas-space-3); }
-.hj-link--small { font-size: var(--atlas-fs-small); padding: 2px 0; }
+.hj-btn--small { min-height: 44px; padding: 0 var(--atlas-space-3); }
+.hj-link--small { font-size: var(--atlas-fs-small); padding: 4px 0; min-height: 24px; }
 .hj-tag--player { border-style: dashed; font-style: italic; }
 .hj-rel--proposed { border-left: 3px dashed var(--hj-ink); padding-left: var(--atlas-space-3); }
 .hj-rel--verified { border-left: 5px double var(--hj-ink); padding-left: var(--atlas-space-3); }

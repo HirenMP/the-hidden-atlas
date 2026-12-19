@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   DEDUCTIONS,
   availableDeductions,
@@ -8,8 +8,9 @@ import {
   type DeductionId,
   type DeductionResult,
 } from '../../game/investigation/investigation'
-import { useInvestigation } from '../../game/investigation/investigationContext'
+import { commitNotice, useInvestigation } from '../../game/investigation/investigationContext'
 import type { JournalRecord } from './journalData'
+import { restoreFocus } from './investigationUi'
 
 interface InquiryProps {
   records: JournalRecord[]
@@ -65,7 +66,7 @@ function Inquiry({ deduction, records, pinned, onOpenRecord, onShowWorkbench, on
   const { editable, state, commit } = useInvestigation()
   const [reading, setReading] = useState('')
   const [result, setResult] = useState<DeductionResult | null>(null)
-  const [unsaved, setUnsaved] = useState(false)
+  const conclusion = useRef<HTMLParagraphElement>(null)
   const byId = new Map(records.map((r) => [r.id, r]))
   const cited = pinned.map((id) => byId.get(id)).filter((r): r is JournalRecord => Boolean(r))
   const verified = (state.deductions as readonly string[]).includes(deduction.id)
@@ -75,10 +76,11 @@ function Inquiry({ deduction, records, pinned, onOpenRecord, onShowWorkbench, on
     const outcome = testDeduction(deduction, reading, cited.map((r) => r.id), records.map((r) => r.id))
     setResult(outcome)
     if (outcome.result !== 'verified') return
-    const ok = commit(recordDeduction(state, deduction.id as DeductionId))
-    setUnsaved(!ok)
+    const saved = commit((s) => recordDeduction(s, deduction.id as DeductionId))
     // The question's panel changes to its conclusion; announce it from the board's live region.
-    onNotice(`${outcome.message} ${deduction.conclusion}${ok ? '' : ' Not saved: kept in this tab only.'}`)
+    onNotice(commitNotice(saved, `${outcome.message} ${deduction.conclusion}`))
+    // The readings and the Test button are replaced by the conclusion: keep focus with it.
+    restoreFocus(() => conclusion.current)
   }
 
   return (
@@ -92,7 +94,7 @@ function Inquiry({ deduction, records, pinned, onOpenRecord, onShowWorkbench, on
 
       {verified ? (
         <div className="hj-inq__done">
-          <p className="hj-inq__conclusion">{deduction.conclusion}</p>
+          <p className="hj-inq__conclusion" ref={conclusion} tabIndex={-1}>{deduction.conclusion}</p>
           <h4 className="hj-h4">Where the records say so</h4>
           <ul className="hj-ev-list">
             {deduction.basis.filter((b) => byId.has(b.recordId)).map((b) => {
@@ -109,7 +111,6 @@ function Inquiry({ deduction, records, pinned, onOpenRecord, onShowWorkbench, on
             })}
           </ul>
           <p className="hj-note"><strong>Still open.</strong> {deduction.followUp}</p>
-          {unsaved && <p className="hj-basis" role="status">Not saved: kept in this tab only.</p>}
         </div>
       ) : (
         <>
