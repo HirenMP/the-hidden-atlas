@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { Expedition } from '../expeditionContext'
 import { Component, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { applyProps, Canvas, useThree } from '@react-three/fiber'
@@ -43,6 +45,7 @@ type SceneCanvasProps = Omit<CanvasProps, 'gl'> & {
 }
 
 export default function SceneCanvas({ gl, active = true, contentReady = true, onCreated, children, ...props }: SceneCanvasProps) {
+  const { paused } = useContext(Expedition)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState<GraphicsIssue>()
   const discardingContext = useRef(false)
@@ -72,6 +75,7 @@ export default function SceneCanvas({ gl, active = true, contentReady = true, on
       <Suspense fallback={null}>
         <Canvas
           {...props}
+          frameloop={paused ? "never" : props.frameloop}
           ref={watchContext}
           onCreated={(state) => {
             try {

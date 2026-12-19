@@ -1,3 +1,4 @@
+import { cancelGameTask, gameNow, gameTimeout } from '../expeditionClock'
 import { useGameDialog } from '../../components/useGameDialog'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -249,6 +250,11 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
   )
+  useEffect(() => {
+    const sync = () => setGraphicsPrefs(loadGraphicsPreferences())
+    window.addEventListener('atlas-settings', sync)
+    return () => window.removeEventListener('atlas-settings', sync)
+  }, [])
   const preset = GRAPHICS_PRESETS[graphicsPrefs.quality]
   const audioPrefs = useMemo(() => getAudioPreferences(), [])
 
@@ -318,24 +324,24 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   }, [commitAqState])
 
   useEffect(() => {
-    const t = setTimeout(() => setFadeOpacity(0), 120)
+    const t = gameTimeout(() => setFadeOpacity(0), 120)
     if (!initialAqueductSave.entered) {
       commitAqState((prev) => ({ ...prev, entered: true, stage: 'descent' }))
       onTriggerStoryEvent?.('aqueduct_entered')
     }
-    return () => clearTimeout(t)
+    return () => cancelGameTask(t)
   }, [initialAqueductSave.entered, commitAqState, onTriggerStoryEvent])
 
   useEffect(() => {
     if (!statusNotice) return
-    const t = setTimeout(() => setStatusNotice(null), 4200)
-    return () => clearTimeout(t)
+    const t = gameTimeout(() => setStatusNotice(null), 4200)
+    return () => cancelGameTask(t)
   }, [statusNotice])
 
   useEffect(() => {
     if (!activeDialogue) return
-    const t = setTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
-    return () => clearTimeout(t)
+    const t = gameTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
+    return () => cancelGameTask(t)
   }, [activeDialogue])
 
   useEffect(() => {
@@ -434,7 +440,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
   const operateWestValve = useCallback(
     (idx: 0 | 1 | 2) => {
-      const now = Date.now()
+      const now = gameNow()
       if (now - lastInteractAtRef.current < 180) return
       lastInteractAtRef.current = now
 
@@ -478,7 +484,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
   const operateEastPressure = useCallback(
     (idx: 0 | 1 | 2) => {
-      const now = Date.now()
+      const now = gameNow()
       if (now - lastInteractAtRef.current < 180) return
       lastInteractAtRef.current = now
 
@@ -617,7 +623,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
           action: () => {
             setFadeOpacity(1)
             onUpdatePlayerState((prev) => ({ ...prev, stamina: data.stamina }))
-            setTimeout(onReturnToForest, 350)
+            gameTimeout(onReturnToForest, 350)
           },
         })
         return
@@ -1290,7 +1296,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               onClick={() => {
                 setFadeOpacity(1)
                 onUpdatePlayerState((prev) => ({ ...prev, stamina }))
-                setTimeout(onReturnToForest, 350)
+                gameTimeout(onReturnToForest, 350)
               }}
               title="Return to Shadow Thicket"
             >

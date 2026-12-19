@@ -58,6 +58,7 @@ async function withPage(browser, options, run) {
       }
     }, { key: SAVE_KEY, fixture, mode, fault })
     await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await run(page)
     assert.deepEqual(errors, [], 'The game reported an uncaught page error')
   } finally {

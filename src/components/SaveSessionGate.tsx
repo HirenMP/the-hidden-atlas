@@ -1,4 +1,4 @@
-import { exportSave } from '../game/save/exportSave'
+import ExportSave from './ExportSave'
 import { useEffect, useState } from 'react'
 import App from '../App'
 import { locations } from '../data/locations'
@@ -28,6 +28,7 @@ const ISSUE_MESSAGE: Record<SaveSessionIssue, string> = {
 export default function SaveSessionGate() {
   const [state, setState] = useState<GateState>({ status: 'waiting' })
   const [original, setOriginal] = useState<string>()
+  const [generation, setGeneration] = useState(0)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -50,7 +51,12 @@ export default function SaveSessionGate() {
     }
   }, [attempt])
 
-  if (state.status === 'playing') return <App session={state.session}
+  if (state.status === 'playing') return <App key={generation} session={state.session}
+    startNow={generation > 0 && !state.session.initialSave}
+    onReplace={session => {
+      setGeneration(n => n + 1)
+      setState({status: 'playing', session})
+    }}
     onRecovery={(issue) => {
       // Disable lifecycle flushes before unmounting the game.
       state.session.release()
@@ -66,33 +72,6 @@ export default function SaveSessionGate() {
       }}
     />
   )
-}
-
-function ExportSave({ original }: { original?: string }) {
-  const [message, setMessage] = useState('')
-  const download = () => {
-    try {
-      const raw = original ?? window.localStorage.getItem(SAVE_KEY)
-      if (raw === null) {
-        setMessage('No stored file was found.')
-        return
-      }
-      const file = exportSave(raw)
-      const url = URL.createObjectURL(new Blob([file.text], { type: 'application/octet-stream' }))
-      const link = document.createElement('a')
-      link.download = (original === undefined ? 'tideline-save' : 'tideline-original') + file.suffix
-      link.href = url
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 30000)
-      setMessage(file.damaged ? 'Damaged text saved as a JSON string. Decode once to recover the original UTF-16 text.' : 'Check your downloads for the save.')
-    } catch {
-      setMessage('Export unavailable. Check storage and download permissions.')
-    }
-  }
-  return <>
-    <button type="button" className="primary-button" onClick={download}>{original === undefined ? 'Export stored save' : 'Export original save'}</button>
-    {message && <p role="status">{message}</p>}
-  </>
 }
 
 function SavePreview({ issue, onRetry, original }: { original?: string; issue?: SaveSessionIssue; onRetry: () => void }) {

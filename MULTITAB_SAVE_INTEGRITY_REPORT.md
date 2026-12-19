@@ -81,3 +81,9 @@ The deterministic two-tab regression passed on the fresh production build. Each 
 ## Result
 
 The original two-tab failure is reproducibly fixed in the updated Chromium build. Opening the second tab's Map and reloading either tab retained the single Reservoir reward and Chapter 4. The earlier build failed the same sequence before the fix.
+
+## Expedition lifecycle addendum
+
+The v5 slot and exclusive lock still belong to SaveSessionGate. Home is a presentation state after acquisition. It has no pending autosave payload. Return to Home from a paused expedition first writes the supported checkpoint. Replacement uses the current session's held flag, writer generation and last expected raw bytes. The existing synchronous writeSnapshot checks the storage contents, validates a fresh envelope and performs one setItem. There is no removeItem window or capacity-clearing retry. A failure leaves the generation unchanged. Success rotates the generation before the App remount so previous writes, resets and release callbacks lose authority even while the same lock is held. The gate cleanup can always release the entire grant.
+
+This is single-slot replacement. Export before confirming. Web Locks serialize cooperating clients only. An external writer can race the read and write. Previously distributed clients can still destroy unmigrated v4 saves. Unsupported, corrupt and failed migration reads stay behind the original recovery gate with original and stored export options as applicable.

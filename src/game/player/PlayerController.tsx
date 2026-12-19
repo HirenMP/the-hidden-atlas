@@ -206,18 +206,27 @@ export const PlayerController = memo(function PlayerController({
     }
 
     const onBlur = () => {
+      jumpBufferRef.current = 0
+      if (virtualKeysRef) virtualKeysRef.current = {}
+      if (joystickVectorRef) joystickVectorRef.current = { x: 0, y: 0 }
       keysRef.current = {}
     }
 
+    const stopTravel = () => {
+      const body = bodyRef.current
+      if (body?.isValid()) body.setLinvel({ x: 0, y: body.linvel().y, z: 0 }, true)
+    }
+    window.addEventListener('atlas-pause', stopTravel)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
     return () => {
+      window.removeEventListener('atlas-pause', stopTravel)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-  }, [isUnderground])
+  }, [isUnderground, virtualKeysRef, joystickVectorRef])
 
   useFrame((_, delta) => {
     const body = bodyRef.current

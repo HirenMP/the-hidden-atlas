@@ -1,4 +1,4 @@
-import { migrateUnderLock, readGameSave, writeSnapshot, type WriteIssue, SAVE_KEY, type TidelineSaveData } from './saveManager.ts'
+import { SAVE_VERSION, migrateUnderLock, readGameSave, writeSnapshot, type WriteIssue, SAVE_KEY, type TidelineSaveData } from './saveManager.ts'
 
 export const SAVE_LOCK_NAME = `${SAVE_KEY}:writer`
 
@@ -6,6 +6,7 @@ export interface SaveSession {
   initialSave: TidelineSaveData | null
   write: (data: TidelineSaveData) => boolean
   lastIssue: () => WriteIssue | undefined
+  replaceExpedition: () => SaveSession | null
   release: () => void
 }
 
@@ -49,12 +50,28 @@ export function waitForSaveSession(
         }
       })
 
-      try {
-        onAcquired({
-          initialSave: result.status === 'loaded' ? result.save : null,
+      let generation = 0
+      const writer = (epoch: number): SaveSession => ({
+          replaceExpedition: () => {
+            if (!held || epoch !== generation || expected === null) return null
+            const outcome = writeSnapshot({
+              version: SAVE_VERSION, timestamp: Date.now(), activeScreen: 'world',
+              player: { x: 480, y: 480, stamina: 100, xp: 0, level: 1, relics: [] },
+              quests: { states: {}, activeQuestId: 'quest_sunken_gate', completedQuestIds: [] },
+              discoveredSiteIds: [], unlockedLocationIds: [1],
+            }, expected)
+            if (!outcome.ok) {
+              lastIssue = outcome.issue
+              return null
+            }
+            expected = outcome.raw
+            lastIssue = undefined
+            return writer(++generation)
+          },
+          initialSave: epoch === 0 && result.status === 'loaded' ? result.save : null,
           lastIssue: () => lastIssue,
           write: (data) => {
-            if (!held) return false
+            if (!held || epoch !== generation) return false
             const outcome = writeSnapshot(data, expected)
             if (!outcome.ok) {
               lastIssue = outcome.issue
@@ -64,8 +81,10 @@ export function waitForSaveSession(
             expected = outcome.raw
             return true
           },
-          release,
+          release: () => { if (epoch === generation) release() },
         })
+      try {
+        onAcquired(writer(generation))
         await ownership
       } finally {
         release()

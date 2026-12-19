@@ -44,7 +44,15 @@ const button = (page, name) => page.getByRole('button', { name })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
 const panelClose = (page) => button(page, 'Close expedition panel').click()
 const release = (page) => button(page, 'Release the Water')
-const reload = (page) => page.reload({ waitUntil: 'domcontentloaded' })
+async function continueOwner(page) {
+  const action = page.getByRole('button',{name:/Continue Adventure|Start Expedition/}).first()
+  await page.locator('.expedition-layer, .tide-book, .game-content [role=alert]').first().waitFor()
+  if (await action.isVisible()) await action.click()
+}
+async function reload(page) {
+  await page.reload({waitUntil:'domcontentloaded'})
+  await continueOwner(page)
+}
 
 async function setup(context, fixture, { mode = '2d', trace = false, reducedMotion = true, readFault = false } = {}) {
   const page = await context.newPage()
@@ -98,6 +106,7 @@ async function setup(context, fixture, { mode = '2d', trace = false, reducedMoti
     }
   }
   await page.goto(trace ? dev : url, { waitUntil: 'domcontentloaded' })
+  if (!readFault) await continueOwner(page)
   return { page, errors }
 }
 
@@ -1132,7 +1141,69 @@ async function testStorageRecovery() {
   } finally { await context.close() }
 }
 
-const cases={storage:testStorageRecovery, ...(process.env.TIDELINE_V4_URL ? {crossVersion:testCrossVersion} : {}), ending:testEnding, skipEnding:testSkipEnding, basin: testBasin, galleryTouch: testGalleryTouch, gallery: () => testGallery('2d'), gallery3d: () => testGallery('3d'), flat:testTwoD,world:testThreeD,faults:testFaults,direct:testDirect,early:testEarlyDoors}
+async function lifecyclePuzzle(){
+  const context=await browser.newContext({viewport:{width:880,height:640}})
+  try {
+    const fixture=galleryFixture()
+    for(const step of ['gate','roots','spill','lower','cap','basin']) fixture.sanctuary=galleryStep(fixture.sanctuary,step)
+    const {page,errors}=await setup(context,fixture)
+    await inspect(page,/Read basin controls/,'Basin controls',true)
+    await button(page,'Open Basin Convergence').click()
+    const board=dialog(page,'Basin Convergence')
+    const tile=board.locator('.puzzle-tile:enabled').first()
+    await tile.click()
+    const snapshot=await read(page)
+    assert.ok(snapshot.sanctuary.basin?.rotations)
+    await board.getByRole('button',{name:'Pause expedition'}).click()
+    await button(page,'Resume').waitFor()
+    await page.keyboard.press('d')
+    await button(page,'Return to Home').click()
+    await button(page,/Continue Adventure/).click()
+    await board.waitFor()
+    assert.deepEqual((await read(page)).sanctuary,snapshot.sanctuary)
+    await board.getByRole('button',{name:/Undo/}).click()
+    assert.notDeepEqual((await read(page)).sanctuary.basin.rotations,snapshot.sanctuary.basin.rotations)
+    assert.deepEqual(errors,[])
+    console.log('PASS Basin rotation, pause, Home, Continue and Undo')
+  }finally{await context.close()}
+}
+
+async function postgameReset() {
+  const context = await browser.newContext()
+  try {
+    const fixture = releasedFixture()
+    fixture.sanctuary.room='surface'
+    fixture.sanctuary.checkpoint='entry'
+    fixture.threshold={...fixture.threshold,inRoute:false}
+    fixture.player={...fixture.player,x:480,y:436}
+    fixture.sanctuary.ending = {version:1,outcome:'living_water',presentation:'seen'}
+    const {page} = await setup(context, fixture)
+    await page.locator('.forest-canvas').waitFor()
+    await page.waitForFunction(([key,id]) => JSON.parse(localStorage.getItem(key)).story.unlockedCodexIds.includes(id), [SAVE_KEY,CROSSING_RECORD])
+    assertEnding(await read(page),'seen')
+    await page.keyboard.press('Escape')
+    await button(page,'Return to Home').click()
+    const old = await bytes(page)
+    await button(page,/New Expedition/).click()
+    const download = page.waitForEvent('download')
+    await button(page,'Export stored save').click()
+    let backup=''
+    for await(const chunk of await (await download).createReadStream()) backup+=chunk
+    assert.equal(old,backup)
+    await button(page,'Replace save and start new expedition').click()
+    await page.locator('.forest-canvas').waitFor()
+    await page.waitForTimeout(850)
+    const fresh = await read(page)
+    assert.equal(fresh.version,5)
+    assert.equal(fresh.player.xp,0)
+    assert.deepEqual(fresh.player.relics,[])
+    assert.equal(fresh.player.level,1)
+    assert.ok(!fresh.sanctuary?.ending)
+    assert.ok(!fresh.story.unlockedCodexIds.includes(CROSSING_RECORD))
+    console.log('PASS completed campaign export and confirmed reset without stale rewards')
+  } finally { await context.close() }
+}
+const cases={postgameReset,lifecyclePuzzle,storage:testStorageRecovery, ...(process.env.TIDELINE_V4_URL ? {crossVersion:testCrossVersion} : {}), ending:testEnding, skipEnding:testSkipEnding, basin: testBasin, galleryTouch: testGalleryTouch, gallery: () => testGallery('2d'), gallery3d: () => testGallery('3d'), flat:testTwoD,world:testThreeD,faults:testFaults,direct:testDirect,early:testEarlyDoors}
 try {
   for(const name of process.argv.length>2?process.argv.slice(2):Object.keys(cases)) {
     assert.ok(cases[name],name)

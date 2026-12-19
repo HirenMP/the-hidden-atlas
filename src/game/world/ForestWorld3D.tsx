@@ -1,3 +1,4 @@
+import { cancelGameTask, gameInterval, gameTimeout } from '../expeditionClock'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import SceneCanvas from '../settings/SceneCanvas'
@@ -583,8 +584,8 @@ const ForestWorld3D = memo(function ForestWorld3D({
 
   useEffect(() => {
     if (!activeDialogue) return
-    const timer = setTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
-    return () => clearTimeout(timer)
+    const timer = gameTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
+    return () => cancelGameTask(timer)
   }, [activeDialogue])
 
   const finishCinematic = useCallback(() => {
@@ -603,6 +604,11 @@ const ForestWorld3D = memo(function ForestWorld3D({
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
   )
+  useEffect(() => {
+    const sync = () => setGraphicsPrefs(loadGraphicsPreferences())
+    window.addEventListener('atlas-settings', sync)
+    return () => window.removeEventListener('atlas-settings', sync)
+  }, [])
   const preset = GRAPHICS_PRESETS[graphicsPrefs.quality]
 
   const [rendererReady, setRendererReady] = useState(false)
@@ -762,18 +768,18 @@ const ForestWorld3D = memo(function ForestWorld3D({
   // Auto-dismiss discovery toast
   useEffect(() => {
     if (!discoveryToast) return
-    const timer = setTimeout(() => setDiscoveryToast(null), 4800)
-    return () => clearTimeout(timer)
+    const timer = gameTimeout(() => setDiscoveryToast(null), 4800)
+    return () => cancelGameTask(timer)
   }, [discoveryToast])
 
   // Ambient wind chimes
   useEffect(() => {
-    const windTimer = setInterval(() => {
+    const windTimer = gameInterval(() => {
       if (!isRaining && Math.random() < 0.4) {
         playForestWindGust()
       }
     }, 18000)
-    return () => clearInterval(windTimer)
+    return () => cancelGameTask(windTimer)
   }, [isRaining])
 
   // Global world hotkeys (UI modals & toggles — only active when world screen is shown)

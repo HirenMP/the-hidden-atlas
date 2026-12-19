@@ -1,3 +1,4 @@
+import { PauseButton } from '../ExpeditionControls'
 import { useRef, useState } from 'react'
 
 import type {
@@ -207,6 +208,7 @@ function PuzzleBoard({
       title={level.name}
       description={level.description}
     >
+      <PauseButton inline />
       <div className="puzzle-table">
         <div
           ref={boardRef}

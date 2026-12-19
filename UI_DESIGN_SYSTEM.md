@@ -159,3 +159,9 @@ Hierarchy: **Global atlas → Continent → Region → Location → Mission → 
 - **Cinematic:** title in serif small caps with ember eyebrow and hairlines; subtitles on a solid black plate (computed contrast 21:1); controls 44px, labelled with their keys ("Pause [P]", "Skip [Esc]"); letterbox only inside the cinematic overlay.
 - **Status screens:** loading badge and shared-save screen use plain-language, truthful text prefixed "Status:" / "Problem:" so state never relies on colour; no fabricated progress.
 - **Native `<dialog>` note:** a global margin reset pinned non-overlay dialogs top-left; `dialog.atlas-sheet` now sets `margin: auto`.
+
+## Expedition lifecycle
+
+After storage and pending presentation checks, the Adventure Home primary action is Start Expedition for an empty slot or Continue Adventure for a returning explorer. Keep replacement last and confined to Home. Show the current chapter and rewards, export, safe Cancel and an explicit replacement verb. Never style a destructive action as the default.
+
+The pause sheet uses atlas ink, brass borders, paper text and 44 px minimum action height. The field has a visible Pause button and mechanism panels include their own reachable control inside the native modal. Use P to pause a board without closing it. Escape belongs to the top sheet or cinematic before gameplay. Resume, Journal, map, Settings and Home preserve the mounted expedition. The atlas opened here is a reference view with dossier and briefing navigation. Mission launch remains available through existing gameplay navigation. Explain the distinction between same-tab continuation and durable reload checkpoints. No success message until a write succeeds.

@@ -140,6 +140,7 @@ function assertChapter4(bytes) {
 }
 
 async function expectPlaying(page) {
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await gameplay(page).waitFor()
   await preview(page).waitFor({ state: 'hidden' })
   await page.waitForFunction(() => window.handoffAudit.writes > 0)

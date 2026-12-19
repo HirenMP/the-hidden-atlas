@@ -51,6 +51,7 @@ async function openPage({ save, mode, touch = true }) {
     localStorage.setItem('tideline_graphics_prefs_v1', JSON.stringify({ quality: 'low', autoDetectDone: true }))
   }, { save, mode, key: saveKey })
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   return { context, page }
 }
 

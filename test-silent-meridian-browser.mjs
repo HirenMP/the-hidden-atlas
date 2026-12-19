@@ -69,6 +69,7 @@ async function open(fixture, reducedMotion, mobile = false) {
     globalThis.meridianTest?.scene.getObjectByName('silent-meridian-cabinet'),
   undefined, { timeout: 60000 })
   await page.goto(url, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await ready()
   return { context, page, errors, ready }
 }
@@ -190,6 +191,7 @@ async function testExpedition() {
   await panel(page).getByRole('button', { name: 'Turn Mirror A counterclockwise' }).press('Space')
   await panel(page).getByText('Mirror B reached').waitFor()
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await ready()
   await inspect(page).click()
   await panel(page).getByText('Mirror B reached').waitFor()
@@ -206,12 +208,14 @@ async function testExpedition() {
   })
   await screenshot(page, 'aligned-chart')
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await ready()
   await inspect(page).click()
   await panel(page).getByText('Receiver lit').waitFor()
   assert.equal((await readSave(page)).story.unlockedCodexIds.includes(SURVEY_CHART_ID), false)
   await panel(page).getByRole('button', { name: 'Record survey chart' }).click()
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await ready()
   await page.getByRole('button', { name: 'Read survey chart' }).click()
   await panel(page).getByText('Survey chart recorded in the Journal.').waitFor()

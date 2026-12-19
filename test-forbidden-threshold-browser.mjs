@@ -82,6 +82,7 @@ async function setup(context, { fixture, mode = '2d', address = url, trace = fal
     })
   }
   await page.goto(address, { waitUntil: 'domcontentloaded' })
+  if (!readFault) await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   return { page, errors }
 }
 
@@ -256,6 +257,7 @@ async function testFresh2D() {
     await grove.getByRole('button', { name: 'Record the root feed' }).click()
     await panelClose(page, 'Eternal Grove')
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await visibleButton(page, /Inspect the root feed/).waitFor()
     assert.equal((await readSave(page)).threshold.rootFeed, true)
 
@@ -269,6 +271,7 @@ async function testFresh2D() {
     await station.getByRole('button', { name: 'Open Sentinel Bypass' }).click()
     await page.locator('.puzzle-board .puzzle-tile').nth(1).click()
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     const resumed = await inspectBoard(page)
     await resumed.getByRole('button', { name: 'Open Sentinel Bypass' }).click()
     const saved = await readSave(page)
@@ -284,6 +287,7 @@ async function testFresh2D() {
     assertCompletion(immediate)
     await page.getByText('Sentinel Bypass restored', { exact: true }).waitFor()
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     const restored = await inspectBoard(page)
     await restored.getByRole('button', { name: 'Replay Sentinel Bypass' }).click()
     await solve(page, 'primordial-sanctuary')
@@ -342,6 +346,7 @@ async function testLegacy3D() {
     await visibleButton(page, /Switch to 3D Forest/).click()
     await visibleButton(page, /Inspect Sentinel Bypass/).waitFor()
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await visibleButton(page, /Inspect Sentinel Bypass/).waitFor()
     assertCompletion(await readSave(page))
     assert.deepEqual(errors, [])
@@ -437,6 +442,7 @@ async function testFaultsAndTouch() {
     await waiting.page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
     assert.equal(await rawSave(waiting.page), before)
     await waiting.page.getByRole('button', { name: 'Retry loading save' }).click()
+    await waiting.page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await visibleButton(waiting.page, /Inspect Sentinel Bypass/).waitFor()
     const restored = await readSave(waiting.page)
     assertCompletion(restored)

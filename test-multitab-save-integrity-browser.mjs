@@ -105,6 +105,7 @@ async function openPage(context) {
 }
 
 async function expectOwner(page) {
+  await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
   await page.getByTitle('Open Explorer Field Journal [J]', { exact: true }).waitFor()
   await preview(page).waitFor({ state: 'hidden' })
 }

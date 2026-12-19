@@ -1,3 +1,4 @@
+import { cancelGameTask, gameFrame, gameNow } from '../expeditionClock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { CuboidCollider, Physics, RigidBody } from '@react-three/rapier'
@@ -378,9 +379,9 @@ function Room2D({ room, opened, records, locked, keys, spawn, onPosition, onInte
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', blur)
     window.addEventListener('resize', resize)
-    let last = performance.now()
+    let last = gameNow()
     let lastStep = 0
-    let frameId = 0
+    let frameId: () => void
     const render = (now: number) => {
       const dt = Math.min(.04, (now - last) / 1000)
       last = now
@@ -408,11 +409,11 @@ function Room2D({ room, opened, records, locked, keys, spawn, onPosition, onInte
       drawRoom(ctx, camera, blocks, rects, room, opened, signs)
       drawExplorerCharacter(ctx, camera, p)
       latest.current.onPosition(p.x / ROOM_METRE - 8, p.y / ROOM_METRE - 17.5)
-      frameId = requestAnimationFrame(render)
+      frameId = gameFrame(render)
     }
-    frameId = requestAnimationFrame(render)
+    frameId = gameFrame(render)
     return () => {
-      cancelAnimationFrame(frameId)
+      cancelGameTask(frameId)
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', blur)

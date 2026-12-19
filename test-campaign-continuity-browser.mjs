@@ -46,6 +46,7 @@ async function withPage(fixture, mode, run) {
       localStorage.setItem('tideline_audio_prefs_v1', JSON.stringify({ reducedMotion: true }))
     }, { key: SAVE_KEY, fixture, mode })
     await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await run(page)
     assert.deepEqual(errors, [])
   } finally {
@@ -121,6 +122,7 @@ try {
       assert.ok(await dossier.getByRole('button', { name: /Expedition Locked/i }).isDisabled())
       await dossier.getByRole('button', { name: 'Close dossier' }).click()
       await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
       const restoredDossier = await openDossier(page)
       assert.ok(await restoredDossier.getByRole('button', { name: /Expedition Locked/i }).isDisabled())
       assert.equal(await page.locator('.puzzle-board').count(), 0)
@@ -168,6 +170,7 @@ try {
     await dossier.getByRole('button', { name: /Descend & Align Conduits/i }).click()
     await waitForChapter(page, 'chapter_3')
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await waitForChapter(page, 'chapter_3')
     await goToMap(page)
     await mapCard(page, 'The Silent Reservoir').click()
@@ -183,6 +186,7 @@ try {
     }, SAVE_KEY)
     assertCompleted(immediate)
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
     await waitForChapter(page, 'chapter_4')
     assertCompleted(await readSave(page))
 

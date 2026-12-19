@@ -20,7 +20,7 @@ interface SettingsModalProps {
   rendererMode: '3d' | '2d'
   metrics: PerformanceMetrics | null
   onChangePreferences: (next: UserGraphicsPreferences) => void
-  onSwitchRenderer: (mode: '3d' | '2d') => void
+  onSwitchRenderer?: (mode: '3d' | '2d') => void
   onRecoverPosition?: () => void
   onClose: () => void
 }
@@ -120,12 +120,13 @@ export default function SettingsModal({
         <section className="st-section" aria-labelledby={`${titleId}-display`}>
           <h3 id={`${titleId}-display`} className="st-h">Display and graphics</h3>
 
-          <Segmented
+          {onSwitchRenderer && <Segmented
+
             label="Renderer"
             value={rendererMode}
             options={['3d', '2d'] as const}
             onChange={onSwitchRenderer}
-          />
+          />}
           <p className="st-help">3d is the explorable forest; 2d is the classic top-down view and needs no WebGL.</p>
 
           <div className="st-field" role="group" aria-label="3D quality preset">

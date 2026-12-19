@@ -16,6 +16,9 @@ export interface HomeProgress {
 }
 
 interface HomeScreenProps {
+  existing: boolean
+  onNew: () => void
+  resumeNote?: string
   progress: HomeProgress
   onNavigate: (screen: Screen) => void
   onOpenJournal: () => void
@@ -75,7 +78,7 @@ function ExplorerProfile({ open, progress, onClose }: { open: boolean; progress:
   )
 }
 
-function HomeScreen({ progress, onNavigate, onOpenJournal, onOpenSettings }: HomeScreenProps) {
+function HomeScreen({ existing, onNew, resumeNote, progress, onNavigate, onOpenJournal, onOpenSettings }: HomeScreenProps) {
   const [profileOpen, setProfileOpen] = useState(false)
 
   return (
@@ -98,10 +101,10 @@ function HomeScreen({ progress, onNavigate, onOpenJournal, onOpenSettings }: Hom
 
         <nav className="atlas-menu" aria-label="Adventure menu">
           <ul className="atlas-menu__list">
-            <MenuItem primary index="01" title="Continue Adventure"
-              detail={`${progress.chapterLabel} · ${progress.chapterTitle}`}
+            <MenuItem primary index="01" title={existing ? "Continue Adventure" : "Start Expedition"}
+              detail={resumeNote ?? `${progress.chapterLabel} · ${progress.chapterTitle}`}
               onClick={() => onNavigate('world')} />
-            <MenuItem index="02" title="Forest Basin Expedition" detail="Expedition map"
+            <MenuItem index="02" title="Forest Basin Expedition" detail="Global Atlas and expedition map"
               onClick={() => onNavigate('map')} />
             <MenuItem index="03" title="Journal" detail="Notes, relics and the codex"
               onClick={onOpenJournal} haspopup />
@@ -110,6 +113,7 @@ function HomeScreen({ progress, onNavigate, onOpenJournal, onOpenSettings }: Hom
               onClick={() => setProfileOpen(true)} haspopup />
             <MenuItem index="05" title="Settings" detail="Sound, graphics and display"
               onClick={onOpenSettings} haspopup />
+            {existing && <MenuItem index="06" title="New Expedition" detail="Review replacement options" onClick={onNew} haspopup />}
           </ul>
         </nav>
 

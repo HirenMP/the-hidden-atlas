@@ -45,6 +45,7 @@ for(const quality of process.argv.length>2?process.argv.slice(2):Object.keys(cas
  })
  try{
  await p.goto(url,{waitUntil:'domcontentloaded'})
+ await p.getByRole('button', { name: /Start Expedition|Continue Adventure/ }).click()
  await p.waitForFunction(()=>window.q?.scene.getObjectByName('DevelopmentExplorerProxy')?.parent.visible)
  const skip=p.locator('.cinematic-skip-btn')
  if(await skip.isVisible()){await p.keyboard.press('Escape');console.log('cinematic skip',quality)}

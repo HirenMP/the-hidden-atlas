@@ -1,3 +1,4 @@
+import { cancelGameTask, gameInterval, gameNow, gameTimeout } from '../expeditionClock'
 import { useGameDialog } from '../../components/useGameDialog'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -386,6 +387,11 @@ export default memo(function SunkenWaterGateTemple3D({
   const [graphicsPrefs, setGraphicsPrefs] = useState<UserGraphicsPreferences>(() =>
     loadGraphicsPreferences()
   )
+  useEffect(() => {
+    const sync = () => setGraphicsPrefs(loadGraphicsPreferences())
+    window.addEventListener('atlas-settings', sync)
+    return () => window.removeEventListener('atlas-settings', sync)
+  }, [])
   const isGateRestored = playerState.completedSiteIds.includes('site_sunken_gate')
 
   const [models, setModels] = useState<TempleModels | null>(null)
@@ -411,8 +417,8 @@ export default memo(function SunkenWaterGateTemple3D({
 
   useEffect(() => {
     if (!activeDialogue) return
-    const timer = setTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
-    return () => clearTimeout(timer)
+    const timer = gameTimeout(() => setActiveDialogue(null), activeDialogue.durationMs)
+    return () => cancelGameTask(timer)
   }, [activeDialogue])
 
   const finishCinematic = useCallback(() => {
@@ -438,8 +444,8 @@ export default memo(function SunkenWaterGateTemple3D({
 
   useEffect(() => {
     // Fade in when entering temple
-    const timer = setTimeout(() => setFadeOpacity(0), 120)
-    return () => clearTimeout(timer)
+    const timer = gameTimeout(() => setFadeOpacity(0), 120)
+    return () => cancelGameTask(timer)
   }, [])
 
   // Load models once
@@ -609,7 +615,7 @@ export default memo(function SunkenWaterGateTemple3D({
           action: () => {
             setFadeOpacity(1)
             onUpdatePlayerState((prev) => ({ ...prev, stamina: data.stamina }))
-            setTimeout(onReturnToForest, 400)
+            gameTimeout(onReturnToForest, 400)
           },
         })
         return
@@ -743,15 +749,15 @@ export default memo(function SunkenWaterGateTemple3D({
     setActiveDialogue(CONTEXTUAL_DIALOGUES.water_restored)
 
     // Smoothly animate water rising and gate opening over 4 seconds
-    const startTime = Date.now()
+    const startTime = gameNow()
     const duration = 3800
 
-    const animTimer = setInterval(() => {
-      const elapsed = Date.now() - startTime
+    const animTimer = gameInterval(() => {
+      const elapsed = gameNow() - startTime
       const p = Math.min(1, elapsed / duration)
       setRestoreProgress(p)
       if (p >= 1) {
-        clearInterval(animTimer)
+        cancelGameTask(animTimer)
         setIsRestoringSequence(false)
       }
     }, 40)
@@ -1182,7 +1188,7 @@ export default memo(function SunkenWaterGateTemple3D({
               onClick={() => {
                 setFadeOpacity(1)
                 onUpdatePlayerState((prev) => ({ ...prev, stamina }))
-                setTimeout(onReturnToForest, 400)
+                gameTimeout(onReturnToForest, 400)
               }}
               title="Return to Forest Surface"
             >

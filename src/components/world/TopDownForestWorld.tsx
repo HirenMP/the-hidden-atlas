@@ -1,3 +1,4 @@
+import { cancelGameTask, gameFrame, gameInterval, gameNow, gameTimeout } from '../../game/expeditionClock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ForestRegion } from '../../game/forestData'
 import { FOREST_REGIONS } from '../../game/forestData'
@@ -297,7 +298,11 @@ export default function TopDownForestWorld({
 
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
-    const clearKeys = () => { keysRef.current = {} }
+    const clearKeys = () => {
+      keysRef.current = {}
+      const { x, y, stamina } = playerRef.current
+      if (!localRoute) onUpdatePlayerStateRef.current(prev => ({ ...prev, x: Math.round(x), y: Math.round(y), stamina: Math.round(stamina) }))
+    }
     window.addEventListener('blur', clearKeys)
 
     return () => {
@@ -305,23 +310,23 @@ export default function TopDownForestWorld({
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', clearKeys)
     }
-  }, [handleOpenMap, handleInspect])
+  }, [handleOpenMap, handleInspect, localRoute])
 
   // Periodic ambient wind sounds
   useEffect(() => {
-    const windTimer = setInterval(() => {
+    const windTimer = gameInterval(() => {
       if (!isRainingRef.current && Math.random() < 0.4) {
         playForestWindGust()
       }
     }, 18000)
-    return () => clearInterval(windTimer)
+    return () => cancelGameTask(windTimer)
   }, [])
 
   // Auto-dismiss discovery toast after 5 seconds
   useEffect(() => {
     if (!discoveryToast) return
-    const timer = setTimeout(() => setDiscoveryToast(null), 5000)
-    return () => clearTimeout(timer)
+    const timer = gameTimeout(() => setDiscoveryToast(null), 5000)
+    return () => cancelGameTask(timer)
   }, [discoveryToast])
 
   // ========================================================
@@ -418,8 +423,8 @@ export default function TopDownForestWorld({
     }
     camera.follow(startingPlayer, true)
 
-    let animId = 0
-    let lastTime = performance.now()
+    let animId: () => void
+    let lastTime = gameNow()
     let lastPositionSync = 0
     const spores: SporeParticle[] = mapData.spores.map((s) => ({ ...s }))
 
@@ -722,16 +727,16 @@ export default function TopDownForestWorld({
         setQuestDistance(dist)
       }
 
-      animId = requestAnimationFrame(render)
+      animId = gameFrame(render)
     }
 
-    animId = requestAnimationFrame(render)
+    animId = gameFrame(render)
 
     const player = playerRef.current
     const onUpdate = onUpdatePlayerStateRef.current
 
     return () => {
-      cancelAnimationFrame(animId)
+      cancelGameTask(animId)
       window.removeEventListener('resize', handleResize)
       if (!localRoute) onUpdate((prev) => ({
         ...prev,

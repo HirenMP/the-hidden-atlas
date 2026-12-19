@@ -1,3 +1,8 @@
+import { PauseButton } from './components/ExpeditionControls'
+import { Expedition } from './game/expeditionContext'
+import ExportSave from './components/ExportSave'
+import { useGameDialog } from './components/useGameDialog'
+import { suspendGame } from './game/expeditionClock'
 import { advanceEnding, FINAL_SITE, FINAL_QUEST, type Presentation } from './game/ending/ending'
 import { EndingBook, type Page } from './game/ending/EndingBook'
 import { CAMP_SITE } from './game/engine/forestMap'
@@ -86,7 +91,7 @@ import type {
 import type { Quest, QuestState } from './game/quests/questTypes'
 import type { ForestSite, Location, PlayerExplorerState, Screen } from './types/game'
 
-function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue: SaveSessionIssue) => void }) {
+function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; onReplace: (next: SaveSession) => void; session: SaveSession; onRecovery: (issue: SaveSessionIssue) => void }) {
   const { initialSave, write, release } = session
   const [screen, setScreen] = useState<Screen>(() => {
     if (
@@ -133,6 +138,17 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
   const [sanctuary, setSanctuary] = useState(initialCampaign.sanctuary)
   const [endingPage, setEndingPage] = useState<Page | null>(() =>
     initialCampaign.sanctuary.basin?.solved && initialCampaign.sanctuary.ending?.presentation !== 'seen' ? 'resume' : null)
+  const [started, setStarted] = useState(startNow || Boolean(endingPage))
+  const [menu, setMenu] = useState<'home' | 'pause' | 'replace' | null>(started ? null : 'home')
+  const [browse, setBrowse] = useState<Screen | null>(null)
+  const [preview, setPreview] = useState(initialLocations[0])
+  const [resetError, setResetError] = useState(false)
+  const menuRef = useGameDialog(Boolean(menu))
+  const frozen = started && Boolean(menu)
+  useLayoutEffect(() => {
+    suspendGame(frozen)
+    return () => suspendGame(false)
+  }, [frozen])
   const [sanctuaryPanel, setSanctuaryPanel] = useState<SanctuaryPanelState | null>(null)
   const [sanctuaryJournal, setSanctuaryJournal] = useState(false)
   // Adventure Home overlays (presentation state only)
@@ -376,13 +392,18 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
 
   // Debounce exploration saves. A Reservoir win flushes its entire snapshot immediately.
   useLayoutEffect(() => {
+    if (!started || menu === 'home' || menu === 'replace') {
+      latestSavePayloadRef.current = null
+      return
+    }
     latestSavePayloadRef.current = createSavePayload()
+    if (frozen) return
     const timer = setTimeout(() => {
       const payload = latestSavePayloadRef.current
       if (payload) setAutosaveFailed(!write(payload))
     }, 300)
     return () => clearTimeout(timer)
-  }, [createSavePayload, write])
+  }, [createSavePayload, write, started, frozen, menu])
 
   useEffect(() => {
     const flushSave = () => {
@@ -869,7 +890,52 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
     [handleMarkCinematicViewed, handleTriggerStoryEvent]
   )
 
-  const handleExitForestToMenu = useCallback(() => setScreen('home'), [])
+  const pause = useCallback(() => {
+    if (!document.querySelector('.cinematic-overlay-root')) {
+      setHomeGraphicsPrefs(loadGraphicsPreferences())
+      setMenu('pause')
+    }
+  }, [])
+  const resume = () => {
+    if (!started && !initialSave) setActiveForestCinematic(rendererMode === '3d' ? 'opening_prologue' : null)
+    setBrowse(null)
+    setStarted(true)
+    setMenu(null)
+  }
+  const goHome = () => {
+    if (thresholdWriteFailed) return
+    const pos = forestPositionRef.current
+    const snapshot = createSavePayload(pos && screen === 'world' && !threshold.inRoute
+      ? { ...playerState, ...pos } : playerState)
+    if (!write(snapshot)) { setAutosaveFailed(true); return }
+    latestSavePayloadRef.current = snapshot
+    setAutosaveFailed(false)
+    setMenu('home')
+  }
+  const playable = ['world','temple','aqueduct_temple','puzzle'].includes(viewScreen)
+  useEffect(() => {
+    if (endingPage) return
+    const key = (event: KeyboardEvent) => {
+      const target = event.target
+      if (target instanceof HTMLElement && target.closest('input,textarea,select,[contenteditable=true]')) {
+        event.stopPropagation()
+        return
+      }
+      if (menu) { event.stopPropagation(); return }
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
+      if (!playable || document.querySelector('.cinematic-overlay-root')) return
+      const dialog = target instanceof HTMLElement && target.closest('dialog[open]')
+      if (dialog && !(event.code === 'KeyP' && dialog.querySelector('.puzzle-board'))) return
+      if (event.key === 'Escape' || event.code === 'KeyP') {
+        event.preventDefault()
+        event.stopPropagation()
+        pause()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [menu, playable, endingPage, pause])
+  const handleExitForestToMenu = pause
   const handleOpenWorldMap = useCallback(() => setScreen('map'), [])
   const handleSwitchWorldTo2D = useCallback(() => {
     const position = forestPositionRef.current
@@ -949,7 +1015,9 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
   }
 
   return (
+    <Expedition.Provider value={{paused: frozen, pause}}>
     <main className="home-screen">
+      {started && <>
       {autosaveFailed && (
         <p className="puzzle-feedback puzzle-error" role="alert">
           Autosave failed. Unsaved changes may be lost. {session.lastIssue() === 'quota' ? 'Storage is full.' : 'Check browser storage access.'}
@@ -1041,7 +1109,7 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
           onLaunchMission={handleLaunchMissionFromWorld}
           onDiscoverQuest={handleDiscoverQuest}
           onSelectActiveQuest={handleSelectActiveQuest}
-          onExitToMenu={() => setScreen('home')}
+          onExitToMenu={pause}
           onOpenMap={() => setScreen('map')}
           onSwitchTo3D={handleSwitchWorldTo3D}
           rendererNotice={renderer.issue
@@ -1089,37 +1157,12 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
         </SceneBoundary>
       )}
 
-      {/* 2. HOME SCREEN */}
-      {screen === 'home' && (
-        <>
-          <HomeScreen
-            progress={homeProgress}
-            onNavigate={setScreen}
-            onOpenJournal={() => setHomeJournalOpen(true)}
-            onOpenSettings={() => setHomeSettingsOpen(true)}
-          />
-          <QuestJournal isOpen={homeJournalOpen} quests={quests} activeQuestId={activeQuestId} storyState={storyState}
-            onClose={() => setHomeJournalOpen(false)}
-            onSelectActiveQuest={(id) => { setHomeJournalOpen(false); handleSelectActiveQuest(id) }} />
-          <SettingsModal
-            isOpen={homeSettingsOpen}
-            preferences={homeGraphicsPrefs}
-            recommendedQuality={homeRecommendedQuality}
-            rendererMode={rendererMode}
-            metrics={null}
-            onChangePreferences={(next) => { setHomeGraphicsPrefs(next); saveGraphicsPreferences(next) }}
-            onSwitchRenderer={switchRendererMode}
-            onClose={() => setHomeSettingsOpen(false)}
-          />
-        </>
-      )}
-
       {/* 3. ADVENTURE MAP */}
       {(screen === 'map' || blockedMission) && (
         <AdventureMap initialLevel={atlasLevel} onLevelChange={setAtlasLevel}
           locations={locationsList}
           completedLocationIds={completedLocationIds}
-          onNavigate={setScreen}
+          onNavigate={next => { if (next === 'home') { setScreen('world'); goHome() } else setScreen(next) }}
           onSelectLocation={handleMapSelection}
         />
       )}
@@ -1264,7 +1307,82 @@ function App({ session, onRecovery }: { session: SaveSession; onRecovery: (issue
           <span>EXPLORE · UNDERSTAND · DISCOVER</span>
         </footer>
       )}
+      {playable && !activeForestCinematic && screen !== 'puzzle' && <PauseButton />}
+      </>}
+      {menu && <dialog className="expedition-layer" ref={menuRef} aria-label={browse ? 'Adventure Map' : menu === 'pause' ? 'Expedition paused' : 'Adventure Home'}
+        onKeyDown={event => {
+          event.stopPropagation()
+          if (menu === 'replace') return
+          if (event.repeat || (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))) return
+          if (homeJournalOpen || homeSettingsOpen) {
+            if (event.code === 'KeyJ') setHomeJournalOpen(false)
+            if (event.code === 'KeyG') setHomeSettingsOpen(false)
+            return
+          }
+          if (event.target instanceof HTMLElement && event.target.closest('dialog') !== event.currentTarget) return
+          if (event.code === 'KeyM') setBrowse(browse ? null : 'map')
+          if (event.code === 'KeyJ') setHomeJournalOpen(true)
+          if (event.code === 'KeyG') setHomeSettingsOpen(true)
+          if (event.code === 'KeyP' && menu === 'pause' && !browse) resume()
+        }}
+        onCancel={event => {
+          if (event.target !== event.currentTarget) return
+          event.preventDefault()
+          if (browse) setBrowse(browse === 'briefing' ? 'location' : browse === 'location' ? 'map' : null)
+          else if (menu === 'pause') resume()
+          else if (menu === 'replace') setMenu('home')
+        }}>
+        {browse === 'map' ? <AdventureMap initialLevel={atlasLevel} onLevelChange={setAtlasLevel}
+          locations={locationsList} completedLocationIds={completedLocationIds}
+          onNavigate={next => next === 'world' ? resume() : setBrowse(null)}
+          onSelectLocation={location => { setPreview(location); setBrowse('location') }} />
+        : browse === 'location' ? <LocationPreview location={preview} completed={completedLocationIds.includes(preview.id)} onNavigate={setBrowse} />
+        : browse === 'briefing' ? <MissionBriefing location={preview}
+          expeditionCopy={{title: preview.name, instructions: [preview.objective, 'Return to your expedition to travel from the current checkpoint.'], action: started || initialSave ? 'Continue Adventure' : 'Start Expedition'}}
+          onNavigate={next => next === 'puzzle' ? resume() : setBrowse(next)} />
+        : menu === 'home' ? <HomeScreen progress={homeProgress} existing={Boolean(initialSave || started)}
+          resumeNote={started ? 'Resume this session · reload uses the saved checkpoint' :
+            initialSave?.activeScreen === 'temple' ? 'Resume at the forest entrance · temple interior unavailable' :
+            underground && rendererMode === '2d' ? 'Surface fallback · switch to 3D for the Aqueduct' : undefined}
+          onNavigate={next => next === 'world' ? resume() : setBrowse('map')}
+          onNew={() => { setResetError(false); setMenu('replace') }}
+          onOpenJournal={() => setHomeJournalOpen(true)} onOpenSettings={() => setHomeSettingsOpen(true)} />
+        : menu === 'replace' ? <section className="expedition-card">
+          <h2>Replace this expedition?</h2>
+          <p>{homeProgress.chapterTitle} · {playerState.xp} XP · {playerState.relics.length} relics</p>
+          <p>This replaces your only campaign save, including missions, discoveries, puzzle progress and ending. Export the stored checkpoint first to keep a copy. Audio and graphics preferences stay.</p>
+          <button autoFocus onClick={() => setMenu('home')}>Cancel</button>
+          <ExportSave />
+          <button onClick={() => {
+            const next = session.replaceExpedition()
+            if (next) onReplace(next)
+            else setResetError(true)
+          }}>Replace save and start new expedition</button>
+          {resetError && <p role="alert">Replacement failed. Reload to check storage and ownership. No save was deleted.</p>}
+        </section> : <section className="expedition-card">
+          <h2>Expedition paused</h2>
+          <button autoFocus onClick={resume}>Resume</button>
+          <button onClick={() => setHomeJournalOpen(true)}>Explorer Journal</button>
+          <button onClick={() => setBrowse('map')}>Adventure Map</button>
+          <button onClick={() => setHomeSettingsOpen(true)}>Settings</button>
+          <button disabled={thresholdWriteFailed} onClick={goHome}>Return to Home</button>
+          <p role="status">{thresholdWriteFailed ? 'Resume and resolve the failed checkpoint first.' : autosaveFailed ? 'Save failed. Resume to recover or retry Return to Home.' : 'Home writes the supported checkpoint. Temporary positions and puzzle edits may only survive in this tab.'}</p>
+        </section>}
+        {browse && <button className="atlas-pause" onClick={() => setBrowse(null)}>Close map</button>}
+        <QuestJournal isOpen={homeJournalOpen} quests={quests} activeQuestId={activeQuestId} storyState={storyState}
+          onClose={() => setHomeJournalOpen(false)}
+          onSelectActiveQuest={id => { setHomeJournalOpen(false); handleSelectActiveQuest(id) }} />
+        <SettingsModal isOpen={homeSettingsOpen} preferences={homeGraphicsPrefs}
+          recommendedQuality={homeRecommendedQuality} rendererMode={rendererMode} metrics={null}
+          onChangePreferences={next => {
+            setHomeGraphicsPrefs(next)
+            saveGraphicsPreferences(next)
+            window.dispatchEvent(new Event('atlas-settings'))
+          }}
+          onSwitchRenderer={started ? undefined : switchRendererMode} onClose={() => setHomeSettingsOpen(false)} />
+      </dialog>}
     </main>
+    </Expedition.Provider>
   )
 }
 

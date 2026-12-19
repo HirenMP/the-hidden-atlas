@@ -125,6 +125,7 @@ try {
   }
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', {name:/Continue Adventure/}).click()
   await enter()
   await skipCinematic()
   await waitForSaveField('entered', true)
@@ -161,6 +162,7 @@ try {
   await temple.getByTitle('Toggle Optional Progressive Hint [Q]').click()
   await waitForSaveField('hintLevel', 1)
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', {name:/Continue Adventure/}).click()
   await temple.locator('.aqueduct-hint-banner').getByText(/Eastern Pressure Chamber/).waitFor()
   assert.equal((await readSave()).aqueductTemple.checkpointId, 'west_chamber')
   await temple.getByTitle('Return to Shadow Thicket').click()
@@ -193,6 +195,7 @@ try {
     JSON.parse(localStorage.getItem(key))?.aqueductTemple?.masterPuzzleRotations?.wa01 === 2, saveKey,
   )
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', {name:/Continue Adventure/}).click()
   await coords.filter({ hasText: 'Master Control Chamber' }).waitFor()
   await move('z', -19.4)
   await openMaster()
@@ -219,6 +222,7 @@ try {
   await skipCinematic()
   await page.getByRole('button', { name: /Accept Current Sigil/ }).click()
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', {name:/Continue Adventure/}).click()
   await temple.waitFor()
   await temple.getByTitle('Open Quest Journal [J]').click()
   await page.getByRole('dialog', { name: 'Expedition Field Journal' }).waitFor()
