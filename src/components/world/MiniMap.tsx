@@ -28,6 +28,7 @@ import {
   SKYFALL_CASCADE_POS_3D,
   TEMPLE_CURRENTS_POS_3D,
   TERRAIN_SIZE_3D,
+  WORLD_SCALE_2D_TO_3D,
   to3DCoords,
   WATERFALL_BASIN_POS_3D,
 } from '../../game/engine/WorldCoords'
@@ -108,7 +109,7 @@ const MiniMap = memo(function MiniMap({
     ctx.fillStyle = 'rgba(139, 114, 82, 0.45)'
     for (const pt of FOREST_PATHS) {
       const p3 = to3DCoords(pt.x, pt.y)
-      const rad = use3D ? Math.max(1.5, pt.r * 0.14 * (w / TERRAIN_SIZE_3D)) : Math.max(2.2, pt.r * (w / MAP_WIDTH))
+      const rad = use3D ? Math.max(1.5, pt.r * WORLD_SCALE_2D_TO_3D * (w / TERRAIN_SIZE_3D)) : Math.max(2.2, pt.r * (w / MAP_WIDTH))
       ctx.beginPath()
       ctx.arc(toCanvasX(p3.x, pt.x), toCanvasY(p3.z, pt.y), rad, 0, Math.PI * 2)
       ctx.fill()

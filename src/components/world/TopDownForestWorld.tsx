@@ -1,7 +1,7 @@
 import { cancelGameTask, gameFrame, gameInterval, gameNow, gameTimeout } from '../../game/expeditionClock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ForestRegion } from '../../game/forestData'
-import { FOREST_REGIONS } from '../../game/forestData'
+import { getRegionAt3D, type WorldRegionConfig } from '../../game/world/worldRegions'
+import { to3DCoords, WORLD_SCALE_2D_TO_3D } from '../../game/engine/WorldCoords'
 import { Camera2D } from '../../game/engine/camera'
 import { resolveMovement, testCircleRect } from '../../game/engine/collision'
 import type { CircleCollider, RectCollider, SporeParticle } from '../../game/engine/types'
@@ -142,8 +142,10 @@ export default function TopDownForestWorld({
   const keysRef = useRef<Record<string, boolean>>({})
 
   // HUD & Game states
-  const [currentRegion, setCurrentRegion] = useState<ForestRegion | null>(FOREST_REGIONS[0])
-  const currentRegionRef = useRef<ForestRegion | null>(FOREST_REGIONS[0])
+  // The six canonical regions (worldRegions.ts), looked up through the shared 2D→3D conversion, so the
+  // 2D HUD names the same region as the 3D world at the same place.
+  const [currentRegion, setCurrentRegion] = useState<WorldRegionConfig | null>(null)
+  const currentRegionRef = useRef<WorldRegionConfig | null>(null)
   const [coordinates, setCoordinates] = useState<string>('Grid α-14 · Elev 84m')
   const [nearbySite, setNearbySite] = useState<ForestSite | null>(null)
   const [canInteract, setCanInteract] = useState(false)
@@ -658,7 +660,7 @@ export default function TopDownForestWorld({
         const pos = target ? THRESHOLD_STATIONS[target].position : null
         const mark = pos ? toThresholdMap(pos.x, pos.z) : FOREST_APPROACH_POINT
         const name = target ? THRESHOLD_STATIONS[target].name : 'Southern Overflow Trail'
-        const dist = Math.round(Math.hypot(mark.x - p.x, mark.y - p.y) / (localRoute ? LOCAL_SCALE : 1 / 0.14))
+        const dist = Math.round(Math.hypot(mark.x - p.x, mark.y - p.y) / (localRoute ? LOCAL_SCALE : 1 / WORLD_SCALE_2D_TO_3D))
         const dir = Math.round(Math.atan2(mark.x - p.x, p.y - mark.y) * 180 / Math.PI)
         if (lastCompassRef.current?.name !== name || lastCompassRef.current.dist !== dist || lastCompassRef.current.dir !== dir) {
           lastCompassRef.current = { name, dist, dir }
@@ -708,14 +710,8 @@ export default function TopDownForestWorld({
         ))
       }
 
-      const foundRegion = FOREST_REGIONS.find(
-        (r) =>
-          p.x >= r.rect.x &&
-          p.x <= r.rect.x + r.rect.w &&
-          p.y >= r.rect.y &&
-          p.y <= r.rect.y + r.rect.h
-      )
-      const targetRegion = foundRegion ?? FOREST_REGIONS[0]
+      const here = to3DCoords(p.x, p.y)
+      const targetRegion = getRegionAt3D(here.x, here.z)
       if (targetRegion.id !== currentRegionRef.current?.id) {
         currentRegionRef.current = targetRegion
         setCurrentRegion(targetRegion)

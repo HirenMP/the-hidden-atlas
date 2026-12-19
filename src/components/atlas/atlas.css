@@ -2,6 +2,8 @@
    Scoped under .an-* ; relies on tokens in src/styles/atlas-tokens.css. */
 
 .home-screen:has(> .an-screen) { overflow-y: auto; }
+/* Home's floating "Close map" sits over the bottom of the browse screens: keep their last lines scrollable clear of it. */
+body:has(.atlas-pause:not(.inline)) .an-screen { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
 
 .an-screen {
   flex: 1 0 auto;

@@ -32,9 +32,9 @@ Other inputs:
 |---|---|---|
 | 0 Preserve and synchronize | done | `4dbb9e4` |
 | 1 Authority and tracker | done | — |
-| 2 Campaign stabilization | done | (stage 2 commit) |
-| 3 Canonical cartography | in progress | — |
-| 4 Renderer continuity | pending | — |
+| 2 Campaign stabilization | done | `27f62eb` |
+| 3 Canonical cartography | done | (stage 3 commit) |
+| 4 Renderer continuity | done | (stage 4 commit) |
 | 5 Accessibility and usability | pending | — |
 | 6 Performance | pending | — |
 | 7 Full expedition acceptance | pending | — |
@@ -82,6 +82,22 @@ Other inputs:
   - Nine cases passed in order.
   - `flat` failed once with a blocked 2D walk, then passed 2 of 2 alone. Classified **intermittent**.
   - The four cases after it were run individually (recorded under Stage 7).
+
+### Stage 3: canonical cartography (see CANONICAL_CARTOGRAPHY_REPORT.md)
+
+- Canonical: `worldRegions.ts` (six regions) and `WorldCoords.ts` (conversion).
+- Fixed:
+  - The 2D world named regions from the legacy 4-quadrant/3200-unit sheet. The Aqueduct read as the Verdant Woods in 2D.
+  - Hand-written `0.14` scale constants.
+  - The floating Close map button covered the last content of the browse screens (320–1280 px).
+- New `test-cartography.mjs` (Node): round-trips, six regions, and mission regions against played positions.
+- Open (design): the Basin survey sheet is still the legacy 2 × 2 schematic (four regions).
+- Last Sanctuary tail cases on the rebuilt preview, run individually, all first-attempt: `direct`, `early`, `world` and `faults` PASS.
+
+### Stage 4: renderer continuity (see RENDERER_CONTINUITY_REPORT.md)
+
+- New `test-renderer-continuity-browser.mjs`: forest 2D → 3D → 2D keeps position, progress and records. One renderer and one exclusive writer; no carried input. PASS.
+- Parity gaps recorded (no data loss): 2D doesn't draw waypoints or record region discovery; viewpoints exist only in 3D.
 
 ## Blocked work
 
