@@ -265,6 +265,7 @@ const MiniMap = memo(function MiniMap({
               className="minimap-icon-btn"
               onClick={onOpenFullMap}
               title="Open Full Expedition Map [M]"
+              aria-label="Open full expedition map"
             >
               ⤢
             </button>

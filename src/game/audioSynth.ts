@@ -385,6 +385,8 @@ export interface AudioPreferences {
   sfxVolume: number
   subtitleSize: 'small' | 'medium' | 'large'
   reducedMotion: boolean
+  /** Interface preference (master plan §10.1). Stored here with the other accessibility settings, never in the save. */
+  highContrast: boolean
 }
 
 const DEFAULT_AUDIO_PREFS: AudioPreferences = {
@@ -394,6 +396,7 @@ const DEFAULT_AUDIO_PREFS: AudioPreferences = {
   sfxVolume: 0.9,
   subtitleSize: 'medium',
   reducedMotion: false,
+  highContrast: false,
 }
 
 export function loadAudioPreferences(): AudioPreferences {
@@ -428,6 +431,7 @@ export function loadAudioPreferences(): AudioPreferences {
           ? parsed.subtitleSize
           : DEFAULT_AUDIO_PREFS.subtitleSize,
       reducedMotion: Boolean(parsed.reducedMotion),
+      highContrast: parsed.highContrast === true,
     }
   } catch {
     return { ...DEFAULT_AUDIO_PREFS }

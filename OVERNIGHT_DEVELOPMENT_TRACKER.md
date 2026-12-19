@@ -34,8 +34,8 @@ Other inputs:
 | 1 Authority and tracker | done | — |
 | 2 Campaign stabilization | done | `27f62eb` |
 | 3 Canonical cartography | done | `cc461e0` |
-| 4 Renderer continuity | done | (stage 4 commit) |
-| 5 Accessibility and usability | pending | — |
+| 4 Renderer continuity | done | `aa2eae6` |
+| 5 Accessibility and usability | done | (stage 5 commit) |
 | 6 Performance | pending | — |
 | 7 Full expedition acceptance | pending | — |
 | 8 Final review and handoff | pending | — |
@@ -98,6 +98,13 @@ Other inputs:
 
 - New `test-renderer-continuity-browser.mjs`: forest 2D → 3D → 2D keeps position, progress and records. One renderer and one exclusive writer; no carried input. PASS.
 - Parity gaps recorded (no data loss): 2D doesn't draw waypoints or record region discovery; viewpoints exist only in 3D.
+
+### Stage 5: accessibility (see ACCESSIBILITY_AND_USABILITY_REPORT.md)
+
+- Persistent high contrast: a device preference via the existing accessibility store and design tokens. The save is untouched.
+- Coarse-pointer 44 px targets for three 20 px HUD toggles. The minimap ⤢ gets a name.
+- New `test-accessibility-browser.mjs`: high contrast, keyboard order and focus, 44 px targets at 390 px, forced colours. PASS.
+- No screen reader tested.
 
 ## Blocked work
 

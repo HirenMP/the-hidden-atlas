@@ -112,3 +112,30 @@
     --atlas-line: 2px;
   }
 }
+
+/* Explicit high-contrast preference (Settings → Accessibility; master plan §10.1). Same lift as the
+   system preference above, plus opaque night surfaces, stronger hairlines and a heavier focus ring. */
+:root[data-contrast='high'] {
+  --atlas-text-muted-on-night: #f1ead6;
+  --atlas-text-muted-on-paper: #2e2618;
+  --atlas-text-muted-on-ledger: #1f292b;
+  --atlas-text-on-night: #fffaf0;
+  --atlas-hairline: rgba(255, 250, 240, 0.6);
+  --atlas-surface-night: rgba(5, 11, 11, 0.97);
+  --atlas-line: 2px;
+  --atlas-line-heavy: 3px;
+}
+:root[data-contrast='high'] :focus-visible {
+  outline: 3px solid var(--atlas-focus) !important;
+  outline-offset: 2px !important;
+}
+/* In-play overlays drawn over the live scene: opaque, so text never sits on bright foliage or water. */
+/* Panels only: .world-top-bar and .world-bottom-bar are full-width layout rows, not surfaces. */
+:root[data-contrast='high'] :is(.sanctuary-hud, .sanctuary-action, .contextual-dialogue-toast, .prompt-content,
+  .sanctuary-controls-hint) {
+  background: #050b0b !important;
+  color: #fffaf0 !important;
+  border-color: rgba(255, 250, 240, 0.7) !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}

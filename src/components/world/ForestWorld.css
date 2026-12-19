@@ -1455,3 +1455,12 @@
     padding: 4px 8px;
   }
 }
+
+/* Touch: the compact HUD toggles keep their look but get a 44px target (Stage 5 audit found 20×20). */
+@media (pointer: coarse) {
+  .minimap-icon-btn,
+  .hud-collapse-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

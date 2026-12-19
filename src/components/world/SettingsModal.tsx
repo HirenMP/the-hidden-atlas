@@ -47,6 +47,14 @@ function applyReducedMotion(on: boolean) {
 }
 applyReducedMotion(getAudioPreferences().reducedMotion)
 
+/** Presentation-only: mirrors the stored high-contrast preference onto <html> (tokens in atlas-tokens.css). */
+function applyHighContrast(on: boolean) {
+  if (typeof document === 'undefined') return
+  if (on) document.documentElement.dataset.contrast = 'high'
+  else delete document.documentElement.dataset.contrast
+}
+applyHighContrast(getAudioPreferences().highContrast)
+
 function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: readonly T[]; onChange: (next: T) => void
 }) {
@@ -82,6 +90,7 @@ export default function SettingsModal({
     const next = saveAudioPreferences({ ...audioPrefs, ...patch })
     setAudioPrefs(next)
     if ('reducedMotion' in patch) applyReducedMotion(next.reducedMotion)
+    if ('highContrast' in patch) applyHighContrast(next.highContrast)
   }
 
   const dialogRef = useGameDialog(isOpen)
@@ -212,6 +221,15 @@ export default function SettingsModal({
           <p className="st-help">
             Stops interface animation and softens cinematic camera movement. It does not freeze the 3D world
             (water, foliage and wildlife keep moving). Your system’s own reduced-motion setting is also respected.
+          </p>
+          <label className="st-check">
+            <input type="checkbox" checked={audioPrefs.highContrast}
+              onChange={(e) => updateAudioPref({ highContrast: e.target.checked })} />
+            <span>High contrast</span>
+          </label>
+          <p className="st-help">
+            Brightens secondary text, makes panels opaque and strengthens lines and focus outlines. It changes the
+            interface only, not the 3D world, and is saved on this device, not in your expedition.
           </p>
         </section>
       </div>
