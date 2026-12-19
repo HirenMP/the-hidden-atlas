@@ -5,6 +5,7 @@ import { waitForSaveSession } from './src/game/save/saveSession.ts'
 import { restoreCampaignProgress } from './src/game/story/campaignProgress.ts'
 import { galleryCodex } from './src/game/sanctuary/convergence.ts'
 import { CROSSING_RECORD, FINAL_QUEST, FINAL_SITE } from './src/game/ending/ending.ts'
+import { INVESTIGATION_LIMITS } from './src/game/investigation/investigation.ts'
 
 const fixture = {
   version: 4, timestamp: 17, activeScreen: 'world',
@@ -49,7 +50,7 @@ const old = process.env.TIDELINE_V4_ROOT
   ? await import(pathToFileURL(process.env.TIDELINE_V4_ROOT+'/src/game/save/saveManager.ts')) : null
 if (old) assert.equal(old.SAVE_VERSION,4)
 else console.log('SKIP real v4 reader (set TIDELINE_V4_ROOT)')
-for (const version of [1,2,3,4,5]) {
+for (const version of [1,2,3,4,5,6]) {
   for (const presentation of ['epilogue_pending','credits_pending','seen']) {
     const source=structuredClone(fixture)
     source.version=version
@@ -58,7 +59,7 @@ for (const version of [1,2,3,4,5]) {
     if (old && version===4) assert.equal(old.readGameSave().status,'loaded')
     const before=writes
     const session=await acquire()
-    assert.equal(session.initialSave?.version,5)
+    assert.equal(session.initialSave?.version,SAVE_VERSION)
     session.release()
     assert.equal(session.write(source),false)
     const migrated=bytes
@@ -66,7 +67,7 @@ for (const version of [1,2,3,4,5]) {
     if (old) assert.equal(old.readGameSave().status,'invalid')
     const retry=await acquire()
     assert.equal(bytes,migrated)
-    assert.equal(writes-before,version===5?0:1)
+    assert.equal(writes-before,version===SAVE_VERSION?0:1)
     const save=retry.initialSave
     assert.deepEqual(save.player,fixture.player)
     const restored=restoreCampaignProgress(save)
@@ -78,7 +79,7 @@ for (const version of [1,2,3,4,5]) {
     retry.release()
   }
 }
-console.log('PASS 15 migrations, phases, proof, repeat grants and released writer')
+console.log('PASS 18 migrations (v1-v6), phases, proof, repeat grants and released writer')
 for (const checkpoint of ['partial','draft','released']) {
   const source=structuredClone(fixture)
   const room=source.sanctuary
@@ -98,7 +99,7 @@ for (const checkpoint of ['partial','draft','released']) {
   source.quests.completedQuestIds=source.quests.completedQuestIds.filter(id=>id!==FINAL_SITE)
   bytes=JSON.stringify(source)
   const owner=await acquire()
-  assert.deepEqual(JSON.parse(bytes),{...source,version:5})
+  assert.deepEqual(JSON.parse(bytes),{...source,version:SAVE_VERSION})
   assert.ok(owner.write(owner.initialSave))
   owner.release()
   if (old) assert.equal(old.readGameSave().status,'invalid')
@@ -113,8 +114,8 @@ for (const checkpoint of ['partial','draft','released']) {
 }
 console.log('PASS partial Gallery, draft Basin and M2 win survive migration without awarding completion')
 for (const data of [
-  {...fixture,version:6}, {...fixture, future:{keep:true}},
-  ...[4,5].map(version => ({...fixture,version,sanctuary:{...fixture.sanctuary,records:[...fixture.sanctuary.records,'future_station']}})),
+  {...fixture,version:SAVE_VERSION+1}, {...fixture, future:{keep:true}},
+  ...[4,5,6].map(version => ({...fixture,version,sanctuary:{...fixture.sanctuary,records:[...fixture.sanctuary.records,'future_station']}})),
   {...fixture, player:{...fixture.player,newSkill:7}},
   {...fixture, sanctuary:{...fixture.sanctuary, ending:{...fixture.sanctuary.ending, future:1}}},
   {...fixture, story:{...fixture.story,chapters:{...fixture.story.chapters,chapter_7:'in_progress'}}},
@@ -147,7 +148,7 @@ for (const [fault,issue] of [['read','read_failed'],['quota','quota'],['write','
   failure=undefined
   assert.equal(owner.write(owner.initialSave),true)
   assert.equal(readGameSave().status,'loaded')
-  const newer=JSON.stringify({...fixture,version:6})
+  const newer=JSON.stringify({...fixture,version:SAVE_VERSION+1})
   bytes=newer
   assert.equal(owner.write(fixture),false)
   assert.equal(owner.lastIssue(),'conflict')
@@ -171,3 +172,105 @@ const expected=bytes
 bytes='overwritten'
 assert.deepEqual(blocked,{issue:'quota',original:expected})
 console.log('PASS lossless exports and immutable migration recovery input')
+
+// ---------------------------------------------------------------------------------------------
+// v6: the optional, validated `investigation` field (player notes). Same key, same writer lock.
+// ---------------------------------------------------------------------------------------------
+failure=undefined
+const inv={version:1,
+  links:[{a:'codex_crossing_allocations',b:'codex_crossing_return',note:'Dawn list and dusk return.'}],
+  hypotheses:[{id:1,text:'All three wards reached the high crossing.',cites:['codex_crossing_allocations'],status:'open'}],
+  deductions:['crossing_arrivals']}
+const v6={...structuredClone(fixture),version:SAVE_VERSION,investigation:inv}
+bytes=JSON.stringify(v6)
+let before=writes
+let owner=await acquire()
+assert.equal(writes-before,0,'a current v6 envelope is not rewritten on load')
+assert.deepEqual(owner.initialSave.investigation,inv)
+assert.ok(owner.write(owner.initialSave))
+assert.deepEqual(JSON.parse(bytes).investigation,inv)
+const stored=JSON.parse(bytes)
+// writeInvestigation amends only the notes: every gameplay field stays exactly as stored.
+assert.ok(owner.writeInvestigation(undefined))
+const cleared=JSON.parse(bytes)
+assert.equal('investigation' in cleared,false)
+const strip=({timestamp:_t,investigation:_i,...rest})=>rest
+assert.deepEqual(strip(cleared),strip(stored))
+const edited={...inv,hypotheses:[{...inv.hypotheses[0],status:'set_aside'}]}
+assert.ok(owner.writeInvestigation(edited))
+assert.deepEqual(JSON.parse(bytes).investigation,edited)
+assert.deepEqual(strip(JSON.parse(bytes)),strip(stored))
+assert.equal(readGameSave().status,'loaded')
+owner.release()
+const afterRelease=bytes
+assert.equal(owner.writeInvestigation(inv),false,'no write without ownership')
+assert.equal(bytes,afterRelease)
+const reopened=await acquire()
+assert.deepEqual(reopened.initialSave.investigation,edited)
+assert.deepEqual(reopened.initialSave.player,fixture.player)
+assert.deepEqual(reopened.initialSave.sanctuary.ending,fixture.sanctuary.ending)
+reopened.release()
+// A writer for an empty slot has no checkpoint to amend yet.
+bytes=null
+const blank=await acquire()
+assert.equal(blank.writeInvestigation(inv),false)
+assert.equal(bytes,null)
+blank.release()
+console.log('PASS v6 investigation round-trip, amend-only writes, released writer and empty slot')
+
+const long='x'.repeat(INVESTIGATION_LIMITS.note+1)
+const unsupportedInvestigation=[
+  {...v6,version:5},                                   // an older writer never produced this field
+  {...v6,investigation:{...inv,version:2}},            // newer notes format
+  {...v6,investigation:{...inv,future:[]}},            // unknown key
+  {...v6,investigation:{...inv,deductions:['crossing_arrivals','future_deduction']}},
+  {...v6,investigation:{...inv,links:[{a:'codex_crossing_allocations',b:'codex_future_record',note:''}]}},
+  {...v6,investigation:{...inv,links:[{...inv.links[0],weight:2}]}},
+  {...v6,investigation:{...inv,hypotheses:[{...inv.hypotheses[0],status:'confirmed'}]}},
+  {...v6,investigation:{...inv,hypotheses:[{...inv.hypotheses[0],cites:['codex_future_record']}]}},
+]
+for (const data of unsupportedInvestigation) {
+  const original=JSON.stringify(data)
+  bytes=original
+  assert.equal(await acquire(),'unsupported',original.slice(-160))
+  assert.equal(saveGame(fixture),false)
+  assert.equal(bytes,original)
+}
+const invalidInvestigation=[
+  {...v6,investigation:null},
+  {...v6,investigation:[]},
+  {...v6,investigation:{...inv,version:0}},
+  {...v6,investigation:{...inv,links:'none'}},
+  {...v6,investigation:{...inv,links:[{a:'codex_crossing_return',b:'codex_crossing_return',note:''}]}},
+  {...v6,investigation:{...inv,links:[inv.links[0],{a:inv.links[0].b,b:inv.links[0].a,note:''}]}},
+  {...v6,investigation:{...inv,links:[{...inv.links[0],note:long}]}},
+  {...v6,investigation:{...inv,hypotheses:[{...inv.hypotheses[0],text:'   '}]}},
+  {...v6,investigation:{...inv,hypotheses:[inv.hypotheses[0],{...inv.hypotheses[0]}]}},
+  {...v6,investigation:{...inv,hypotheses:[{...inv.hypotheses[0],id:1.5}]}},
+  {...v6,investigation:{...inv,deductions:['crossing_arrivals','crossing_arrivals']}},
+  {...v6,investigation:{...inv,links:Array.from({length:INVESTIGATION_LIMITS.links+1},()=>inv.links[0])}},
+]
+for (const data of invalidInvestigation) {
+  const original=JSON.stringify(data)
+  bytes=original
+  assert.equal(await acquire(),'invalid',original.slice(-160))
+  assert.equal(saveGame(fixture),false)
+  assert.equal(bytes,original)
+}
+console.log(`PASS ${unsupportedInvestigation.length} unsupported and ${invalidInvestigation.length} damaged investigation envelopes stay byte-identical`)
+
+// The real v5 reader (the integration checkpoint before this change) must refuse a v6 save, so an
+// older tab or build can never strip the notes by rewriting the envelope.
+const v5 = process.env.TIDELINE_V5_ROOT
+  ? await import(pathToFileURL(process.env.TIDELINE_V5_ROOT+'/src/game/save/saveManager.ts')) : null
+if (v5) {
+  assert.equal(v5.SAVE_VERSION,5)
+  for (const data of [v6,{...v6,investigation:undefined}]) {
+    const original=JSON.stringify(data)
+    bytes=original
+    assert.equal(v5.readGameSave().status,'unsupported')
+    assert.equal(v5.saveGame(fixture),false)
+    assert.equal(bytes,original)
+  }
+  console.log('PASS real v5 reader refuses v6 envelopes without writing')
+} else console.log('SKIP real v5 reader (set TIDELINE_V5_ROOT)')

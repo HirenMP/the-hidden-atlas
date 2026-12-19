@@ -2,8 +2,9 @@
  * Explorer Journal — read-only presentation layer.
  *
  * Everything here is DERIVED from existing game data (CODEX_ENTRIES, RELIC_MEMORIES,
- * STORY_CHAPTERS, the quest list and StoryProgressState). Nothing is persisted, no storage
- * key is read or written, and no identifier is created that the game would need to remember.
+ * STORY_CHAPTERS, the quest list and StoryProgressState). Nothing is persisted and no storage
+ * key is read or written here. (The player's own investigation notes live separately in
+ * src/game/investigation and are never mixed into these canon relationships.)
  * Locked content is never returned: callers only ever receive records the player has unlocked,
  * plus bare counts.
  */
@@ -17,7 +18,8 @@ import type {
   RelicMemory,
   StoryProgressState,
 } from '../../game/story/storyTypes'
-import { ALLOCATIONS_ID, RETURN_ID } from '../../game/sanctuary/sanctuaryProgress.ts'
+import { ALLOCATIONS_ID, CLOSING_ORDER_ID, FLOOD_MARKS_ID, RETURN_ID } from '../../game/sanctuary/sanctuaryProgress.ts'
+import { galleryCodex } from '../../game/sanctuary/convergence.ts'
 import { SURVEY_CHART_ID } from '../../game/observatory/silentMeridian.ts'
 
 /** Evidence class, as defined by master plan §4.4. Only classes the data supports are produced. */
@@ -136,12 +138,26 @@ interface CanonLink {
   b: string
   /** Entry whose own text states the relationship. */
   statedIn: string
+  /** Exact sentence from statedIn's text, when its significance alone is not the statement. */
+  basis?: string
 }
-const CANON_LINKS: CanonLink[] = [
+const CAP_ID = galleryCodex('cap')
+export const CANON_LINKS: readonly CanonLink[] = [
   // "The matched seals confirm that all three groups listed in the departure allocations
   //  reached the high crossing."  (Seli's Crossing Return → Crossing Allocations)
   { a: ALLOCATIONS_ID, b: RETURN_ID, statedIn: RETURN_ID },
+  // "The surviving measurements help explain Nera’s decision to leave the fractured return capped."
+  { a: FLOOD_MARKS_ID, b: CLOSING_ORDER_ID, statedIn: FLOOD_MARKS_ID },
+  { a: CAP_ID, b: CLOSING_ORDER_ID, statedIn: CAP_ID,
+    basis: 'Two bronze bands bridge it, stamped with the seal on Nera’s closing order.' },
+  { a: CAP_ID, b: RETURN_ID, statedIn: CAP_ID,
+    basis: 'Seli counted all three ward seals at the high crossing.' },
 ]
+
+/** The sentence that establishes a canon link: an explicit basis, else the stating record's significance. */
+function linkBasis(link: CanonLink, src: JournalRecord): string {
+  return link.basis ?? src.significance
+}
 
 export interface ConfirmedRelationship {
   key: string
@@ -168,7 +184,7 @@ export function getConfirmedRelationships(
       key: `${link.a}__${link.b}`,
       from: b,
       to: a,
-      basis: src.significance,
+      basis: linkBasis(link, src),
       basisSource: src.title,
       type: 'canon',
     })
@@ -200,7 +216,7 @@ export function getRelatedLinks(record: JournalRecord, all: JournalRecord[]): Re
       targetId: other.id,
       targetTitle: other.title,
       kind: 'canon',
-      basis: src.significance,
+      basis: linkBasis(l, src),
     })
   }
   for (const other of all) {

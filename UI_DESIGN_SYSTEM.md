@@ -98,9 +98,35 @@ First applied in `src/components/journal/` and `src/components/quest/QuestJourna
 - **Catalogue card:** mono catalogue id (`HA-INS-003`), tracked-caps classification tag, serif title, a `Location / Expedition stage / Provenance` field table, then existing description and "recorded significance". Provenance always reads "Fictional — project canon".
 - **Evidence class by shape, not colour:** observation = solid rule, source claim = dashed, artefact = double, historical account = dotted. The same border style is repeated on the tag, and the class name is always written out.
 - **Measured scale:** objective progress and index coverage are drawn as ticked rulers derived from real counts. The text count is always present beside them.
-- **Evidence view rules:** group only by classes the data supports; show the sentence that establishes a link; state plainly when a class has no data. Controls navigate only (open the record), they never author content.
+- **Evidence view rules:** group only by classes the data supports; show the sentence that establishes a link; state plainly when a class has no data. Canon content is never authored by the board; the player's own notes are kept in separate, labelled tiers (§15.1).
 - **Dialog behaviour:** native `<dialog>` via `useGameDialog`; initial focus on the notebook (not the search field, so a J keypress is never typed into it); `J` is ignored while typing; Escape clears a search first, then closes.
 - **Tokens added:** none. New classes are scoped under `.hj-*` in `src/components/journal/journal.css`.
+
+### 15.1 Investigation board (Evidence tab)
+
+Added with save v6. See `INVESTIGATION_SYSTEM_DESIGN.md`. Components: `EvidenceBoard.tsx` (views + case file), `InvestigationWorkbench.tsx`, `InquiryPanel.tsx`, `investigationUi.ts`. State comes from `InvestigationContext` (`src/game/investigation/investigationContext.ts`), whose default is read-only.
+
+- **Three views** in a `.hj-seg` segmented control (`aria-pressed`): Workbench, Lines of inquiry, Case file. A save-status line sits under it and a polite `role="status"` notice line under that.
+- **Provenance by line style:**
+
+  | Tier | Line style | Label |
+  |---|---|---|
+  | Stated by the records | solid left rule | written label |
+  | Player's own (proposal, hypothesis, speculation, section E/F rule) | dashed left rule, italic dashed tag | written label |
+  | Verified deduction (also the verified inquiry card) | double left rule | written label |
+
+  The label is always written; colour is never the only cue.
+- **Shelf:**
+  - each row has the same type rule as catalogue cards;
+  - a *Place on table* toggle (`.hj-wb__pin`, filled when pressed) whose accessible name contains the record title;
+  - search plus a type `<select>`, both in `.hj-filter`.
+- **Comparison cards** (`.hj-wb__card`) reuse the catalogue-card paper and type rule, at up to six per table in an auto-fill grid with a 220 px minimum.
+- **Inquiry cards** (`.hj-inq`): a serif question, a status tag, readings as full-width radio rows (`.hj-inq__reading`, ≥ 48 px, checked row outlined), the primary *Test this reading*, and feedback with a dashed rule when the result is not supported. A verified card shows the conclusion, then "Where the records say so" (italic quote + mono catalogue number + record link), then a **Still open** `.hj-note`.
+- **Text fields:** `.hj-field` label over a notebook-paper textarea with a visible character count. Escape with a draft leaves the field and keeps the text; Escape in the shelf search clears it.
+- **Small actions:** `.hj-btn--small` (40 px) for row actions. Deletion is two-step (*Delete* → *Confirm delete* / *Keep*).
+- **Responsive:** at ≤ 860 px the workbench stacks (shelf above table) and the shelf list caps at 40 vh. Mobile keeps the single-page notebook.
+- **Forced colours:** pressed pins and checked readings get a `CanvasText` outline. No animation is used, so reduced motion needs no extra rule.
+- **Tokens added:** none.
 
 ---
 

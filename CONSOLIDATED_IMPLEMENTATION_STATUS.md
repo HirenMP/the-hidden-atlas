@@ -2,7 +2,7 @@
 
 Forest Basin integration and character foundation · Development only
 
-PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. The creative team’s seven presentation phases are a separate sequence. The working implementation includes Chapter 6 and save version 5, which were absent from the creative handover.
+PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. The creative team’s seven presentation phases are a separate sequence. The working implementation includes Chapter 6 and save version 6 (version 5 plus optional investigation notes), which were absent from the creative handover.
 
 | Plan area | Current status | Evidence and remaining work |
 |---|---|---|
@@ -11,11 +11,11 @@ PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. T
 | Phase 2 · §§2–4 | Partial | Forest Basin canon and ending implemented. Fiction distinguished from geographic reference. The optional 315° bearing is unresolved. World bible, cultural review and source verification for expansion remain future work. |
 | Phase 3 · §§5–8 | Integrated | Adventure Home, global sheet, regional survey, location dossiers, briefings, HUD, field map, physical puzzles, Explorer Profile, Settings, Journal, Evidence, discovery and cinematic presentation. Home follows save acquisition and mandatory ending recovery. Single-slot replacement and shared gameplay pause are implemented. See EXPEDITION_LIFECYCLE_REPORT.md for qualification limits. |
 | §3.2 · Navigation | Tested in part | Home, Atlas, survey, briefing and back navigation in Chromium. Locations 4–6 remain listed without invented cartographic pins. Region and continent sheets do not create missions. Cross-renderer coordinates need reconciliation. |
-| §4.4 · Investigation | Read-only | 58 catalogue references fixed independently of sort order. Only recorded records and known missions feed the evidence views. No connection editor, player theories or persistent user links. Additional fields require validated schema evolution. |
+| §4.4 · Investigation | Implemented, tested in part | Interactive Evidence board. Workbench compares up to six recorded records, proposes connections and records hypotheses. Five lines of inquiry are grounded in Chapters 4–6 and the Observatory, with the 315° bearing verifiable only as unresolved. The case file keeps canon, verified and player tiers apart. Notes persist in validated save v6. 58 catalogue numbers unchanged; only recorded records feed every view. Tested in Node and 2D Chromium, desktop and 390 px touch. Screen-reader, Safari/Firefox, physical touch and 3D-renderer Journal checks are open. See INVESTIGATION_IMPLEMENTATION_REPORT.md. |
 | §§6–7 · Mechanics and progression | Tested in part | Physical controls with keyboard and touch. Shared puzzle and reward logic, three-outlet simultaneous validation, sealed return and ending replay. Further puzzle families, expanded discovery detail and richer post-release room feedback remain open. |
-| Phase 4 · §§10–12 | Integrated with limits | Exclusive v5 writer, v1–4 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Original procedural proxy supports partial live 3D tests. Production explorer asset and full route verification remain blocked. No real GPU timings. |
+| Phase 4 · §§10–12 | Integrated with limits | Exclusive v6 writer, v1–5 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Original procedural proxy supports partial live 3D tests. Production explorer asset and full route verification remain blocked. No real GPU timings. |
 | §10 · Access and performance | Partial | Native dialog focus, keyboard, small touch viewport, reduced motion and WebGL fallback checks. High contrast, physical touch, screen reader, Safari/Firefox, power lifecycle and hardware budgets outstanding. |
-| §12 · Durability | Tested with residual exposure | Confirmed v5 protection against GitHub v4. Previously distributed writers can destroy still-v4 progress. Recovery copies are memory-only. Backup, downgrade, abrupt termination and mixed-version rollout exercises remain. |
+| §12 · Durability | Tested with residual exposure | Confirmed v5 protection against GitHub v4. The real v5 and v4 readers refuse v6 without writing (Node, real source trees). Previously distributed writers can destroy still-v4 progress. Recovery copies are memory-only. Backup, downgrade, abrupt termination and mixed-version rollout exercises remain. |
 | Phase 5 · First expedition | Playable in tested segments | Chapters 1–6 covered in 2D segments, fixtures and reloads. End state living_water, level 9, 2,550 XP, five preserved relics and five Gallery records. Seeded Gallery 3D route and interior switching tested with proxy. Full uninterrupted journey, final character and exhaustive switch matrix unverified. |
 | Phase 6 · §§3, 13–14 | Not started here | No new continent campaign. Reusable production tooling, research, discovery content schema, provenance and editorial gates remain. |
 | Phase 7 · §9 | Deferred | No co-op prototype or multiplayer progress semantics. Exclusive tabs protect a single-player save. |
@@ -34,3 +34,22 @@ See CODEX_CREATIVE_INTEGRATION_REPORT.md for exact Git inputs, validation, failu
 ## Expedition lifecycle checkpoint
 
 Implemented owner-first Adventure Home, single-slot guarded replacement, shared gameplay pause, retained boards and resume navigation. The v5 key and recovery gate remain unchanged. Local Node, TypeScript, lint, build, desktop and touch Chromium checks passed, including a full-drawing SwiftShader Aqueduct pause probe. Multi-tab replay passed on retry. See EXPEDITION_LIFECYCLE_REPORT.md for evidence, limitations and captures. Full hardware, accessibility, continuous campaign and production asset qualification remain open.
+
+## Investigation checkpoint
+
+- **Implemented.**
+  - The Evidence tab is now Workbench, Lines of inquiry and Case file, with session-only comparison pins.
+  - Player connections and hypotheses can be edited and are kept apart from canon.
+  - Five verbatim-grounded deductions.
+  - Three new text-stated canon links.
+  - Save v6 adds the optional `investigation` field, written immediately by an amend-only session write.
+  - No XP, relic, quest, story or ending effect.
+- **Passed.**
+  - Fourteen Node suites, including the new `test-investigation.mjs` and the v6 sections of `test-save-compatibility.mjs` against the real v4 and v5 readers.
+  - TypeScript (app and node), lint and build.
+  - `test-investigation-browser.mjs` (12 scenarios, including a real v5 build sharing the origin), plus the existing Journal and save browser suites listed in the report.
+- **Open.**
+  - Screen reader, forced colours in a real high-contrast mode, Safari and Firefox, physical touch.
+  - Journal entry from the 3D world and temples (shares the component but was not driven).
+
+See INVESTIGATION_IMPLEMENTATION_REPORT.md.

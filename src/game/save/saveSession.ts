@@ -5,6 +5,12 @@ export const SAVE_LOCK_NAME = `${SAVE_KEY}:writer`
 export interface SaveSession {
   initialSave: TidelineSaveData | null
   write: (data: TidelineSaveData) => boolean
+  /**
+   * Replace only the investigation notes on the checkpoint this writer last stored,
+   * leaving every gameplay field byte-for-byte as it was. False without ownership
+   * or before the first checkpoint exists.
+   */
+  writeInvestigation: (investigation: TidelineSaveData['investigation']) => boolean
   lastIssue: () => WriteIssue | undefined
   replaceExpedition: () => SaveSession | null
   release: () => void
@@ -73,6 +79,20 @@ export function waitForSaveSession(
           write: (data) => {
             if (!held || epoch !== generation) return false
             const outcome = writeSnapshot(data, expected)
+            if (!outcome.ok) {
+              lastIssue = outcome.issue
+              return false
+            }
+            lastIssue = undefined
+            expected = outcome.raw
+            return true
+          },
+          writeInvestigation: (investigation) => {
+            if (!held || epoch !== generation || expected === null) return false
+            const stored = JSON.parse(expected) as TidelineSaveData
+            const next: TidelineSaveData = { ...stored, investigation }
+            if (investigation === undefined) delete next.investigation
+            const outcome = writeSnapshot(next, expected)
             if (!outcome.ok) {
               lastIssue = outcome.issue
               return false

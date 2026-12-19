@@ -51,7 +51,7 @@ try{
  await p.locator('.forest-canvas').waitFor()
  await p.waitForFunction(key=>localStorage.getItem(key)!==null,SAVE_KEY)
  const fresh=JSON.parse(await read())
- assert.equal(fresh.version,5)
+ assert.equal(fresh.version,6)
  assert.equal(fresh.player.xp,0)
  console.log('PASS fresh Home, profile, settings, Evidence, Atlas, survey, briefing and return')
  await p.goto(url+'tideline-notices.txt')

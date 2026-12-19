@@ -200,3 +200,17 @@ Initial `git status --short -uall`
 ```
 
 **READY AFTER LIMITED FIXES**
+
+## Addendum · save v6 for investigation notes (19 December 2026)
+
+This addendum records a later schema change. It does not revise the audit above. Details are in INVESTIGATION_SYSTEM_DESIGN.md §5 and INVESTIGATION_IMPLEMENTATION_REPORT.md.
+
+- **Version and key.** `SAVE_VERSION` is 6 and the key is still `tideline_forest_save_v2`. The single new field is optional: `investigation` (player notes, `version: 1`). It is omitted while empty. It is validated by `readInvestigation`: structural damage is `invalid`, and any newer or unknown value is `unsupported`. The field on a v1–v5 envelope is `unsupported`.
+- **Migration.** v1–v5 migrate under the existing exclusive lock as `{...raw, version: 6}`. Nothing is added, and the original timestamp is kept.
+- **Older clients.**
+  - The real v5 reader (`81cb34d`) and the real v4 reader (`e873e68^`) were loaded from `git archive` trees. Both return `unsupported` for v6, and their `saveGame` leaves the bytes identical (`TIDELINE_V4_ROOT`/`TIDELINE_V5_ROOT` in `test-save-compatibility.mjs`).
+  - The old-tab browser exercise in `test-last-sanctuary-browser.mjs` (crossVersion) is written against the v4 build and now expects the current version. It was not re-run here because no v4 preview was served.
+- **Note writes.** `SaveSession.writeInvestigation` patches only the notes onto the envelope this writer last stored, using the same compare-and-replace path. It returns false without ownership or before a first checkpoint exists.
+- **Residual exposure.** The old-writer boundary is unchanged:
+  - A v5 tab that already owns the lock keeps writing v5 until it releases. No notes exist yet at that point, so none can be lost.
+  - Once a slot is v6, a v5 or v4 build cannot load it. Rolling back to a v5-only build therefore blocks play rather than losing notes. Keep the backup and staged-rollout precautions above.

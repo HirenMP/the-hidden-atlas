@@ -58,6 +58,8 @@ import { locations as initialLocations } from './data/locations'
 import { puzzleLevels } from './game/puzzleLevels'
 import { SAVE_VERSION, type TidelineSaveData, type WorldExpansionSaveData } from './game/save/saveManager'
 import type { SaveSession, SaveSessionIssue } from './game/save/saveSession'
+import { createInvestigation, toSaved, type InvestigationState } from './game/investigation/investigation'
+import { InvestigationContext, type InvestigationApi, type InvestigationSaveStatus } from './game/investigation/investigationContext'
 import type { SurveyAlignment } from './game/observatory/silentMeridian'
 import {
   acceptQuest,
@@ -348,6 +350,10 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
 
   const [autosaveFailed, setAutosaveFailed] = useState(false)
   const latestSavePayloadRef = useRef<TidelineSaveData | null>(null)
+  // Player-authored notes. Never touches XP, relics, quests or story state.
+  const [investigation, setInvestigation] = useState<InvestigationState>(
+    () => initialSave?.investigation ?? createInvestigation())
+  const [investigationStatus, setInvestigationStatus] = useState<InvestigationSaveStatus>('idle')
   const createSavePayload = useCallback((
     player = playerState,
     currentQuests = quests,
@@ -387,8 +393,24 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
       silentMeridian,
       threshold: southernExpedition,
       sanctuary: sanctuaryExpedition,
+      investigation: toSaved(investigation),
     }
-  }, [playerState, quests, activeQuestId, discoveredSiteIds, storyState, worldExpansion, aqueductTemple, silentMeridian, threshold, sanctuary, screen])
+  }, [playerState, quests, activeQuestId, discoveredSiteIds, storyState, worldExpansion, aqueductTemple, silentMeridian, threshold, sanctuary, screen, investigation])
+
+  // Notes are amended onto the stored checkpoint immediately, so they survive a reload
+  // from Home or Pause without rewriting position or puzzle state from this snapshot.
+  const writeInvestigation = session.writeInvestigation
+  const commitInvestigation = useCallback((next: InvestigationState) => {
+    const saved = writeInvestigation(toSaved(next))
+    setInvestigation(next)
+    setInvestigationStatus(saved ? 'saved' : 'unsaved')
+    return saved
+  }, [writeInvestigation])
+  // A fresh slot has no checkpoint to amend until the expedition starts; the board is read-only then.
+  const investigationEditable = Boolean(initialSave) || started
+  const investigationApi = useMemo<InvestigationApi>(() => ({
+    editable: investigationEditable, state: investigation, status: investigationStatus, commit: commitInvestigation,
+  }), [investigationEditable, investigation, investigationStatus, commitInvestigation])
 
   // Debounce exploration saves. A Reservoir win flushes its entire snapshot immediately.
   useLayoutEffect(() => {
@@ -1016,6 +1038,7 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
 
   return (
     <Expedition.Provider value={{paused: frozen, pause}}>
+    <InvestigationContext.Provider value={investigationApi}>
     <main className="home-screen">
       {started && <>
       {autosaveFailed && (
@@ -1382,6 +1405,7 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
           onSwitchRenderer={started ? undefined : switchRendererMode} onClose={() => setHomeSettingsOpen(false)} />
       </dialog>}
     </main>
+    </InvestigationContext.Provider>
     </Expedition.Provider>
   )
 }

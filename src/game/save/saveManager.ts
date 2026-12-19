@@ -14,10 +14,14 @@ import { hasInvalidSanctuaryCompletion, hasInvalidThresholdCompletion } from '..
 import { sanitizeThresholdProgress, type ThresholdProgress } from '../threshold/thresholdProgress.ts'
 
 import { sanitizeSanctuaryProgress, type SanctuaryProgress } from '../sanctuary/sanctuaryProgress.ts'
+import { readInvestigation, type InvestigationState } from '../investigation/investigation.ts'
 
 export const SAVE_KEY = 'tideline_forest_save_v2'
 // v4 clients reject v5 *before* their sanitizer can strip Gallery and ending data.
-export const SAVE_VERSION = 5
+// v5 clients reject v6 the same way, so they cannot drop the player's investigation notes.
+export const SAVE_VERSION = 6
+/** The first save version that may carry the optional `investigation` field. */
+export const INVESTIGATION_SAVE_VERSION = 6
 
 export interface WorldExpansionSaveData {
   currentRegionId: string
@@ -52,6 +56,8 @@ export interface TidelineSaveData {
   silentMeridian?: SurveyAlignment
   threshold?: ThresholdProgress
   sanctuary?: SanctuaryProgress
+  /** v6+: the player's own investigation notes. Omitted when empty. */
+  investigation?: InvestigationState
 }
 
 export type SaveReadResult =
@@ -104,7 +110,8 @@ function extra(value: unknown, keys: string[]) {
 function unsupportedFields(data: TidelineSaveData, save: TidelineSaveData) {
   const room = data.sanctuary
   return extra(data, ['version','timestamp','player','quests','discoveredSiteIds','unlockedLocationIds',
-    'activeScreen','story','worldExpansion','aqueductTemple','silentMeridian','threshold','sanctuary']) ||
+    'activeScreen','story','worldExpansion','aqueductTemple','silentMeridian','threshold','sanctuary',
+    'investigation']) ||
     extra(data.player, ['x','y','stamina','xp','level','relics','completedSiteIds','facing']) ||
     extra(data.quests, ['states','activeQuestId','completedQuestIds']) ||
     extra(data.quests.states, INITIAL_QUESTS.map(q => q.id)) ||
@@ -146,6 +153,14 @@ function decode(raw: string): SaveReadResult {
         return { status: 'unsupported' }
       }
     }
+    let investigation: InvestigationState | undefined
+    if (parsed.investigation !== undefined) {
+      // A pre-v6 envelope never carried this field; an older writer cannot have produced it.
+      if (parsed.version < INVESTIGATION_SAVE_VERSION) return { status: 'unsupported' }
+      const read = readInvestigation(parsed.investigation)
+      if (read.status !== 'ok') return { status: read.status }
+      investigation = read.value
+    }
     const story = sanitizeStoryState(parsed.story)
     const candidate = { ...parsed, story }
     if (hasInvalidThresholdCompletion(candidate) || hasInvalidSanctuaryCompletion(candidate)) return { status: 'invalid' }
@@ -160,6 +175,7 @@ function decode(raw: string): SaveReadResult {
       story,
       threshold: parsed.threshold === undefined ? undefined : sanitizeThresholdProgress(parsed.threshold),
       sanctuary: parsed.sanctuary === undefined ? undefined : sanitizeSanctuaryProgress(parsed.sanctuary),
+      investigation,
       silentMeridian: sanitizeSurveyAlignment(parsed.silentMeridian),
       aqueductTemple: parsed.aqueductTemple
         ? sanitizeAqueductSaveData(parsed.aqueductTemple)

@@ -6,7 +6,7 @@ import type { Quest } from '../../game/quests/questTypes'
 import { STORY_CHAPTERS } from '../../game/story/storyData'
 import { createInitialStoryState, getChapterStatusLabel } from '../../game/story/storyManager'
 import type { ChapterId, CinematicId, CodexCategory, StoryProgressState } from '../../game/story/storyTypes'
-import EvidenceBoard from '../journal/EvidenceBoard'
+import EvidenceBoard, { type BoardView } from '../journal/EvidenceBoard'
 import MissionsPage from '../journal/MissionsPage'
 import type { MissionFilter } from '../journal/MissionsPage'
 import RecordCard from '../journal/RecordCard'
@@ -102,6 +102,9 @@ export default function QuestJournal({
   const [userMissionId, setUserMissionId] = useState<string | null>(null)
   const [pane, setPane] = useState<'list' | 'detail'>('list')
   const [focusId, setFocusId] = useState<string | null>(null)
+  // Evidence-board working surface: which records are on the comparison table. Session-only.
+  const [boardPins, setBoardPins] = useState<string[]>([])
+  const [boardView, setBoardView] = useState<BoardView>('workbench')
   const pageRef = useRef<HTMLDivElement>(null)
   const bookRef = useRef<HTMLDivElement>(null)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
@@ -551,6 +554,10 @@ export default function QuestJournal({
                   story={story}
                   onOpenRecord={openRecord}
                   onOpenMission={openMission}
+                  pinned={boardPins}
+                  onPinned={setBoardPins}
+                  view={boardView}
+                  onView={setBoardView}
                 />
               </>
             )}

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { SAVE_KEY } from './src/game/save/saveManager.ts'
+import { SAVE_KEY, SAVE_VERSION } from './src/game/save/saveManager.ts'
 const url=process.env.TIDELINE_TEST_URL ?? 'http://127.0.0.1:3381/'
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-gpu']})
 const context=await browser.newContext({viewport:{width:1280,height:720},hasTouch:true})
@@ -86,7 +86,7 @@ try{
  await btn(/Pause expedition/).waitFor()
  await p.waitForTimeout(800)
  const fresh=JSON.parse(await read())
- assert.equal(fresh.version,5)
+ assert.equal(fresh.version,SAVE_VERSION)
  assert.equal(fresh.player.x,480)
  assert.equal(fresh.player.xp,0)
  assert.deepEqual(fresh.player.relics,[])

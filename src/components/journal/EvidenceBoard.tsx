@@ -1,5 +1,19 @@
+import { useId, useState } from 'react'
 import type { Quest } from '../../game/quests/questTypes'
 import type { StoryProgressState } from '../../game/story/storyTypes'
+import {
+  INVESTIGATION_LIMITS,
+  availableDeductions,
+  removeHypothesis,
+  removeLink,
+  updateHypothesis,
+  type Deduction,
+  type Hypothesis,
+} from '../../game/investigation/investigation'
+import { useInvestigation } from '../../game/investigation/investigationContext'
+import InquiryPanel from './InquiryPanel'
+import InvestigationWorkbench from './InvestigationWorkbench'
+import { keepDraftOnEscape, saveStatusText } from './investigationUi'
 import {
   getConfirmedRelationships,
   getKnownClues,
@@ -7,13 +21,26 @@ import {
 } from './journalData'
 import type { JournalRecord } from './journalData'
 
+export type BoardView = 'workbench' | 'inquiry' | 'casefile'
+
 interface EvidenceBoardProps {
   records: JournalRecord[]
   quests: Quest[]
   story: StoryProgressState
   onOpenRecord: (id: string) => void
   onOpenMission: (questId: string) => void
+  /** Held by the Journal so the table survives switching tabs; never saved. */
+  pinned: string[]
+  onPinned: (next: string[]) => void
+  view: BoardView
+  onView: (view: BoardView) => void
 }
+
+const VIEWS: { id: BoardView; label: string }[] = [
+  { id: 'workbench', label: 'Workbench' },
+  { id: 'inquiry', label: 'Lines of inquiry' },
+  { id: 'casefile', label: 'Case file' },
+]
 
 function RecordRow({ r, onOpen }: { r: JournalRecord; onOpen: (id: string) => void }) {
   return (
@@ -30,29 +57,81 @@ function RecordRow({ r, onOpen }: { r: JournalRecord; onOpen: (id: string) => vo
 }
 
 /**
- * Read-only investigation view. Every row is a record the player has genuinely collected, grouped
- * by what the game data can actually support (master plan §4.4). Classes with no supporting data
- * say so plainly instead of being filled with invented content. Controls here only navigate to
- * the underlying record; nothing is authored or saved.
+ * The investigation board. Every record it lists is one the player has genuinely collected.
+ * Canon relationships (stated by the game's text), the player's own proposals and hypotheses, and
+ * deductions verified against the records are kept visibly apart: a player's reading is never shown
+ * as fact. Nothing here awards XP, relics or progress.
  */
 export default function EvidenceBoard({
-  records,
-  quests,
-  story,
-  onOpenRecord,
-  onOpenMission,
+  records, quests, story, onOpenRecord, onOpenMission, pinned, onPinned, view, onView,
 }: EvidenceBoardProps) {
+  const { editable, status } = useInvestigation()
+  const [notice, setNotice] = useState('')
+  const recordedIds = records.map((r) => r.id)
+  const openInquiries = availableDeductions(recordedIds)
+
+  return (
+    <div className="hj-evidence">
+      <div className="hj-seg hj-board-views" role="group" aria-label="Evidence board views">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" className="hj-seg__btn" aria-pressed={view === v.id}
+            onClick={() => { onView(v.id); setNotice('') }}>
+            {v.label}
+            {v.id === 'workbench' && pinned.length > 0 && <span className="hj-count">{pinned.length}</span>}
+            {v.id === 'inquiry' && <span className="hj-count">{openInquiries.length}</span>}
+          </button>
+        ))}
+      </div>
+      <p className="hj-board-status" data-status={editable ? status : 'readonly'}>{saveStatusText(editable, status)}</p>
+      <p className="hj-board-notice" role="status" aria-live="polite">{notice}</p>
+
+      {view === 'workbench' && (
+        <InvestigationWorkbench records={records} story={story} pinned={pinned} onPinned={onPinned}
+          onOpenRecord={onOpenRecord} onNotice={setNotice} />
+      )}
+      {view === 'inquiry' && (
+        <InquiryPanel records={records} pinned={pinned} onOpenRecord={onOpenRecord}
+          onShowWorkbench={() => onView('workbench')} onNotice={setNotice} />
+      )}
+      {view === 'casefile' && (
+        <CaseFile records={records} quests={quests} story={story} pinned={pinned}
+          onOpenRecord={onOpenRecord} onOpenMission={onOpenMission} onNotice={setNotice} />
+      )}
+    </div>
+  )
+}
+
+function CaseFile({ records, quests, story, pinned, onOpenRecord, onOpenMission, onNotice }: {
+  records: JournalRecord[]
+  quests: Quest[]
+  story: StoryProgressState
+  pinned: string[]
+  onOpenRecord: (id: string) => void
+  onOpenMission: (questId: string) => void
+  onNotice: (message: string) => void
+}) {
+  const { state, commit, editable } = useInvestigation()
+  const byId = new Map(records.map((r) => [r.id, r]))
   const observations = records.filter((r) => r.kind === 'observation')
   const claims = records.filter((r) => r.kind === 'claim')
   const confirmed = getConfirmedRelationships(records, story)
   const open = getOpenObjectives(quests)
   const clues = getKnownClues(story)
+  // Verified deductions are shown only while every record they rest on is recorded.
+  const verified = availableDeductions(records.map((r) => r.id)).filter((d) => (state.deductions as readonly string[]).includes(d.id))
+  const established = verified.filter((d) => d.outcome === 'established')
+  const unresolved = verified.filter((d) => d.outcome === 'unresolved')
+  const proposals = state.links.filter((l) => byId.has(l.a) && byId.has(l.b))
+  const hypotheses = state.hypotheses.filter((h) => h.cites.some((id) => byId.has(id)))
+  const speculation = state.hypotheses.filter((h) => !h.cites.some((id) => byId.has(id)))
+
+  const saved = (ok: boolean, done: string) => onNotice(ok ? done : `${done} Not saved: kept in this tab only.`)
 
   return (
-    <div className="hj-evidence">
+    <>
       <p className="hj-lede">
-        Read-only summary of what you have actually collected, sorted by how well it is supported.
-        Nothing here is added by the notebook: each entry is a record already in your Journal.
+        Everything you hold, sorted by how well it is supported. Records and the relationships their own
+        text states come first; your proposals and hypotheses are kept separately and marked as yours.
       </p>
 
       <section className="hj-ev-class" aria-labelledby="hj-ev-obs">
@@ -63,9 +142,7 @@ export default function EvidenceBoard({
         <p className="hj-ev-def">What you saw or found yourself, recorded where you found it.</p>
         {observations.length > 0 ? (
           <ul className="hj-ev-list">
-            {observations.map((r) => (
-              <RecordRow key={r.id} r={r} onOpen={onOpenRecord} />
-            ))}
+            {observations.map((r) => <RecordRow key={r.id} r={r} onOpen={onOpenRecord} />)}
           </ul>
         ) : (
           <p className="hj-empty">No field observations recorded yet.</p>
@@ -82,9 +159,7 @@ export default function EvidenceBoard({
         </p>
         {claims.length > 0 ? (
           <ul className="hj-ev-list">
-            {claims.map((r) => (
-              <RecordRow key={r.id} r={r} onOpen={onOpenRecord} />
-            ))}
+            {claims.map((r) => <RecordRow key={r.id} r={r} onOpen={onOpenRecord} />)}
           </ul>
         ) : (
           <p className="hj-empty">No inscriptions read yet.</p>
@@ -94,13 +169,13 @@ export default function EvidenceBoard({
       <section className="hj-ev-class" aria-labelledby="hj-ev-conf">
         <h3 id="hj-ev-conf">
           <span className="hj-ev-mark" aria-hidden="true">C</span> Confirmed relationships
-          <span className="hj-count">{confirmed.length}</span>
+          <span className="hj-count">{confirmed.length + established.length}</span>
         </h3>
         <p className="hj-ev-def">
-          Connections stated in the game’s own text, with the sentence that states them. The notebook
-          does not infer links.
+          Connections stated in the game’s own text, with the sentence that states them, and deductions you
+          verified against the records.
         </p>
-        {confirmed.length > 0 ? (
+        {confirmed.length + established.length > 0 ? (
           <ul className="hj-ev-list">
             {confirmed.map((c) => (
               <li key={c.key} className="hj-ev-rel">
@@ -128,21 +203,20 @@ export default function EvidenceBoard({
                 </p>
               </li>
             ))}
+            {established.map((d) => <VerifiedRow key={d.id} d={d} byId={byId} onOpenRecord={onOpenRecord} />)}
           </ul>
         ) : (
-          <p className="hj-empty">
-            No relationships are stated yet by the records you hold.
-          </p>
+          <p className="hj-empty">No relationships are stated yet by the records you hold.</p>
         )}
       </section>
 
       <section className="hj-ev-class" aria-labelledby="hj-ev-open">
         <h3 id="hj-ev-open">
           <span className="hj-ev-mark" aria-hidden="true">D</span> Unresolved questions
-          <span className="hj-count">{open.reduce((n, x) => n + x.open.length, 0)}</span>
+          <span className="hj-count">{open.reduce((n, x) => n + x.open.length, 0) + unresolved.length}</span>
         </h3>
-        <p className="hj-ev-def">Objectives of known missions that are still open.</p>
-        {open.length > 0 ? (
+        <p className="hj-ev-def">Objectives of known missions that are still open, and questions the records leave open.</p>
+        {open.length + unresolved.length > 0 ? (
           <ul className="hj-ev-list">
             {open.map(({ quest, open: objs }) => (
               <li key={quest.id} className="hj-ev-open">
@@ -151,12 +225,11 @@ export default function EvidenceBoard({
                 </button>
                 <span className="hj-ev-row__loc">{quest.regionName}</span>
                 <ul className="hj-ev-sub">
-                  {objs.map((o) => (
-                    <li key={o.id}>{o.description}</li>
-                  ))}
+                  {objs.map((o) => <li key={o.id}>{o.description}</li>)}
                 </ul>
               </li>
             ))}
+            {unresolved.map((d) => <VerifiedRow key={d.id} d={d} byId={byId} onOpenRecord={onOpenRecord} />)}
           </ul>
         ) : (
           <p className="hj-empty">No open objectives recorded.</p>
@@ -181,29 +254,170 @@ export default function EvidenceBoard({
         </section>
       )}
 
-      <section className="hj-ev-class hj-ev-class--none" aria-labelledby="hj-ev-hyp">
+      <section className="hj-ev-class hj-ev-class--player" aria-labelledby="hj-ev-hyp">
         <h3 id="hj-ev-hyp">
-          <span className="hj-ev-mark" aria-hidden="true">E</span> Hypotheses
-          <span className="hj-count">0</span>
+          <span className="hj-ev-mark" aria-hidden="true">E</span> Your hypotheses and proposed connections
+          <span className="hj-count">{hypotheses.length + proposals.length}</span>
         </h3>
-        <p className="hj-ev-def">Explanations you propose that the evidence could support but does not yet prove.</p>
-        <p className="hj-empty">
-          The game does not yet record player-written hypotheses, so none are shown. Nothing has been
-          invented to fill this section.
+        <p className="hj-ev-def">
+          Your own readings. They cite records, but the records do not establish them. Revise or set them aside at any time.
         </p>
+        {hypotheses.length + proposals.length === 0 ? (
+          <p className="hj-empty">None yet. Write one on the Workbench, citing the records on your table.</p>
+        ) : (
+          <ul className="hj-ev-list">
+            {proposals.map((l) => (
+              <li key={`${l.a}|${l.b}`} className="hj-ev-rel hj-rel--proposed">
+                <p className="hj-ev-rel__pair">
+                  <span className="hj-tag hj-tag--player">Your proposal · not established</span>{' '}
+                  <button type="button" className="hj-link" onClick={() => onOpenRecord(l.a)}>{byId.get(l.a)?.title}</button>
+                  <span className="hj-ev-rel__arrow" aria-label="and"> — </span>
+                  <button type="button" className="hj-link" onClick={() => onOpenRecord(l.b)}>{byId.get(l.b)?.title}</button>
+                </p>
+                {l.note && <p className="hj-basis">Your note: {l.note}</p>}
+                <button type="button" className="hj-btn hj-btn--small" disabled={!editable}
+                  aria-label={`Remove your connection between ${byId.get(l.a)?.title} and ${byId.get(l.b)?.title}`}
+                  onClick={() => saved(commit(removeLink(state, l.a, l.b)), 'Connection removed.')}>
+                  Remove
+                </button>
+              </li>
+            ))}
+            {hypotheses.map((h) => (
+              <HypothesisRow key={h.id} h={h} byId={byId} pinned={pinned} label="Your hypothesis · unverified"
+                onOpenRecord={onOpenRecord} onNotice={onNotice} />
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section className="hj-ev-class hj-ev-class--none" aria-labelledby="hj-ev-spec">
+      <section className="hj-ev-class hj-ev-class--player hj-ev-class--none" aria-labelledby="hj-ev-spec">
         <h3 id="hj-ev-spec">
           <span className="hj-ev-mark" aria-hidden="true">F</span> Speculation
-          <span className="hj-count">0</span>
+          <span className="hj-count">{speculation.length}</span>
         </h3>
-        <p className="hj-ev-def">Guesses with little or no support, or readings that may mislead.</p>
-        <p className="hj-empty">
-          None recorded. Player-created connections need a save format that does not exist yet; see the
-          implementation report.
-        </p>
+        <p className="hj-ev-def">Your hypotheses that cite no record yet. Cite records to move one up into E.</p>
+        {speculation.length === 0 ? (
+          <p className="hj-empty">None recorded.</p>
+        ) : (
+          <ul className="hj-ev-list">
+            {speculation.map((h) => (
+              <HypothesisRow key={h.id} h={h} byId={byId} pinned={pinned} label="Your speculation · no records cited"
+                onOpenRecord={onOpenRecord} onNotice={onNotice} />
+            ))}
+          </ul>
+        )}
       </section>
-    </div>
+    </>
+  )
+}
+
+function VerifiedRow({ d, byId, onOpenRecord }: {
+  d: Deduction
+  byId: Map<string, JournalRecord>
+  onOpenRecord: (id: string) => void
+}) {
+  const sources = [...new Set(d.basis.map((b) => b.recordId))].filter((id) => byId.has(id))
+  return (
+    <li className="hj-ev-rel hj-rel--verified">
+      <p className="hj-ev-rel__pair">
+        <span className="hj-tag">{d.outcome === 'unresolved' ? 'Verified · unresolved' : 'Your deduction · verified'}</span>{' '}
+        {d.conclusion}
+      </p>
+      <p className="hj-basis">
+        Resting on{' '}
+        {sources.map((id, i) => (
+          <span key={id}>
+            {i > 0 && '; '}
+            <span className="hj-cat">{byId.get(id)?.catalogueId}</span>{' '}
+            <button type="button" className="hj-link hj-link--small" onClick={() => onOpenRecord(id)}>{byId.get(id)?.title}</button>
+          </span>
+        ))}
+      </p>
+    </li>
+  )
+}
+
+function HypothesisRow({ h, byId, pinned, label, onOpenRecord, onNotice }: {
+  h: Hypothesis
+  byId: Map<string, JournalRecord>
+  pinned: string[]
+  label: string
+  onOpenRecord: (id: string) => void
+  onNotice: (message: string) => void
+}) {
+  const uid = useId()
+  const { state, commit, editable } = useInvestigation()
+  const [draft, setDraft] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const cites = h.cites.filter((id) => byId.has(id))
+  const table = pinned.filter((id) => byId.has(id))
+  const aside = h.status === 'set_aside'
+
+  const apply = (changes: Partial<Pick<Hypothesis, 'text' | 'cites' | 'status'>>, done: string) => {
+    const result = updateHypothesis(state, h.id, changes)
+    if (!result.ok) { onNotice(result.reason); return false }
+    const ok = commit(result.state)
+    onNotice(ok ? done : `${done} Not saved: kept in this tab only.`)
+    return true
+  }
+
+  return (
+    <li className={`hj-ev-rel hj-hyp${aside ? ' is-aside' : ''}`}>
+      <p className="hj-ev-rel__pair">
+        <span className="hj-tag hj-tag--player">{label}{aside ? ' · set aside' : ''}</span>
+      </p>
+      {draft === null ? (
+        <p className="hj-hyp__text">{h.text}</p>
+      ) : (
+        <>
+          <label className="hj-field" htmlFor={`${uid}-t`}>Revise your hypothesis</label>
+          <textarea id={`${uid}-t`} value={draft} maxLength={INVESTIGATION_LIMITS.hypothesis} rows={3}
+            onChange={(e) => setDraft(e.target.value)} onKeyDown={keepDraftOnEscape} />
+        </>
+      )}
+      <p className="hj-basis">
+        {cites.length ? 'Cites ' : 'Cites no records.'}
+        {cites.map((id, i) => (
+          <span key={id}>
+            {i > 0 && '; '}
+            <button type="button" className="hj-link hj-link--small" onClick={() => onOpenRecord(id)}>{byId.get(id)?.title}</button>
+          </span>
+        ))}
+      </p>
+      <div className="hj-wb__row">
+        {draft === null ? (
+          <>
+            <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => setDraft(h.text)}>Revise</button>
+            <button type="button" className="hj-btn hj-btn--small" disabled={!editable}
+              onClick={() => apply({ status: aside ? 'open' : 'set_aside' }, aside ? 'Hypothesis reopened.' : 'Hypothesis set aside.')}>
+              {aside ? 'Reopen' : 'Set aside'}
+            </button>
+            {table.length > 0 && table.join() !== cites.join() && (
+              <button type="button" className="hj-btn hj-btn--small" disabled={!editable}
+                onClick={() => apply({ cites: table.slice(0, INVESTIGATION_LIMITS.cites) }, 'Citations replaced with the records on your table.')}>
+                Cite table records ({table.length})
+              </button>
+            )}
+            {confirmDelete ? (
+              <>
+                <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => {
+                  const ok = commit(removeHypothesis(state, h.id))
+                  onNotice(ok ? 'Hypothesis deleted.' : 'Hypothesis deleted. Not saved: kept in this tab only.')
+                }}>Confirm delete</button>
+                <button type="button" className="hj-btn hj-btn--small" onClick={() => setConfirmDelete(false)}>Keep</button>
+              </>
+            ) : (
+              <button type="button" className="hj-btn hj-btn--small" disabled={!editable} onClick={() => setConfirmDelete(true)}>Delete</button>
+            )}
+          </>
+        ) : (
+          <>
+            <button type="button" className="hj-btn hj-btn--primary hj-btn--small"
+              onClick={() => { if (apply({ text: draft }, 'Hypothesis revised.')) setDraft(null) }}>Save</button>
+            <button type="button" className="hj-btn hj-btn--small" onClick={() => setDraft(null)}>Cancel</button>
+          </>
+        )}
+      </div>
+    </li>
   )
 }

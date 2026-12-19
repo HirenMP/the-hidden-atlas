@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { getTerrainHeight3D } from './src/game/engine/WorldCoords.ts'
-import { SAVE_KEY } from './src/game/save/saveManager.ts'
+import { SAVE_KEY, SAVE_VERSION } from './src/game/save/saveManager.ts'
 const url=process.env.TIDELINE_DEV_URL
 assert.equal(new URL(url).hostname,'127.0.0.1')
 const browser=await chromium.launch({executablePath:process.env.TIDELINE_CHROMIUM??'/usr/bin/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
@@ -88,7 +88,7 @@ for(const quality of process.argv.length>2?process.argv.slice(2):Object.keys(cas
    await gate.locator('.world-loading-badge').waitFor({state:'hidden'})
    console.log('Sunken Water Gate canvas mounted')
  }
- await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.version===5,SAVE_KEY)
+ await p.waitForFunction(([key,version])=>JSON.parse(localStorage.getItem(key))?.version===version,[SAVE_KEY,SAVE_VERSION])
  assert.equal(requests,1)
  assert.deepEqual(errors,[])
  console.log('PASS',quality)

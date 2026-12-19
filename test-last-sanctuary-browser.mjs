@@ -1024,7 +1024,7 @@ async function oldPage(context) {
 }
 
 async function testCrossVersion() {
-  assert.equal(SAVE_VERSION, 5)
+  assert.ok(SAVE_VERSION >= 5)
   const context = await browser.newContext()
   try {
     await context.addInitScript(({key, base}) => {
@@ -1040,7 +1040,7 @@ async function testCrossVersion() {
     assert.equal((await read(page)).version,4)
     await old.close()
     await page.locator('.forest-canvas').waitFor()
-    assert.equal((await read(page)).version,5)
+    assert.equal((await read(page)).version,SAVE_VERSION)
     assert.deepEqual((await read(page)).player.relics,base.player.relics)
   } finally { await context.close() }
   console.log('PASS old owner writes v4, waiting new owner upgrades only after grant')
@@ -1059,7 +1059,7 @@ async function testCrossVersion() {
       await page.close()
       await old.getByText(/existing save is invalid or unsupported/i).waitFor()
       const durable=await bytes(old)
-      assert.equal(JSON.parse(durable).version,5)
+      assert.equal(JSON.parse(durable).version,SAVE_VERSION)
       assertEnding(JSON.parse(durable),phase)
       await button(old,'Retry loading save').click()
       await old.getByText(/existing save is invalid or unsupported/i).waitFor()
@@ -1072,7 +1072,7 @@ async function testCrossVersion() {
       if (phase === 'seen') await next.locator('.forest-canvas').waitFor()
       else await button(next,'Resume').waitFor()
       assertEnding(await read(next),phase)
-      console.log('PASS v5 → real v4 reader → v5',phase)
+      console.log('PASS current → real v4 reader → current',phase)
     } finally { await ctx.close() }
   }
 }
@@ -1109,7 +1109,7 @@ async function testStorageRecovery() {
     await page.evaluate(()=>sessionStorage.setItem('allowWrites','yes'))
     await button(page,'Retry loading save').click()
     await button(page,'Resume').waitFor()
-    assert.equal((await read(page)).version,5)
+    assert.equal((await read(page)).version,SAVE_VERSION)
     await page.evaluate(()=>sessionStorage.removeItem('allowWrites'))
     await button(page,'Resume').tap()
     await denied.waitFor()
@@ -1194,7 +1194,7 @@ async function postgameReset() {
     await page.locator('.forest-canvas').waitFor()
     await page.waitForTimeout(850)
     const fresh = await read(page)
-    assert.equal(fresh.version,5)
+    assert.equal(fresh.version,SAVE_VERSION)
     assert.equal(fresh.player.xp,0)
     assert.deepEqual(fresh.player.relics,[])
     assert.equal(fresh.player.level,1)

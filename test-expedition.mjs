@@ -26,15 +26,15 @@ assert.equal(first.replaceExpedition(),null)
 assert.equal(raw,durable)
 assert.equal(first.lastIssue(),'quota')
 reject=false
-raw='{"version":6}'
+raw='{"version":7}'
 assert.equal(first.replaceExpedition(),null)
-assert.equal(raw,'{"version":6}')
+assert.equal(raw,'{"version":7}')
 raw=durable
 const next=first.replaceExpedition()
 assert.ok(next)
 const fresh=raw
 assert.equal(JSON.parse(raw).player.xp,0)
-assert.equal(JSON.parse(raw).version,5)
+assert.equal(JSON.parse(raw).version,6)
 first.release()
 assert.equal(first.write(prior),false)
 assert.equal(first.replaceExpedition(),null)
