@@ -33,6 +33,11 @@ interface QuestJournalProps {
   onSelectActiveQuest: (questId: string) => void
   onReplaySentinel?: () => void
   onReplayCinematic?: (cinematicId: CinematicId) => void
+  /**
+   * Which relic memories this scene can actually play. A memory's camera path is authored in its own
+   * temple's coordinates, so another scene must not offer it. Omitted: every memory is replayable.
+   */
+  canReplayMemory?: (cinematicId: CinematicId) => boolean
   /** Open straight to this record's inspection (a discovery notice's Inspect). Ignored unless recorded. */
   inspectRecordId?: string | null
 }
@@ -96,6 +101,7 @@ export default function QuestJournal({
   onClose,
   onSelectActiveQuest,
   onReplayCinematic,
+  canReplayMemory,
   onReplaySentinel,
   inspectRecordId,
 }: QuestJournalProps) {
@@ -253,6 +259,7 @@ export default function QuestJournal({
           onInspect={inspect}
           onOpenBoard={openBoard}
           onReplayCinematic={onReplayCinematic}
+          canReplayMemory={canReplayMemory}
           onClose={onClose}
         />
       )
@@ -305,6 +312,7 @@ export default function QuestJournal({
                 onOpenRecord={openRecord}
                 onInspect={inspect}
                 onReplayCinematic={onReplayCinematic}
+                canReplayMemory={canReplayMemory}
                 onClose={onClose}
               />
             ))}

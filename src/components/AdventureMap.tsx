@@ -42,10 +42,32 @@ function Glyph({ status, current }: { status: LocationStatus; current?: boolean 
 
 /** Presentation memory only (not persisted): returning from a dossier lands back on the survey the player left. */
 
+/**
+ * Escape steps back one level on the in-play Atlas screen, like every other overlay. It stays inert while
+ * any modal dialog is open: Home's browse dialog and the dossier dialogs handle their own cancel.
+ */
+function useEscapeBack(back: (() => void) | null) {
+  const latest = useRef(back)
+  useEffect(() => { latest.current = back }, [back])
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || !latest.current) return
+      if (document.querySelector('dialog[open]')) return
+      const target = event.target
+      if (target instanceof HTMLElement && target.closest('input,textarea,select,[contenteditable=true]')) return
+      event.preventDefault()
+      latest.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+}
+
 export default function AdventureMap(props: AdventureMapProps) {
   const [level, setLevel] = useState<'global' | 'basin'>(props.initialLevel ?? 'global')
   const go = (next: 'global' | 'basin') => { props.onLevelChange?.(next); setLevel(next) }
   const { locations = defaultLocations, completedLocationIds = [], readOnly = false, onNavigate, onSelectLocation } = props
+  useEscapeBack(level === 'global' && !readOnly ? () => { go('global'); onNavigate('world') } : null)
   if (level === 'basin') return <BasinSurvey {...props} onBackToGlobal={() => go('global')} />
   const currentId = getCurrentLocationId(locations, completedLocationIds)
   const current = locations.find((l) => l.id === currentId)
@@ -70,6 +92,7 @@ function BasinSurvey({
   onBackToGlobal,
 }: AdventureMapProps & { onBackToGlobal: () => void }) {
   const [selection, setSelection] = useState<Selection>(null)
+  useEscapeBack(selection ? () => setSelection(null) : onBackToGlobal)
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 })
   const [animate, setAnimate] = useState(false)
   const [vp, setVp] = useState({ w: 800, h: 600 })

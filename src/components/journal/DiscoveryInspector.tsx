@@ -28,6 +28,7 @@ interface DiscoveryInspectorProps {
   onInspect: (id: string) => void
   onOpenBoard: (view: BoardView) => void
   onReplayCinematic?: (id: CinematicId) => void
+  canReplayMemory?: (id: CinematicId) => boolean
   onClose: () => void
 }
 
@@ -46,7 +47,7 @@ function TierBlock({ s }: { s: Statement }) {
  * session-only comparison table; it never awards XP, relics or records, and never writes a save.
  */
 export default function DiscoveryInspector({
-  record, records, pinned, onPinned, onBack, onInspect, onOpenBoard, onReplayCinematic, onClose,
+  record, records, pinned, onPinned, onBack, onInspect, onOpenBoard, onReplayCinematic, canReplayMemory, onClose,
 }: DiscoveryInspectorProps) {
   const d = useMemo(() => describeDiscovery(record.id), [record.id])
   const { state } = useInvestigation()
@@ -198,7 +199,10 @@ export default function DiscoveryInspector({
           <div className="hj-memory">
             <h4>Relic memory — {record.memory.title}</h4>
             <p>{record.memory.clue}</p>
-            {onReplayCinematic && (
+            {onReplayCinematic && canReplayMemory && !canReplayMemory(record.memory.cinematicId) && (
+              <p className="hj-memory-note">This memory replays inside the temple where it was recorded.</p>
+            )}
+            {onReplayCinematic && (!canReplayMemory || canReplayMemory(record.memory.cinematicId)) && (
               <button type="button" className="hj-btn" onClick={() => { onClose(); onReplayCinematic(record.memory!.cinematicId) }}>
                 Replay relic memory
               </button>

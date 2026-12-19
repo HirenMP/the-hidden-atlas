@@ -44,6 +44,12 @@ const button = (page, name) => page.getByRole('button', { name })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
 const panelClose = (page) => button(page, 'Close expedition panel').click()
 const release = (page) => button(page, 'Release the Water')
+// Home never writes, and play writes its reconciled state after a 300 ms debounce (App autosave).
+// Wait for that first write before treating storage as the game's durable state.
+async function firstWrite(page, fixture) {
+  await page.waitForFunction(({ key, stamp }) => JSON.parse(localStorage.getItem(key))?.timestamp !== stamp,
+    { key: SAVE_KEY, stamp: fixture.timestamp })
+}
 async function continueOwner(page) {
   const action = page.getByRole('button',{name:/Continue Adventure|Start Expedition/}).first()
   await page.locator('.expedition-layer, .tide-book, .game-content [role=alert]').first().waitFor()
@@ -482,6 +488,8 @@ async function testFaults() {
     await observer.page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
     assert.equal(await bytes(observer.page),durable)
     await button(observer.page,'Retry loading save').click()
+    // Recovery opens Adventure Home (as in the Forbidden Threshold handoff suite); continue to play.
+    await continueOwner(observer.page)
     await button(observer.page,/Inspect the Convergence Gallery entrance/).waitFor()
     assertTerminal(await read(observer.page))
     assert.deepEqual([...errors,...observer.errors],[])
@@ -676,6 +684,9 @@ async function testGallery(mode) {
     await successor.evaluate(() => window.dispatchEvent(new Event('pagehide')))
     assert.equal(await bytes(successor), durable)
     await button(successor, 'Retry loading save').click()
+    // This observer never left Home, so the recovered save opens on Adventure Home (as in the
+    // Forbidden Threshold handoff suite); continuing must land on the recorded basin checkpoint.
+    await continueOwner(successor)
     await button(successor, /Read basin controls/).waitFor()
     // The observer injects a read fault on every navigation. Resume in a clean tab.
     await successor.close()
@@ -761,6 +772,7 @@ async function testBasin() {
         assert.equal(saved.story.unlockedCodexIds.filter(key => key === galleryCodex(id)).length,1)
       }
     }
+    await firstWrite(page, fixture)
     await open()
     await check('000')
     assert.equal(await tiles.count(),25)

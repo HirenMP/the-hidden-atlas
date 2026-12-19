@@ -134,6 +134,7 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 .hj-sig h4, .hj-memory h4, .hj-related h4 { margin: var(--atlas-space-2) 0 var(--atlas-space-1); font: 600 var(--atlas-fs-label) var(--atlas-font-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--hj-muted); }
 .hj-sig p, .hj-memory p { margin: 0 0 var(--atlas-space-2); line-height: 1.55; max-width: 66ch; }
 .hj-memory { margin-top: var(--atlas-space-3); padding: var(--atlas-space-3); background: rgba(29, 37, 40, 0.06); border: 1px solid var(--hj-rule); }
+.hj-memory p.hj-memory-note { font-style: italic; color: var(--hj-muted); }
 .hj-related ul { list-style: none; margin: 0; padding: 0; }
 .hj-related .hj-inline { display: flex; flex-wrap: wrap; gap: 0 var(--atlas-space-4); }
 .hj-basis { color: var(--hj-muted); font-size: var(--atlas-fs-small); line-height: 1.5; margin: 0; }

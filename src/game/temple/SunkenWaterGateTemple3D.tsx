@@ -403,6 +403,7 @@ export default memo(function SunkenWaterGateTemple3D({
   const [isJournalOpen, setIsJournalOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [relicModalOpen, setRelicModalOpen] = useState(false)
+  const replayingRef = useRef(false)
   const [activeCinematicId, setActiveCinematicId] = useState<CinematicId | null>(() =>
     storyState && !storyState.triggeredEvents.includes('temple_entered')
       ? 'temple_entrance'
@@ -427,6 +428,10 @@ export default memo(function SunkenWaterGateTemple3D({
     setActiveCinematicId(null)
     setCinematicPaused(false)
     setCinematicUIState(null)
+    const replay = replayingRef.current
+    replayingRef.current = false
+    // A Journal replay is presentation only: nothing recorded, no story event and no recovery card.
+    if (replay) return
     onMarkCinematicViewed?.(finishedId)
     if (finishedId === 'temple_entrance') {
       onTriggerStoryEvent?.('temple_entered')
@@ -1361,12 +1366,14 @@ export default memo(function SunkenWaterGateTemple3D({
         storyState={storyState}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={() => setIsJournalOpen(false)}
+        canReplayMemory={(cid) => cid === 'sanctum_relic_memory'}
         onReplayCinematic={(cid) => {
           if (
             cid === 'temple_entrance' ||
             cid === 'temple_restoration' ||
             cid === 'sanctum_relic_memory'
           ) {
+            replayingRef.current = true
             setActiveCinematicId(cid)
           }
         }}

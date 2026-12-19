@@ -93,6 +93,13 @@ for (const version of [1, 2, 3, 4]) {
   assert.equal(win.story.chapters.chapter_4, 'completed')
   assert.equal(win.story.chapters.chapter_5, 'completed')
   assert.equal(win.story.chapters.final_chapter, 'available')
+  // Regression (overnight Stage 2.1): a saved Gallery checkpoint whose story still reads
+  // final_chapter 'available' is reconciled to 'in_progress' on restore. The browser suite must
+  // read storage only after play's first write, because Home never rewrites a loaded save.
+  const galleryProgress = { ...win.progress, room: 'convergence', checkpoint: 'cap', records: ['roots', 'spill', 'lower', 'cap'] }
+  assert.equal(applySanctuaryProgress(win.story, galleryProgress).chapters.final_chapter, 'in_progress')
+  assert.equal(applySanctuaryProgress(win.story, { ...galleryProgress, room: 'sanctuary', records: [] }).chapters.final_chapter, 'available')
+  assert.equal(applySanctuaryProgress(win.story, { ...galleryProgress, ending: true }).chapters.final_chapter, 'completed')
   assert.equal(getCampaignLockReason(FINAL_LOCATION_ID, win.story), null)
   assert.equal(completeSanctuary(win.story, win.quests, win.player, win.progress, solution), null)
 

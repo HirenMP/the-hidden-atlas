@@ -108,11 +108,14 @@ try {
     const memory = j.locator('article.dx').getByText('The Rivers Beneath')
     assert.ok(await memory.count() > 0, 'the Prism shows its own memory')
     assert.doesNotMatch(await j.locator('article.dx').textContent(), /Echo of the First Current/)
+    // The memory's camera path belongs to its temple: the forest offers no replay, and says where it plays.
+    assert.equal(await j.getByRole('button', { name: 'Replay relic memory' }).count(), 0)
+    await j.getByText('This memory replays inside the temple where it was recorded.').first().waitFor()
     await escapeFromBody(page)
     assert.equal(progress(await read(page)), before, 'inspection changed nothing but the timestamp')
     assert.deepEqual(page.errors, [])
     await context.close()
-    pass('3D forest: J → Relics → Inspect the Prism shows The Rivers Beneath; Escape from the page closes without Pause; save unchanged')
+    pass('3D forest: J → Relics → Inspect the Prism shows The Rivers Beneath and no forest replay; Escape from the page closes without Pause; save unchanged')
   })
 
   // D2. Sunken Water Gate temple from a fresh expedition: a newly recorded entry is inspectable.
@@ -178,12 +181,15 @@ try {
     assert.match(text, /The Rivers Beneath/)
     assert.doesNotMatch(text, /Echo of the First Current|Verdant Sluice/)
     await skipCinematic(page)
+    // A replay announces no recovery: the first-collection card stays closed.
+    await page.waitForTimeout(600)
+    assert.equal(await page.getByRole('dialog', { name: 'Aqualith Current Sigil' }).count(), 0)
     const after = await read(page)
     assert.equal(after.aqueductTemple.checkpointId, 'west_chamber')
     assert.equal(progress(after), before, 'the replay and inspection changed nothing but the timestamp')
     assert.deepEqual(page.errors, [])
     await context.close()
-    pass('Whispering Aqueduct: Inspect the Prism → Replay relic memory shows the Prism’s card (The Rivers Beneath), not the Talisman’s; save unchanged')
+    pass('Whispering Aqueduct: Inspect the Prism → Replay relic memory shows the Prism’s card (The Rivers Beneath), not the Talisman’s, and no recovery card; save unchanged')
   })
 
   // D4. Last Sanctuary interior (3D), Chapter 5 in progress.

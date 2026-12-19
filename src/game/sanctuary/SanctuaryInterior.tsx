@@ -56,9 +56,13 @@ export default function SanctuaryInterior({
     }
   }, [room, progress])
 
+  // Read the station from the ref the position report sets synchronously, not from render state:
+  // the 3D controller holds this callback in a ref refreshed by a passive effect, so a state-bound
+  // callback could ignore an E press made after the prompt appeared but before that effect ran.
   const interact = useCallback(() => {
-    if (!locked && station) onStation(station)
-  }, [locked, station, onStation])
+    const nearby = stationRef.current
+    if (!locked && nearby) onStation(nearby)
+  }, [locked, onStation])
 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {

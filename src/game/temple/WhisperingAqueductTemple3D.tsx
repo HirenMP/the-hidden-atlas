@@ -293,6 +293,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [activeInscription, setActiveInscription] = useState<InscriptionData | null>(null)
   const [relicModalOpen, setRelicModalOpen] = useState(false)
+  const replayingRef = useRef(false)
   const [activeDialogue, setActiveDialogue] = useState<ContextualDialogue | null>(null)
   const [statusNotice, setStatusNotice] = useState<string | null>(null)
 
@@ -562,12 +563,13 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
   )
 
   const finishCinematic = useCallback(() => {
-    if (activeCinematicId) {
+    // A Journal replay is presentation only: it records nothing and shows no recovery card, which
+    // belongs to the first collection.
+    if (activeCinematicId && !replayingRef.current) {
       onMarkCinematicViewed?.(activeCinematicId)
-      if (activeCinematicId === 'aqueduct_relic_memory') {
-        setRelicModalOpen(true)
-      }
+      if (activeCinematicId === 'aqueduct_relic_memory') setRelicModalOpen(true)
     }
+    replayingRef.current = false
     setActiveCinematicId(null)
     setCinematicPaused(false)
   }, [activeCinematicId, onMarkCinematicViewed])
@@ -1483,8 +1485,10 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
         storyState={storyState}
         onClose={() => setIsJournalOpen(false)}
         onSelectActiveQuest={() => setIsJournalOpen(false)}
+        canReplayMemory={(cid) => cid === 'aqueduct_relic_memory'}
         onReplayCinematic={(cid) => {
           setIsJournalOpen(false)
+          replayingRef.current = true
           setActiveCinematicId(cid)
         }}
       />

@@ -1374,6 +1374,7 @@ const ForestWorld3D = memo(function ForestWorld3D({
           onSelectActiveQuest(id)
           setIsJournalOpen(false)
         }}
+        canReplayMemory={() => false}
         onReplayCinematic={(cid) => {
           if (
             cid === 'opening_prologue' ||

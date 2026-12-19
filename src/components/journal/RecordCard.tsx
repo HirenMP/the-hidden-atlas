@@ -13,6 +13,7 @@ interface RecordCardProps {
   onOpenRecord: (id: string) => void
   onInspect?: (id: string) => void
   onReplayCinematic?: (id: CinematicId) => void
+  canReplayMemory?: (id: CinematicId) => boolean
   onClose: () => void
 }
 
@@ -25,6 +26,7 @@ export default function RecordCard({
   onOpenRecord,
   onInspect,
   onReplayCinematic,
+  canReplayMemory,
   onClose,
 }: RecordCardProps) {
   const links = getRelatedLinks(record, allRecords)
@@ -100,7 +102,10 @@ export default function RecordCard({
             Relic memory — {record.memory.title}
           </h4>
           <p>{record.memory.clue}</p>
-          {onReplayCinematic && (
+          {onReplayCinematic && canReplayMemory && !canReplayMemory(record.memory.cinematicId) && (
+            <p className="hj-memory-note">This memory replays inside the temple where it was recorded.</p>
+          )}
+          {onReplayCinematic && (!canReplayMemory || canReplayMemory(record.memory.cinematicId)) && (
             <button
               type="button"
               className="hj-btn"
