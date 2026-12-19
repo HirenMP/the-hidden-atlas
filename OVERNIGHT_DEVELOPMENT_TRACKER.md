@@ -33,7 +33,7 @@ Other inputs:
 | 0 Preserve and synchronize | done | `4dbb9e4` |
 | 1 Authority and tracker | done | — |
 | 2 Campaign stabilization | done | `27f62eb` |
-| 3 Canonical cartography | done | (stage 3 commit) |
+| 3 Canonical cartography | done | `cc461e0` |
 | 4 Renderer continuity | done | (stage 4 commit) |
 | 5 Accessibility and usability | pending | — |
 | 6 Performance | pending | — |
