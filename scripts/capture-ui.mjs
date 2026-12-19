@@ -1,9 +1,13 @@
 // Screenshot capture for visual review (not a test: it asserts nothing about behaviour).
 // Usage: node scripts/capture-ui.mjs <outDir> [widthxheight,...] [surfaces]
 //   TIDELINE_TEST_URL defaults to the local preview. Surfaces default to all listed below.
-// Renders in 2D on a fresh profile (no save), so every capture shows the same reproducible state.
+// Renders in 2D on a fresh profile (no save), so every capture shows the same reproducible state. Then a
+// second session seeds the completed-campaign fixture used by the investigation suites (read-only use) and
+// captures the late-game surfaces: Home, field, Journal index, Evidence board, a record inspection, profile.
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
+import { completed } from '../test-investigation-fixtures.mjs'
+import { SAVE_KEY } from '../src/game/save/saveManager.ts'
 
 const url = process.env.TIDELINE_TEST_URL ?? 'http://127.0.0.1:3382/'
 const out = process.argv[2] ?? 'captures'
@@ -69,6 +73,51 @@ async function session([w, h]) {
   }
 }
 
+async function late([w, h]) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
+  await context.addInitScript(({ key, raw }) => {
+    if (!sessionStorage.getItem('capture-init')) {
+      localStorage.setItem('tideline_renderer_mode', '2d')
+      localStorage.setItem(key, raw)
+      sessionStorage.setItem('capture-init', '1')
+    }
+  }, { key: SAVE_KEY, raw: JSON.stringify(completed) })
+  const p = await context.newPage()
+  p.setDefaultTimeout(30000)
+  const btn = (name) => p.getByRole('button', { name }).first()
+  const shot = async (name) => {
+    if (!wanted(name)) return
+    await settle(p)
+    await p.screenshot({ path: `${out}/${name}-${w}x${h}.jpg`, type: 'jpeg', quality: 72 })
+  }
+  try {
+    await p.goto(url, { waitUntil: 'domcontentloaded' })
+    await btn(/Continue Adventure/).waitFor()
+    await shot('late-home')
+    await btn(/Explorer Profile|Profile/).click().catch(() => {})
+    await shot('late-profile')
+    await p.keyboard.press('Escape')
+    await btn(/Continue Adventure/).click()
+    await btn(/Pause expedition/).waitFor()
+    await p.waitForTimeout(1200)
+    await shot('late-play')
+    await p.keyboard.press('j')
+    const j = p.locator('dialog.hj-dialog[open]')
+    await j.waitFor()
+    await shot('late-journal')
+    await j.getByRole('tab', { name: 'Evidence' }).click()
+    await shot('late-evidence')
+    await j.getByRole('tab', { name: 'Chronicle' }).click()
+    await j.getByRole('button', { name: /^Inspect: / }).first().click()
+    await shot('late-inspect')
+  } catch (error) {
+    console.log(`late capture ${w}x${h} stopped: ${error.message.split('\n')[0]}`)
+  } finally {
+    await context.close()
+  }
+}
+
 for (const size of sizes) await session(size)
+for (const size of sizes) await late(size)
 await browser.close()
 console.log(`captured into ${out}`)
