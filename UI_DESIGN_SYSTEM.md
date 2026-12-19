@@ -80,7 +80,7 @@ Cinematic, slow, physical: haze drift 80–110s, entrance rise 900ms, fades 1.6s
 
 ## 13. Accessibility requirements
 
-Semantic landmarks (one `h1`, labelled `nav`, lists, `dl`, native `dialog`); full keyboard operation with visible focus; AA contrast with extra lift under `prefers-contrast: more`; ≥ 48px targets; reduced motion honoured; decorative layers `aria-hidden`; state never colour-only; film grain and vignette are decorative and low-opacity. **Known gaps:** contrast not machine-audited; no screen-reader pass; no in-game high-contrast mode yet.
+Semantic landmarks (one `h1`, labelled `nav`, lists, `dl`, native `dialog`); full keyboard operation with visible focus; AA contrast with extra lift under `prefers-contrast: more`; ≥ 48px targets; reduced motion honoured; decorative layers `aria-hidden`; state never colour-only; film grain and vignette are decorative and low-opacity. **Known gaps:** contrast not machine-audited; no screen-reader pass. An in-game high-contrast preference exists (§19).
 
 ## 14. Implemented: survey map, location dossier, mission briefing (v0.2.1)
 
@@ -236,3 +236,11 @@ Hierarchy: **Global atlas → Continent → Region → Location → Mission → 
 After storage and pending presentation checks, the Adventure Home primary action is Start Expedition for an empty slot or Continue Adventure for a returning explorer. Keep replacement last and confined to Home. Show the current chapter and rewards, export, safe Cancel and an explicit replacement verb. Never style a destructive action as the default.
 
 The pause sheet uses atlas ink, brass borders, paper text and 44 px minimum action height. The field has a visible Pause button and mechanism panels include their own reachable control inside the native modal. Use P to pause a board without closing it. Escape belongs to the top sheet or cinematic before gameplay. Resume, Journal, map, Settings and Home preserve the mounted expedition. The atlas opened here is a reference view with dossier and briefing navigation. Mission launch remains available through existing gameplay navigation. Explain the distinction between same-tab continuation and durable reload checkpoints. No success message until a write succeeds.
+
+## 19. Overnight additions: high contrast, touch targets, scene loading
+
+- **High contrast** is a device preference (Settings → Accessibility → "High contrast"), stored as `highContrast` in the existing accessibility preferences blob (`tideline_audio_prefs_v1`), never in the save. It sets `:root[data-contrast='high']`, which overrides tokens in `src/styles/atlas-tokens.css`: muted text `#f1ead6`, text on night `#fffaf0`, stronger hairlines, near-opaque night surfaces (0.97), 2 px and 3 px rules, and a 3 px `:focus-visible` outline. Only small text-bearing overlays become opaque (Sanctuary HUD and action, dialogue toast, prompt, controls hint). Full-width bars stay translucent, because an opaque band over the scene read as a broken layout. It complements, and does not replace, `prefers-contrast: more` and forced colours.
+- **Touch targets:** under `@media (pointer: coarse)` the minimap and HUD collapse toggles are at least 44 × 44 px. Icon-only buttons carry an accessible name (for example "Open full expedition map").
+- **Scene loading:** 3D scenes load on demand. While one loads, show the plain status "Preparing the 3D scene…" (`.scene-chunk-loading`, centred small caps on the night surface, `role="status"`). Never show a blank canvas or invented progress.
+- **Escape in the atlas:** with no dialog open, Escape steps back one atlas level (basin → global → field). A selected site in the basin survey is cleared first.
+

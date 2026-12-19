@@ -36,8 +36,8 @@ Other inputs:
 | 3 Canonical cartography | done | `cc461e0` |
 | 4 Renderer continuity | done | `aa2eae6` |
 | 5 Accessibility and usability | done | `1be5aac` |
-| 6 Performance | done | (stage 6 commit) |
-| 7 Full expedition acceptance | pending | — |
+| 6 Performance | done | `60ac330` |
+| 7 Full expedition acceptance | done | (stage 7 commit) |
 | 8 Final review and handoff | pending | — |
 
 ## Confirmed defects (carried in)
@@ -113,6 +113,12 @@ Other inputs:
 - Cost moved to the first 3D entry: canvas mounts about 1.5–2 s later, behind a visible status. Scene readiness is within noise.
 - Confirmed but not fixed: 3D entry fetches 56.8 MB of models and textures at "low" quality. Compressing them needs an asset tool, which needs install approval.
 - SwiftShader only. No GPU or FPS figures.
+
+### Stage 7: acceptance (see FULL_EXPEDITION_ACCEPTANCE_REPORT.md)
+
+- Static checks and 16 Node suites pass. All 22 browser suites pass on the final build. Silent Meridian needed the dev URL (my configuration error).
+- Cross-version: Last Sanctuary v4 4/4, investigation real v5 pass. The atlas v4-owner case is intermittent on the base too: the old tab keeps the writer lock after navigating away, and the product waits and recovers.
+- A fresh campaign through the real UI reached the start of the Chapter 4 field route (1,550 XP, Level 6, three relics). Chapters 4–6 rely on seeded suites.
 
 ## Blocked work
 
