@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { RELIC_MEMORIES } from '../story/storyData.ts'
+import { memoryForCinematic } from '../discovery/discovery.ts'
 import type { ContextualDialogue } from '../story/storyTypes.ts'
 import type { CinematicUIState } from './CinematicCamera.tsx'
 import type { CinematicSequence } from './cinematicTypes.ts'
@@ -47,7 +47,8 @@ export function CinematicOverlay({
     100,
     Math.round((uiState.elapsedSec / Math.max(0.1, uiState.durationSec)) * 100)
   )
-  const memory = RELIC_MEMORIES[0]
+  // The memory card belongs to the relic this cinematic presents (both relics have one).
+  const memory = memoryForCinematic(sequence.id)
 
   return (
     <div
@@ -117,7 +118,7 @@ export function CinematicOverlay({
       )}
 
       {/* Relic Memory Vision Card */}
-      {uiState.showRelicMemoryCard && (
+      {uiState.showRelicMemoryCard && memory && (
         <aside className="cinematic-memory-card">
           <span className="artifact-eyebrow">
             Relic memory · {memory.relicName} · fiction

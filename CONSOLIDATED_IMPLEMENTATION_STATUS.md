@@ -12,6 +12,7 @@ PROJECT_MASTER_PLAN.md governs scope. Phase numbers below belong to that plan. T
 | Phase 3 · §§5–8 | Integrated | Adventure Home, global sheet, regional survey, location dossiers, briefings, HUD, field map, physical puzzles, Explorer Profile, Settings, Journal, Evidence, discovery and cinematic presentation. Home follows save acquisition and mandatory ending recovery. Single-slot replacement and shared gameplay pause are implemented. See EXPEDITION_LIFECYCLE_REPORT.md for qualification limits. |
 | §3.2 · Navigation | Tested in part | Home, Atlas, survey, briefing and back navigation in Chromium. Locations 4–6 remain listed without invented cartographic pins. Region and continent sheets do not create missions. Cross-renderer coordinates need reconciliation. |
 | §4.4 · Investigation | Implemented, tested in part | Interactive Evidence board. Workbench compares up to six recorded records, proposes connections and records hypotheses. Five lines of inquiry are grounded in Chapters 4–6 and the Observatory, with the 315° bearing verifiable only as unresolved. The case file keeps canon, verified and player tiers apart. Notes persist in validated save v6, and the save status reflects confirmed storage. 58 catalogue numbers unchanged; only recorded records feed every view. Qualified in Node and Chromium: 2D desktop and 390 px touch, plus the 3D forest, both temples and the Sanctuary interior under SwiftShader. Screen-reader, real high-contrast, Safari/Firefox and physical-touch checks are open. See INVESTIGATION_QUALIFICATION_REPORT.md. |
+| §§5.2, 8.8 · Discovery presentation | Implemented, tested in part | Five presentation classes over the 58 catalogued records, seven major discoveries, non-modal notice when a record enters the Journal, and a five-step inspection page (Observation → Inspection → Interpretation → Journal record → Further investigation) in the Journal. Every statement is verbatim canon in labelled reasoning tiers. Locked records stay concealed. No save, reward or campaign change. Escape precedence and two relic-memory defects fixed. Chromium 2D desktop and 390 px touch, and the 3D forest, both temples and Sanctuary interior under SwiftShader. See DISCOVERY_IMPLEMENTATION_REPORT.md. |
 | §§6–7 · Mechanics and progression | Tested in part | Physical controls with keyboard and touch. Shared puzzle and reward logic, three-outlet simultaneous validation, sealed return and ending replay. Further puzzle families, expanded discovery detail and richer post-release room feedback remain open. |
 | Phase 4 · §§10–12 | Integrated with limits | Exclusive v6 writer, v1–5 migration, conflict recovery and separate export of failed migration input. Forest material, atmosphere, terrain and temple updates integrated. Original procedural proxy supports partial live 3D tests. Production explorer asset and full route verification remain blocked. No real GPU timings. |
 | §10 · Access and performance | Partial | Native dialog focus, keyboard, small touch viewport, reduced motion and WebGL fallback checks. High contrast, physical touch, screen reader, Safari/Firefox, power lifecycle and hardware budgets outstanding. |
@@ -78,6 +79,32 @@ Development milestone; not release-ready. See INVESTIGATION_QUALIFICATION_REPORT
 - **Open.**
   - Screen readers, real high contrast, Safari/Firefox and physical devices.
   - Live-tab ownership loss (covered in Node only).
-  - The game's Escape handler while focus is outside a modal.
+  - The game's Escape handler while focus is outside a modal (fixed on `design/discovery-experience`; see below).
   - One intermittent multi-tab timeout: it passed on two later runs, and the cause is unexplained.
   - The explorer preset suite and the remaining 3D Sanctuary cases were not run.
+
+## Discovery experience
+
+Development milestone on `design/discovery-experience`; not release-ready. See DISCOVERY_EXPERIENCE_DESIGN.md and DISCOVERY_IMPLEMENTATION_REPORT.md.
+
+- **Implemented.**
+  - A derived discovery model (`src/game/discovery/discovery.ts`): five classes, seven majors and reasoning tiers. Every statement is an exact substring of canon.
+  - A non-modal discovery notice for records entered during play. Routine notices clear after 8 s of game time; major ones stay until the player chooses.
+  - A record inspection page in the Journal, with an Inspect action on every card and a Latest entries list on the Index.
+  - Inspect from a notice suspends play like Pause. J or Escape returns to play.
+  - Save stays v6 with no new field. Inspection grants nothing.
+- **Fixed.**
+  - Escape with focus outside an open modal dialog no longer opens Pause over it.
+  - The Prism's relic-memory cinematic showed the Talisman's memory card.
+  - The Prism's memory was missing from its Journal record.
+- **Passed.**
+  - TypeScript (app and node), lint, build and `git diff --check`.
+  - 14 Node suites plus `test-discovery.mjs`; save compatibility against the real v4 and v5 readers.
+  - The new discovery browser suites: 2D 8/8 and 3D 4/4 (SwiftShader).
+  - Investigation 12/12 with a real v5 build; qualification 9/9; entry points 4/4.
+  - Multi-tab 9/9, save handoff 8/8, Silent Meridian 6/6, responsive 13/13, expedition, and atlas integration.
+- **Open.**
+  - Screen readers, real high contrast, Safari/Firefox and physical devices.
+  - GPU hardware (SwiftShader only).
+  - The intermittent multi-tab replay timeout, downgrade restrictions and hardware qualification remain as documented.
+  - Five Last Sanctuary browser cases (basin, gallery, gallery3d, world, faults) fail identically on the base commit `fc67162`. They predate this work and are not yet investigated. See the report §4.

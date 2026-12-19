@@ -1,7 +1,8 @@
 import { PauseButton } from './components/ExpeditionControls'
+import DiscoveryNotice from './components/DiscoveryNotice'
 import { Expedition } from './game/expeditionContext'
 import ExportSave from './components/ExportSave'
-import { useGameDialog } from './components/useGameDialog'
+import { useGameDialog, topModalDialog } from './components/useGameDialog'
 import { suspendGame } from './game/expeditionClock'
 import { advanceEnding, FINAL_SITE, FINAL_QUEST, type Presentation } from './game/ending/ending'
 import { EndingBook, type Page } from './game/ending/EndingBook'
@@ -149,7 +150,11 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
   const [preview, setPreview] = useState(initialLocations[0])
   const [resetError, setResetError] = useState(false)
   const menuRef = useGameDialog(Boolean(menu))
-  const frozen = started && Boolean(menu)
+  // Record a discovery notice asked to inspect. Its Journal is the only modal opened by that click
+  // (two modals opened together share one close request in Chromium, so one Escape would close
+  // both and leave play frozen). Gameplay is suspended exactly as for Pause while it is open.
+  const [inspecting, setInspecting] = useState<string | null>(null)
+  const frozen = started && (Boolean(menu) || Boolean(inspecting))
   useLayoutEffect(() => {
     suspendGame(frozen)
     return () => suspendGame(false)
@@ -977,9 +982,17 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
         return
       }
       if (menu) { event.stopPropagation(); return }
+      if (inspecting) {
+        // Keep world hotkeys away from the inspection Journal; J closes it like any Journal.
+        event.stopPropagation()
+        if (event.code === 'KeyJ' && !event.repeat) setInspecting(null)
+        return
+      }
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
       if (!playable || document.querySelector('.cinematic-overlay-root')) return
-      const dialog = target instanceof HTMLElement && target.closest('dialog[open]')
+      // A modal dialog owns Escape even when focus has left it (body, a removed control): the
+      // browser then closes that dialog. Only an explicit P inside a puzzle board still pauses.
+      const dialog = (target instanceof HTMLElement && target.closest('dialog[open]')) || topModalDialog()
       if (dialog && !(event.code === 'KeyP' && dialog.querySelector('.puzzle-board'))) return
       if (event.key === 'Escape' || event.code === 'KeyP') {
         event.preventDefault()
@@ -989,7 +1002,7 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [menu, playable, endingPage, pause])
+  }, [menu, inspecting, playable, endingPage, pause])
   const handleExitForestToMenu = pause
   const handleOpenWorldMap = useCallback(() => setScreen('map'), [])
   const handleSwitchWorldTo2D = useCallback(() => {
@@ -1364,6 +1377,16 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
         </footer>
       )}
       {playable && !activeForestCinematic && screen !== 'puzzle' && <PauseButton />}
+      <DiscoveryNotice story={storyState} active={playable && !menu && !inspecting && !endingPage}
+        onInspect={(id) => {
+          if (!document.querySelector('.cinematic-overlay-root')) setInspecting(id)
+        }} />
+      {inspecting && (
+        <QuestJournal isOpen quests={quests} activeQuestId={activeQuestId} storyState={storyState}
+          inspectRecordId={inspecting}
+          onClose={() => setInspecting(null)}
+          onSelectActiveQuest={(id) => { setInspecting(null); handleSelectActiveQuest(id) }} />
+      )}
       </>}
       {menu && <dialog className="expedition-layer" ref={menuRef} aria-label={browse ? 'Adventure Map' : menu === 'pause' ? 'Expedition paused' : 'Adventure Home'}
         onKeyDown={event => {

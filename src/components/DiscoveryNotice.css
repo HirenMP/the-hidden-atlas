@@ -1,0 +1,45 @@
+/* Discovery notice — a field-notebook slip, not an achievement banner. Non-modal; never takes focus.
+   Tokens: src/styles/atlas-tokens.css. See UI_DESIGN_SYSTEM.md §15.2. */
+.dx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dx-notice {
+  position: fixed;
+  z-index: 60;
+  top: max(84px, calc(env(safe-area-inset-top, 0px) + 72px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(26rem, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 12px 14px 10px 16px;
+  background: var(--atlas-ledger, #e4e1d4);
+  color: var(--atlas-text-on-ledger, #1d2420);
+  border: 1px solid #1d2420;
+  border-left: 4px solid #1d2420;
+  border-radius: 2px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  font-family: var(--atlas-font-body, Georgia, serif);
+  text-shadow: none;
+}
+.dx-notice--major { border-left: 7px double #6b4a1f; border-top: 3px double #1d2420; }
+.dx-notice p { margin: 0; text-shadow: none; }
+.dx-notice__eyebrow { font: 600 .7rem/1.3 var(--atlas-font-label, sans-serif); letter-spacing: .14em; text-transform: uppercase; color: #6b4a1f; }
+.dx-notice__title { margin-top: 2px !important; font: 600 1.1rem/1.25 var(--atlas-font-display, Georgia, serif); color: #1d2420; }
+.dx-notice__cat { font: 500 .75rem var(--atlas-font-mono, monospace); color: #4a565a; margin-right: 4px; }
+.dx-notice__more { font-size: .8rem; color: #3b4640; margin-top: 2px !important; }
+.dx-notice__actions { display: flex; gap: 8px; margin-top: 8px; }
+.dx-notice__btn {
+  min-height: 44px; min-width: 44px; padding: 0 16px;
+  background: transparent; color: #1d2420; border: 1px solid #1d2420; border-radius: 2px;
+  font: 600 .85rem var(--atlas-font-label, sans-serif); letter-spacing: .03em; cursor: pointer;
+  touch-action: manipulation;
+}
+.dx-notice__btn--primary { background: #1d2420; color: var(--atlas-bone, #ece3cc); }
+.dx-notice__btn:hover { filter: brightness(1.08); }
+.dx-notice__btn:focus-visible { outline: 3px solid var(--atlas-focus-on-paper, #8a5a1c); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .dx-notice { animation: dx-notice-in 220ms ease-out; }
+  @keyframes dx-notice-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+}
+@media (forced-colors: active) {
+  .dx-notice { border-color: CanvasText; }
+  .dx-notice__btn { border-color: ButtonText; }
+}

@@ -10,6 +10,8 @@ import EvidenceBoard, { type BoardView } from '../journal/EvidenceBoard'
 import MissionsPage from '../journal/MissionsPage'
 import type { MissionFilter } from '../journal/MissionsPage'
 import RecordCard from '../journal/RecordCard'
+import DiscoveryInspector from '../journal/DiscoveryInspector'
+import { CLASS_LABEL, describeDiscovery, latestRecorded } from '../../game/discovery/discovery'
 import {
   KIND_LABEL,
   chaptersWithRecords,
@@ -31,6 +33,8 @@ interface QuestJournalProps {
   onSelectActiveQuest: (questId: string) => void
   onReplaySentinel?: () => void
   onReplayCinematic?: (cinematicId: CinematicId) => void
+  /** Open straight to this record's inspection (a discovery notice's Inspect). Ignored unless recorded. */
+  inspectRecordId?: string | null
 }
 
 type TabId =
@@ -93,6 +97,7 @@ export default function QuestJournal({
   onSelectActiveQuest,
   onReplayCinematic,
   onReplaySentinel,
+  inspectRecordId,
 }: QuestJournalProps) {
   const [archive, setArchive] = useState<'record' | 'credits' | null>(null)
   const [tab, setTab] = useState<TabId>('index')
@@ -102,6 +107,8 @@ export default function QuestJournal({
   const [userMissionId, setUserMissionId] = useState<string | null>(null)
   const [pane, setPane] = useState<'list' | 'detail'>('list')
   const [focusId, setFocusId] = useState<string | null>(null)
+  // Record being inspected (Observation → Inspection → Interpretation → Journal → Investigation).
+  const [inspectId, setInspectId] = useState<string | null>(null)
   // Evidence-board working surface: which records are on the comparison table. Session-only.
   const [boardPins, setBoardPins] = useState<string[]>([])
   const [boardView, setBoardView] = useState<BoardView>('workbench')
@@ -120,6 +127,19 @@ export default function QuestJournal({
   }, [isOpen])
 
   const records = useMemo(() => getRecordedRecords(story), [story])
+
+  // A discovery notice asked to inspect a record. Only a recorded record can be opened.
+  useLayoutEffect(() => {
+    if (!isOpen || !inspectRecordId) return
+    const rec = records.find((r) => r.id === inspectRecordId)
+    if (!rec) return
+    setQuery('')
+    setChapterFilter('all')
+    setFocusId(null)
+    setTab(TAB_BY_CATEGORY[rec.category])
+    setInspectId(rec.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, inspectRecordId])
   const counts = useMemo(() => getCategoryCounts(story), [story])
   const sites = useMemo(() => getRecordedSites(records), [records])
   const visibleQuests = useMemo(() => getVisibleQuests(quests), [quests])
@@ -157,6 +177,7 @@ export default function QuestJournal({
     setTab(id)
     setQuery('')
     setFocusId(null)
+    setInspectId(null)
     setChapterFilter('all')
     pageRef.current?.scrollTo({ top: 0 })
   }
@@ -166,7 +187,30 @@ export default function QuestJournal({
     setQuery('')
     setChapterFilter('all')
     setTab(TAB_BY_CATEGORY[rec.category])
+    setInspectId(null)
     setFocusId(id)
+  }
+  const inspect = (id: string) => {
+    const rec = records.find((r) => r.id === id)
+    if (!rec) return
+    setQuery('')
+    setChapterFilter('all')
+    setFocusId(null)
+    setTab(TAB_BY_CATEGORY[rec.category])
+    setInspectId(id)
+  }
+  const leaveInspection = () => {
+    const id = inspectId
+    setInspectId(null)
+    if (!id) return
+    setFocusId(id)
+    // After the record list renders (and the jump-to-record effect runs), return focus to the
+    // record's own Inspect button so keyboard users land where they started.
+    requestAnimationFrame(() => document.getElementById(`hj-insp-${id}`)?.focus({ preventScroll: true }))
+  }
+  const openBoard = (next: BoardView) => {
+    setBoardView(next)
+    goTab('evidence')
   }
   const openMission = (id: string) => {
     setQuery('')
@@ -189,10 +233,30 @@ export default function QuestJournal({
     goTab(TABS[next].id)
   }
 
+  const latest = latestRecorded(story, 5)
+    .map((id) => records.find((r) => r.id === id))
+    .filter((r): r is JournalRecord => Boolean(r))
   const recordedTotal = counts.reduce((n, c) => n + c.recorded, 0)
   const isBlank = recordedTotal === 0 && visibleQuests.length === 0
 
   const renderRecordPage = (category: CodexCategory) => {
+    const inspected = inspectId ? records.find((r) => r.id === inspectId && r.category === category) : undefined
+    if (inspected) {
+      return (
+        <DiscoveryInspector
+          key={inspected.id}
+          record={inspected}
+          records={records}
+          pinned={boardPins}
+          onPinned={setBoardPins}
+          onBack={leaveInspection}
+          onInspect={inspect}
+          onOpenBoard={openBoard}
+          onReplayCinematic={onReplayCinematic}
+          onClose={onClose}
+        />
+      )
+    }
     const inCat = records.filter((r) => r.category === category)
     const filtered = inCat.filter((r) => chapterFilter === 'all' || r.chapterId === chapterFilter)
     const total = counts.find((c) => c.category === category)?.total ?? 0
@@ -239,6 +303,7 @@ export default function QuestJournal({
                   !story.unlockedCodexIds.includes(SURVEY_CHART_ID)
                 }
                 onOpenRecord={openRecord}
+                onInspect={inspect}
                 onReplayCinematic={onReplayCinematic}
                 onClose={onClose}
               />
@@ -324,6 +389,27 @@ export default function QuestJournal({
             Open mission dossier
           </button>
         </div>
+      )}
+
+      {latest.length > 0 && (
+        <>
+          <h3 className="hj-h4">Latest entries</h3>
+          <ul className="hj-ev-list dx-latest">
+            {latest.map((r) => (
+              <li key={r.id} className="hj-ev-row">
+                <span className="hj-cat">{r.catalogueId}</span>
+                <span className="hj-ev-row__main">
+                  <button type="button" className="hj-link" aria-label={`Inspect: ${r.title}`} onClick={() => inspect(r.id)}>
+                    {r.title}
+                  </button>
+                  <span className="hj-ev-row__loc">
+                    {CLASS_LABEL[describeDiscovery(r.id)!.cls]}{describeDiscovery(r.id)!.major ? ' · Major discovery' : ''}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <table className="hj-toc">
@@ -473,7 +559,10 @@ export default function QuestJournal({
               type="search"
               placeholder="Search records, sites, missions"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setInspectId(null)
+              }}
               onKeyDown={(e) => {
                 // Chrome consumes Escape inside a search field; handle it explicitly so Escape
                 // first clears the query and then closes the journal, as for every other control.

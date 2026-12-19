@@ -21,6 +21,7 @@ import type {
 import { ALLOCATIONS_ID, CLOSING_ORDER_ID, FLOOD_MARKS_ID, RETURN_ID } from '../../game/sanctuary/sanctuaryProgress.ts'
 import { galleryCodex } from '../../game/sanctuary/convergence.ts'
 import { SURVEY_CHART_ID } from '../../game/observatory/silentMeridian.ts'
+import { memoryForRelic } from '../../game/discovery/discovery.ts'
 
 /** Evidence class, as defined by master plan §4.4. Only classes the data supports are produced. */
 export type EvidenceKind = 'observation' | 'claim' | 'artefact' | 'account'
@@ -83,8 +84,8 @@ function siteOf(location: string): string {
 }
 
 function toRecord(entry: CodexEntry, story: StoryProgressState): JournalRecord {
-  const memory =
-    entry.category === 'relic' ? RELIC_MEMORIES.find((m) => m.relicName === entry.title) : undefined
+  // Explicit relic → memory match: the Prism's codex title carries a longer name than its memory.
+  const memory = memoryForRelic(entry)
   return {
     id: entry.id,
     category: entry.category,

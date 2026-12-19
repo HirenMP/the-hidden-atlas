@@ -132,6 +132,47 @@ Added with save v6. See `INVESTIGATION_SYSTEM_DESIGN.md`. Components: `EvidenceB
 - **Forced colours:** pressed pins and checked readings get a `CanvasText` outline. No animation is used, so reduced motion needs no extra rule.
 - **Tokens added:** none.
 
+### 15.2 Discovery notice and record inspection
+
+See `DISCOVERY_EXPERIENCE_DESIGN.md`. Components: `src/components/DiscoveryNotice.tsx` (+ `.css`) and `src/components/journal/DiscoveryInspector.tsx`; styles under `.dx-*` in `journal.css`. The model is `src/game/discovery/discovery.ts`, derived and never persisted.
+
+- **Notice slip** (`aside.dx-notice`):
+  - a fixed, top-centre ledger-paper slip, `min(26rem, 100vw − 24px)` wide;
+  - ink border, single 4 px left rule for routine records; double left and top rules for majors (`.dx-notice--major`);
+  - a tracked-caps eyebrow ("Recorded in the Journal · ‹class›" / "Major discovery · ‹class›"), then the mono catalogue number and serif title;
+  - two 44 px buttons, *Inspect* (filled) and *Dismiss* / *Later*.
+
+  It is non-modal and never takes focus. It waits while a modal dialog or a cinematic is showing. A visually hidden polite status (`.dx-sr`) announces the title. The 220 ms fade-in runs only under `prefers-reduced-motion: no-preference`. No icons, glow, confetti or counters.
+- **Inspection page** (`article.dx`, inside the Journal dialog):
+  - a *← Back to ‹section›* button;
+  - a header with the catalogue number, class tag, "Major discovery" (double underline) or "Routine record", the title (`h2`, receives focus), the major reason in italic, and a field table: Recorded at / Compiled from, Expedition stage, Journal section, Provenance "Fictional — project canon. Not real-world archaeology.";
+  - five numbered steps (circled numeral + tracked caps): Observation, Inspection, Interpretation, Journal record, Further investigation.
+- **Reasoning tiers by rule, always labelled:**
+
+  | Tier | Rule |
+  |---|---|
+  | Directly observed | solid left rule |
+  | Stated by the source | dashed |
+  | Campaign history · fictional canon | dotted |
+  | Supported explanation | double |
+  | Hypothesis · not established | dashed, italic text |
+  | Open question | heavy rule |
+
+- **Lens** (`.dx-lens`):
+  - a framed paper panel with a mono position line ("Feature 2 of 3", `aria-live="polite"`) and the current item in serif;
+  - *Previous* / *Next* (44 px, disabled at the ends);
+  - a list of every item as 44 px buttons with `aria-current`.
+
+  Inscription lines keep the dashed "stated" rule.
+- **Figures:**
+  - the survey chart reuses the in-game canvas drawing, captioned as an in-game drawing, not a photograph or reconstruction;
+  - the ward roster is a plain table (`table.dx-roster`).
+- **Comparison:** "Compare with ‹title›" toggles (`aria-expanded`) open a two-column grid of both texts and the stated basis. It is one column at ≤ 760 px.
+- **Card action:** every record card gains *Inspect* (`Inspect: ‹title›`). Back returns focus to it.
+- **Index:** "Latest entries" lists the five most recently recorded entries (append order) as 44 px title buttons with their class written beside them.
+- **Forced colours:** the slip uses `CanvasText` / `ButtonText` borders; the current lens item gets a `CanvasText` outline. Tier rules survive because they are border styles, not colours.
+- **Tokens added:** none.
+
 ---
 
 ## 16. Gameplay interface: mechanisms, puzzle state and exploration HUD

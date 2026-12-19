@@ -11,6 +11,7 @@ interface RecordCardProps {
   /** Existing in-world hint kept from the previous Journal (observatory → survey chart). */
   surveyHint?: boolean
   onOpenRecord: (id: string) => void
+  onInspect?: (id: string) => void
   onReplayCinematic?: (id: CinematicId) => void
   onClose: () => void
 }
@@ -22,6 +23,7 @@ export default function RecordCard({
   highlighted,
   surveyHint,
   onOpenRecord,
+  onInspect,
   onReplayCinematic,
   onClose,
 }: RecordCardProps) {
@@ -73,6 +75,20 @@ export default function RecordCard({
         <h4>{record.kind === 'claim' ? 'What the source states' : 'Recorded significance'}</h4>
         <p>{record.significance}</p>
       </div>
+
+      {onInspect && (
+        <p className="hj-rec__inspect">
+          <button
+            type="button"
+            id={`hj-insp-${record.id}`}
+            className="hj-btn hj-btn--small"
+            aria-label={`Inspect: ${record.title}`}
+            onClick={() => onInspect(record.id)}
+          >
+            Inspect
+          </button>
+        </p>
+      )}
 
       {surveyHint && (
         <p className="hj-note">A survey instrument on the terrace bears the same mark on two rings.</p>

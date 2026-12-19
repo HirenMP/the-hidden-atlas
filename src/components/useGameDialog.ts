@@ -19,3 +19,14 @@ export function useGameDialog(open: boolean) {
   }, [open])
   return ref
 }
+
+/** The open modal dialog, if any. Focus may have left it (to <body> or a removed control), so
+ *  `event.target.closest('dialog')` alone cannot tell whether a modal owns the screen. */
+export function topModalDialog(): HTMLDialogElement | null {
+  try {
+    return document.querySelector<HTMLDialogElement>('dialog:modal')
+  } catch {
+    // Browsers without :modal: treat any open dialog as owning the screen.
+    return document.querySelector<HTMLDialogElement>('dialog[open]')
+  }
+}
