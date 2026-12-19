@@ -37,8 +37,8 @@ Other inputs:
 | 4 Renderer continuity | done | `aa2eae6` |
 | 5 Accessibility and usability | done | `1be5aac` |
 | 6 Performance | done | `60ac330` |
-| 7 Full expedition acceptance | done | (stage 7 commit) |
-| 8 Final review and handoff | pending | — |
+| 7 Full expedition acceptance | done | `babb2b5` |
+| 8 Final review and handoff | done | this commit; see OVERNIGHT_DEVELOPMENT_REPORT.md |
 
 ## Confirmed defects (carried in)
 

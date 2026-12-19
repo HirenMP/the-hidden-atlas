@@ -58,6 +58,10 @@ All passed on the first attempt.
 
 `test-investigation-fixtures.mjs` is a fixture module imported by suites, not a suite.
 
+The main pass ran `test-save-compatibility.mjs` without the older source trees, so its real-reader checks
+were skipped. A second run with `TIDELINE_V4_ROOT` (`b42ba55`) and `TIDELINE_V5_ROOT` set passed. The real
+v4 reader check ran (no SKIP line); the real v5 reader "refuses v6 envelopes without writing".
+
 ## 3. Browser suites (sequential, final build)
 
 Preview `http://127.0.0.1:3382/` (rebuilt once before the run and not rebuilt during it); dev

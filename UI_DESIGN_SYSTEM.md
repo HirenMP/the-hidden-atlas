@@ -243,4 +243,3 @@ The pause sheet uses atlas ink, brass borders, paper text and 44 px minimum acti
 - **Touch targets:** under `@media (pointer: coarse)` the minimap and HUD collapse toggles are at least 44 × 44 px. Icon-only buttons carry an accessible name (for example "Open full expedition map").
 - **Scene loading:** 3D scenes load on demand. While one loads, show the plain status "Preparing the 3D scene…" (`.scene-chunk-loading`, centred small caps on the night surface, `role="status"`). Never show a blank canvas or invented progress.
 - **Escape in the atlas:** with no dialog open, Escape steps back one atlas level (basin → global → field). A selected site in the basin survey is cleared first.
-
