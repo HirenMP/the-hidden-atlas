@@ -35,8 +35,8 @@ Other inputs:
 | 2 Campaign stabilization | done | `27f62eb` |
 | 3 Canonical cartography | done | `cc461e0` |
 | 4 Renderer continuity | done | `aa2eae6` |
-| 5 Accessibility and usability | done | (stage 5 commit) |
-| 6 Performance | pending | — |
+| 5 Accessibility and usability | done | `1be5aac` |
+| 6 Performance | done | (stage 6 commit) |
 | 7 Full expedition acceptance | pending | — |
 | 8 Final review and handoff | pending | — |
 
@@ -105,6 +105,14 @@ Other inputs:
 - Coarse-pointer 44 px targets for three 20 px HUD toggles. The minimap ⤢ gets a name.
 - New `test-accessibility-browser.mjs`: high contrast, keyboard order and focus, 44 px targets at 390 px, forced colours. PASS.
 - No screen reader tested.
+
+### Stage 6: performance (see PERFORMANCE_OPTIMIZATION_REPORT.md)
+
+- Confirmed bottleneck: the entry chunk held the whole 3D engine (4.64 MB). The 3D scenes, the Sanctuary 3D room and the engine are now lazy. The entry is 0.58 MB.
+- Home visible at 10 Mbps emulation: 1,857 → 861 ms. At 1.6 Mbps: 8,498 → 1,518 ms. Heap after launch: 13.5 → 5.3 MB. Unthrottled: unchanged.
+- Cost moved to the first 3D entry: canvas mounts about 1.5–2 s later, behind a visible status. Scene readiness is within noise.
+- Confirmed but not fixed: 3D entry fetches 56.8 MB of models and textures at "low" quality. Compressing them needs an asset tool, which needs install approval.
+- SwiftShader only. No GPU or FPS figures.
 
 ## Blocked work
 

@@ -1,32 +1,12 @@
 import { useContext } from 'react'
 import { Expedition } from '../expeditionContext'
-import { Component, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { applyProps, Canvas, useThree } from '@react-three/fiber'
 import type { CanvasProps } from '@react-three/fiber'
 import { WebGLRenderer } from 'three'
 import type { WebGLRendererParameters } from 'three'
 
 import { GraphicsError, supportsWebGL2, type GraphicsIssue } from './graphicsSupport'
-
-export class SceneBoundary extends Component<{
-  children: ReactNode
-  onFailure: (issue: GraphicsIssue) => void
-}, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  componentDidCatch(error: unknown) {
-    this.props.onFailure(error instanceof GraphicsError ? error.issue : 'initialization')
-  }
-
-  render() {
-    return this.state.failed ? <p role="status">Recovering the game view…</p> : this.props.children
-  }
-}
 
 function SceneReady({ ready, onReady, exposure }: { ready: boolean; onReady: () => void; exposure?: number }) {
   const renderer = useThree((state) => state.gl)

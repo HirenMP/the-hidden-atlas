@@ -1015,3 +1015,6 @@ dialog.expedition-layer {
 }
 .atlas-pause:not(.inline) { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(.5rem, env(safe-area-inset-bottom)); z-index: 500; }
 body:has(.cinematic-overlay-root) .atlas-pause { display: none; }
+
+/* Shown for the moment a 3D scene's code is fetched on first use (lazy chunks). */
+.scene-chunk-loading { position: fixed; inset: auto 0 45% 0; margin: 0; text-align: center; font: 600 0.8rem var(--atlas-font-label, system-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--atlas-text-muted-on-night, #b9b19c); }

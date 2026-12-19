@@ -9,7 +9,7 @@ import { EndingBook, type Page } from './game/ending/EndingBook'
 import { CAMP_SITE } from './game/engine/forestMap'
 import { basinReady, basinRotations, readBasin } from './game/sanctuary/basin'
 import { galleryStep, type GalleryAction } from './game/sanctuary/convergence'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 import { playAnomalyChime, playWaterSurgeChime } from './game/audioSynth'
@@ -20,7 +20,6 @@ import MissionBriefing from './components/MissionBriefing'
 import GameHeader from './components/GameHeader'
 import PuzzleBoard from './components/puzzle/PuzzleBoard'
 import TopDownForestWorld from './components/world/TopDownForestWorld'
-import ForestWorld3D from './game/world/ForestWorld3D'
 import SanctuaryInterior from './game/sanctuary/SanctuaryInterior'
 import SanctuaryPanel, { type SanctuaryPanelState } from './components/world/SanctuaryPanel'
 import QuestJournal from './components/quest/QuestJournal'
@@ -37,9 +36,13 @@ import {
 import { FOREST_APPROACH_POINT, thresholdSpawn } from './game/threshold/thresholdWorld'
 import { to3DCoords, to2DCoords } from './game/engine/WorldCoords'
 import type { PuzzleLevel } from './game/puzzleTypes'
-import SunkenWaterGateTemple3D from './game/temple/SunkenWaterGateTemple3D'
-import WhisperingAqueductTemple3D from './game/temple/WhisperingAqueductTemple3D'
-import { SceneBoundary } from './game/settings/SceneCanvas'
+// The 3D scenes load on first use, so Home and the 2D game do not download or parse them (Stage 6).
+// A failed chunk load throws inside SceneBoundary and takes the same 2D fallback as a graphics failure.
+const ForestWorld3D = lazy(() => import('./game/world/ForestWorld3D'))
+const SunkenWaterGateTemple3D = lazy(() => import('./game/temple/SunkenWaterGateTemple3D'))
+const WhisperingAqueductTemple3D = lazy(() => import('./game/temple/WhisperingAqueductTemple3D'))
+const sceneLoading = <p className="scene-chunk-loading" role="status">Preparing the 3D scene…</p>
+import { SceneBoundary } from './game/settings/SceneBoundary'
 import { GRAPHICS_MESSAGES, supportsWebGL2, type GraphicsIssue } from './game/settings/graphicsSupport'
 import SettingsModal from './components/world/SettingsModal'
 import {
@@ -1121,41 +1124,43 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
           inert={viewScreen !== 'world'}
         >
           <SceneBoundary onFailure={handleGraphicsFailure}>
-            <ForestWorld3D
-              playerState={playerState}
-              quests={quests}
-              activeQuestId={activeQuestId}
-              storyState={storyState}
-              getMissionLockReason={getMissionLockReason}
-              threshold={thresholdEligible ? threshold : undefined}
-              southernTarget={southernTarget}
-              southernObjective={southernObjective}
-              thresholdPanelOpen={Boolean(thresholdPanel)}
-              onThresholdStation={handleThresholdStation}
-              onReplaySentinel={threshold.completed ? handleReplaySentinel : undefined}
-              surveyAlignment={silentMeridian}
-              onChangeSurveyAlignment={setSilentMeridian}
-              onUnlockDiscovery={handleUnlockDiscovery}
-              worldExpansion={worldExpansion}
-              activeCinematicId={activeForestCinematic}
-              isActive={viewScreen === 'world'}
-              positionRef={forestPositionRef}
-              onUpdatePlayerState={setPlayerState}
-              onLaunchMission={handleLaunchMissionFromWorld}
-              onDiscoverQuest={handleDiscoverQuest}
-              onSelectActiveQuest={handleSelectActiveQuest}
-              onTriggerStoryEvent={handleTriggerStoryEvent}
-              onExploreFogCells={handleExploreFogCells}
-              onDiscoverRegion={handleDiscoverRegion}
-              onDiscoverViewpoint={handleDiscoverViewpoint}
-              onAddWaypoint={handleAddWaypoint}
-              onRemoveWaypoint={handleRemoveWaypoint}
-              onStartCinematic={setActiveForestCinematic}
-              onCompleteCinematic={handleCompleteForestCinematic}
-              onExitToMenu={handleExitForestToMenu}
-              onOpenMap={handleOpenWorldMap}
-              onSwitchTo2D={handleSwitchWorldTo2D}
-            />
+            <Suspense fallback={sceneLoading}>
+              <ForestWorld3D
+                playerState={playerState}
+                quests={quests}
+                activeQuestId={activeQuestId}
+                storyState={storyState}
+                getMissionLockReason={getMissionLockReason}
+                threshold={thresholdEligible ? threshold : undefined}
+                southernTarget={southernTarget}
+                southernObjective={southernObjective}
+                thresholdPanelOpen={Boolean(thresholdPanel)}
+                onThresholdStation={handleThresholdStation}
+                onReplaySentinel={threshold.completed ? handleReplaySentinel : undefined}
+                surveyAlignment={silentMeridian}
+                onChangeSurveyAlignment={setSilentMeridian}
+                onUnlockDiscovery={handleUnlockDiscovery}
+                worldExpansion={worldExpansion}
+                activeCinematicId={activeForestCinematic}
+                isActive={viewScreen === 'world'}
+                positionRef={forestPositionRef}
+                onUpdatePlayerState={setPlayerState}
+                onLaunchMission={handleLaunchMissionFromWorld}
+                onDiscoverQuest={handleDiscoverQuest}
+                onSelectActiveQuest={handleSelectActiveQuest}
+                onTriggerStoryEvent={handleTriggerStoryEvent}
+                onExploreFogCells={handleExploreFogCells}
+                onDiscoverRegion={handleDiscoverRegion}
+                onDiscoverViewpoint={handleDiscoverViewpoint}
+                onAddWaypoint={handleAddWaypoint}
+                onRemoveWaypoint={handleRemoveWaypoint}
+                onStartCinematic={setActiveForestCinematic}
+                onCompleteCinematic={handleCompleteForestCinematic}
+                onExitToMenu={handleExitForestToMenu}
+                onOpenMap={handleOpenWorldMap}
+                onSwitchTo2D={handleSwitchWorldTo2D}
+              />
+            </Suspense>
           </SceneBoundary>
         </div>
       )}
@@ -1191,38 +1196,42 @@ function App({ session, onRecovery, startNow, onReplace }: { startNow: boolean; 
       {/* 1.5. SUBTERRANEAN ANCIENT TEMPLE: THE SUNKEN WATER GATE */}
       {viewScreen === 'temple' && (
         <SceneBoundary onFailure={handleGraphicsFailure}>
-          <SunkenWaterGateTemple3D
-            playerState={playerState}
-            quests={quests}
-            activeQuestId={activeQuestId}
-            storyState={storyState}
-            onTriggerStoryEvent={handleTriggerStoryEvent}
-            onMarkCinematicViewed={handleMarkCinematicViewed}
-            onUpdatePlayerState={setPlayerState}
-            onCompleteQuest={handleCompleteSunkenGateTemple}
-            onReturnToForest={handleReturnFromTemple}
-            onSwitchTo2D={handleSwitchWorldTo2D}
-          />
+          <Suspense fallback={sceneLoading}>
+            <SunkenWaterGateTemple3D
+              playerState={playerState}
+              quests={quests}
+              activeQuestId={activeQuestId}
+              storyState={storyState}
+              onTriggerStoryEvent={handleTriggerStoryEvent}
+              onMarkCinematicViewed={handleMarkCinematicViewed}
+              onUpdatePlayerState={setPlayerState}
+              onCompleteQuest={handleCompleteSunkenGateTemple}
+              onReturnToForest={handleReturnFromTemple}
+              onSwitchTo2D={handleSwitchWorldTo2D}
+            />
+          </Suspense>
         </SceneBoundary>
       )}
 
       {/* 1.6. SUBTERRANEAN COMPLEX: THE WHISPERING AQUEDUCT (CHAPTER 2) */}
       {viewScreen === 'aqueduct_temple' && (
         <SceneBoundary onFailure={handleGraphicsFailure}>
-          <WhisperingAqueductTemple3D
-            playerState={playerState}
-            quests={quests}
-            activeQuestId={activeQuestId}
-            storyState={storyState}
-            initialAqueductSave={aqueductTemple}
-            onUpdateAqueductSave={setAqueductTemple}
-            onTriggerStoryEvent={handleTriggerStoryEvent}
-            onMarkCinematicViewed={handleMarkCinematicViewed}
-            onUpdatePlayerState={setPlayerState}
-            onCompleteQuest={handleCompleteWhisperingAqueductTemple}
-            onReturnToForest={handleReturnFromAqueductTemple}
-            onSwitchTo2D={handleSwitchWorldTo2D}
-          />
+          <Suspense fallback={sceneLoading}>
+            <WhisperingAqueductTemple3D
+              playerState={playerState}
+              quests={quests}
+              activeQuestId={activeQuestId}
+              storyState={storyState}
+              initialAqueductSave={aqueductTemple}
+              onUpdateAqueductSave={setAqueductTemple}
+              onTriggerStoryEvent={handleTriggerStoryEvent}
+              onMarkCinematicViewed={handleMarkCinematicViewed}
+              onUpdatePlayerState={setPlayerState}
+              onCompleteQuest={handleCompleteWhisperingAqueductTemple}
+              onReturnToForest={handleReturnFromAqueductTemple}
+              onSwitchTo2D={handleSwitchWorldTo2D}
+            />
+          </Suspense>
         </SceneBoundary>
       )}
 
