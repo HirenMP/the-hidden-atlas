@@ -297,16 +297,6 @@
   box-shadow: 0 10px 32px rgba(56, 239, 125, 0.45);
 }
 
-.button-arrow {
-  font-size: 18px;
-  font-weight: 700;
-  transition: transform 0.2s ease;
-}
-
-.primary-button:hover .button-arrow {
-  transform: translateX(4px);
-}
-
 .secondary-button {
   min-width: 170px;
   border: 1px solid rgba(0, 242, 254, 0.3);

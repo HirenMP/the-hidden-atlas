@@ -17,8 +17,7 @@
 .world-hud-container .forest-hud-block,
 .world-hud-container .hud-stats-card,
 .world-hud-container .hud-compass-pill,
-.world-hud-container .forest-hint-pill,
-.world-hud-container .hud-mini-radar {
+.world-hud-container .forest-hint-pill {
   background: var(--hud-panel);
   border: 1px solid var(--hud-line);
   border-radius: 3px;
@@ -103,7 +102,6 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.world-hud-container .forest-prompt .prompt-glyph { color: #1d2420; filter: none; }
 .world-hud-container .forest-prompt .prompt-site-name { color: #1d2420; }
 .world-hud-container .forest-prompt .prompt-status-line { color: #6b4a1f; }
 .world-hud-container .forest-prompt .prompt-landmark-hint { color: #3b4640; }
@@ -118,7 +116,6 @@
   letter-spacing: 0.04em;
 }
 .world-hud-container .forest-inspect-btn:hover { background: #2c3a33; box-shadow: none; }
-.world-hud-container .prompt-glow-pulse { animation: none; box-shadow: none; }
 
 /* Visible focus on every HUD control */
 .world-hud-container button:focus-visible,
