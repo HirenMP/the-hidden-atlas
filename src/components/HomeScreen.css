@@ -98,7 +98,7 @@
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- Menu: ledger lines over the plate, no card ---------- */
+/* ---------- Menu: ruled lines over the plate, no card ---------- */
 .atlas-menu__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--atlas-hairline); }
 .atlas-menu__list li { border-bottom: 1px solid var(--atlas-hairline); }
 .atlas-entry {
@@ -166,23 +166,23 @@
   padding: var(--atlas-space-5);
   border: 0;
   border-radius: var(--atlas-radius-sm);
-  background: var(--atlas-ledger);
+  background: var(--atlas-sheet-bg);
   background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(40, 52, 56, 0.1) 27px 28px);
-  color: var(--atlas-text-on-ledger);
+  color: var(--atlas-sheet-ink);
   font-family: var(--atlas-font-body);
-  box-shadow: var(--atlas-shadow-paper);
+  box-shadow: var(--atlas-sheet-shadow);
   border-top: 3px solid var(--atlas-ink-800);
 }
 .atlas-sheet::backdrop { background: rgba(8, 20, 22, 0.72); }
-.atlas-sheet .atlas-label { color: var(--atlas-text-muted-on-ledger); }
+.atlas-sheet .atlas-label { color: var(--atlas-sheet-ink-muted); }
 .atlas-sheet h2 { margin: var(--atlas-space-1) 0 var(--atlas-space-4); font-family: var(--atlas-font-display); font-size: var(--atlas-fs-title); }
 .atlas-sheet h3 { margin: var(--atlas-space-4) 0 var(--atlas-space-2); }
 .atlas-sheet__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--atlas-space-3); margin: 0; }
 .atlas-sheet__stats div { padding: var(--atlas-space-3); border: 1px solid rgba(40, 52, 56, 0.35); }
-.atlas-sheet__stats dt { font-family: var(--atlas-font-label); font-size: var(--atlas-fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--atlas-text-muted-on-ledger); }
+.atlas-sheet__stats dt { font-family: var(--atlas-font-label); font-size: var(--atlas-fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--atlas-sheet-ink-muted); }
 .atlas-sheet__stats dd { margin: 2px 0 0; font-family: var(--atlas-font-display); font-size: 1.5rem; font-weight: 600; }
 .atlas-sheet__relics { margin: 0; padding-left: 1.2rem; }
-.atlas-sheet__empty, .atlas-sheet__current { margin: 0; color: var(--atlas-text-muted-on-ledger); }
+.atlas-sheet__empty, .atlas-sheet__current { margin: 0; color: var(--atlas-sheet-ink-muted); }
 .atlas-sheet__current { margin-top: var(--atlas-space-4); font-size: var(--atlas-fs-small); }
 .atlas-sheet__close {
   margin-top: var(--atlas-space-5);
@@ -233,10 +233,10 @@
 .atlas-sheet--record { border-top: 3px double var(--atlas-ink-800); background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(40, 52, 56, 0.08) 31px 32px); }
 .atlas-sheet__record { margin: 0; border-top: 1px solid rgba(40, 52, 56, 0.35); }
 .atlas-sheet__record > div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: var(--atlas-space-3); padding: var(--atlas-space-2) 0; border-bottom: 1px solid rgba(40, 52, 56, 0.25); }
-.atlas-sheet__record dt { font-family: var(--atlas-font-label); font-size: var(--atlas-fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--atlas-text-muted-on-ledger); padding-top: 3px; }
+.atlas-sheet__record dt { font-family: var(--atlas-font-label); font-size: var(--atlas-fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--atlas-sheet-ink-muted); padding-top: 3px; }
 .atlas-sheet__record dd { margin: 0; font-family: var(--atlas-font-display); font-size: 1.1rem; }
-.atlas-sheet__unset { font-style: italic; color: var(--atlas-text-muted-on-ledger); font-size: 1rem !important; }
+.atlas-sheet__unset { font-style: italic; color: var(--atlas-sheet-ink-muted); font-size: 1rem !important; }
 @media (max-width: 480px) { .atlas-sheet__record > div { grid-template-columns: 1fr; gap: 2px; } }
 /* Phase 6 fixes: centre the native dialog (a global margin reset pins it top-left) and keep headings legible on paper. */
 dialog.atlas-sheet { margin: auto; inset: 0; max-height: calc(100dvh - 24px); overflow-y: auto; }
-dialog.atlas-sheet h2, dialog.atlas-sheet h3 { color: var(--atlas-text-on-ledger); }
+dialog.atlas-sheet h2, dialog.atlas-sheet h3 { color: var(--atlas-sheet-ink); }

@@ -43,7 +43,7 @@ dialog.settings-modal-overlay::backdrop { background: rgba(5, 11, 11, 0.82); }
 @media (forced-colors: active) { .st-seg__btn[aria-pressed='true'] { outline: 2px solid Highlight; } }
 
 /* Shared save-status screen (SaveSessionGate): visual skin only; messages and actions are unchanged. */
-.home-screen > .game-content[aria-label='Shared save preview'] { max-width: 40rem; margin: var(--atlas-space-6, 2rem) auto; padding: var(--atlas-space-5, 1.25rem); background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420); border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
+.home-screen > .game-content[aria-label='Shared save preview'] { max-width: 40rem; margin: var(--atlas-space-6, 2rem) auto; padding: var(--atlas-space-5, 1.25rem); background: var(--atlas-sheet-bg); color: var(--atlas-sheet-ink); border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
 .home-screen > .game-content[aria-label='Shared save preview'] h1 { font-family: var(--atlas-font-display, Georgia, serif); color: #1d2420; background: none; -webkit-text-fill-color: currentColor; }
 .home-screen > .game-content[aria-label='Shared save preview'] p[role='alert'] { padding: 10px 14px; border: 1px solid #8f3f22; border-left: 5px solid #8f3f22; color: #4a1f10; background: rgba(143, 63, 34, .08); }
 .home-screen > .game-content[aria-label='Shared save preview'] p[role='alert']::before { content: 'Problem: '; font-weight: 700; }

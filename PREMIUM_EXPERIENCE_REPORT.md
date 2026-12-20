@@ -133,6 +133,6 @@ None changed.
 ## 7. Recommended next steps
 
 1. **Owner review on a real device and GPU:** the HUD at phone size, Minimal HUD and Field notes copy.
-2. **Unify the Journal paper with the sheet tokens**, so one paper family remains (review A4).
+2. ~~Unify the Journal paper with the sheet tokens~~ — done after the program: all paper surfaces use `--atlas-sheet-*` (review A4).
 3. **Decide the basin sheet redraw**, then quiet the Atlas close control with it.
 4. **Optional:** lazy-load Field notes; replace the ▲/▼ details glyphs with a drawn chevron.

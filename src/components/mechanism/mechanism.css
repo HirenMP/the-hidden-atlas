@@ -17,9 +17,9 @@
   --mech-brass-lo: #6b5528;
   --mech-sediment: #6a5d46;
   --mech-focus: var(--atlas-focus, #ffd98a);
-  --mech-paper: var(--atlas-ledger, #e4e1d4);
-  --mech-ink: var(--atlas-text-on-ledger, #1d2528);
-  --mech-ink-muted: var(--atlas-text-muted-on-ledger, #4a565a);
+  --mech-paper: var(--atlas-sheet-bg);
+  --mech-ink: var(--atlas-sheet-ink);
+  --mech-ink-muted: var(--atlas-sheet-ink-muted);
   color: var(--atlas-text-on-night, #efe6cf);
   font-family: var(--atlas-font-body, Georgia, serif);
 }
@@ -64,7 +64,7 @@
 .k-chevron { fill: none; stroke: var(--mech-water-hi); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .k-cap { fill: var(--mech-brass-lo); stroke: var(--mech-brass); stroke-width: 1; }
 
-/* ---------- Field notes (ledger paper strips) ---------- */
+/* ---------- Field notes (sheet paper strips) ---------- */
 .mech-note { margin: var(--atlas-space-4, 1rem) auto 0; max-width: 560px; padding: var(--atlas-space-3, .75rem) var(--atlas-space-4, 1rem); background: var(--mech-paper); color: var(--mech-ink); border-left: 5px solid var(--mech-ink); border-radius: var(--atlas-radius-sm, 2px); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .mech-note--hint { border-left-style: dotted; }
 .mech-note--blocked { border-left-style: solid; border-left-color: #7d4a2b; }

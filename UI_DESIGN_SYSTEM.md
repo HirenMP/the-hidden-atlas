@@ -255,6 +255,11 @@ illustrated expedition journal. This pass changes the interface layer only; D-00
   220 ms, notice 320 ms, scene 600 ms). Every motion token is zero under reduced motion. High contrast
   overrides the HUD and sheet roles too. `--atlas-hud-bg` is opaque enough (0.86) for muted text to stay at
   or above 4.5:1 over pale scenery.
+- **One paper family.** Every paper surface (Journal, dossier, briefing, profile record, prompt slip,
+  discovery notice, mechanism notes, atlas folio) uses `--atlas-sheet-*`: `bg` ivory-50, `band` for tabs,
+  `field` (ivory-25) for cards and inputs, `rule-mid` for Journal rules. `--atlas-ledger`,
+  `--atlas-text-*-on-ledger` and `--atlas-shadow-paper` are retired; earlier sections that say "ledger"
+  now mean this sheet paper. Ink 13.8:1, muted 6.7:1 on the sheet (5.8:1 on the band).
 - **Icons.** Field icons are original thin-line SVG (`HudIcon.tsx`): 18 px, `currentColor`, always
   `aria-hidden`, and always paired with words or an accessible name. Emoji are not used as icons anywhere in
   the HUD or temple HUDs.

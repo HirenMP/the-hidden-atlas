@@ -27,9 +27,8 @@
   --atlas-bone: #ece3cc;          /* titles on dark; warmer than white, never glowing */
   --atlas-ember: #d49a55;         /* a single warm accent, like lantern light on stone */
   --atlas-hairline: rgba(236, 227, 204, 0.2);
-  --atlas-ledger: #e4e1d4;        /* cool, flat survey-ledger paper (not yellow parchment) */
-  --atlas-text-on-ledger: #1d2528;
-  --atlas-text-muted-on-ledger: #4a565a;   /* ≈6.5:1 on ledger */
+  /* The former cool "ledger" paper (#e4e1d4) is retired: every paper surface uses the
+     --atlas-sheet-* roles below, so one paper family remains (premium review A4). */
   --atlas-canvas: #b5a888;        /* expedition canvas / khaki, for physical-item accents */
   --atlas-leather: #3b2a1e;       /* notebook covers */
 
@@ -82,7 +81,6 @@
   --atlas-radius-md: 4px;
   --atlas-line: 1px;
   --atlas-line-heavy: 2px;
-  --atlas-shadow-paper: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 18px 40px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
 
   /* ---- Interaction ---- */
   --atlas-touch-min: 48px;     /* minimum comfortable target */
@@ -101,6 +99,7 @@
    ========================================================= */
 :root {
   /* ---- Primitives ---- */
+  --atlas-ivory-25: #f8f5ec;      /* raised paper: cards, inputs and plates laid on a sheet */
   --atlas-ivory-50: #f1ece0;      /* ivory paper */
   --atlas-ivory-200: #e3dccb;     /* paper in shade, ruled bands */
   --atlas-ivory-400: #cfc6b0;     /* paper edge, deckle */
@@ -126,10 +125,12 @@
   /* ---- Sheets: documents the explorer holds (Journal, dossier, record, notebook) ---- */
   --atlas-sheet-bg: var(--atlas-ivory-50);
   --atlas-sheet-band: var(--atlas-ivory-200);
+  --atlas-sheet-field: var(--atlas-ivory-25);
   --atlas-sheet-edge: var(--atlas-ivory-400);
   --atlas-sheet-ink: var(--atlas-ink);
   --atlas-sheet-ink-muted: var(--atlas-ink-muted);
   --atlas-sheet-rule: rgba(28, 33, 36, 0.18);
+  --atlas-sheet-rule-mid: rgba(28, 33, 36, 0.28);
   --atlas-sheet-rule-strong: rgba(28, 33, 36, 0.55);
   --atlas-sheet-accent: var(--atlas-bronze-700);
   --atlas-sheet-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 22px 48px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -206,7 +207,9 @@
   :root {
     --atlas-text-muted-on-night: #e6dfc9;
     --atlas-text-muted-on-paper: #3a3020;
-    --atlas-text-muted-on-ledger: #2b3538;
+    --atlas-sheet-ink-muted: #262c2f;
+    --atlas-sheet-rule: rgba(28, 33, 36, 0.5);
+    --atlas-sheet-rule-mid: rgba(28, 33, 36, 0.6);
     --atlas-line: 2px;
   }
 }
@@ -220,9 +223,9 @@
   --atlas-hud-rule-strong: rgba(255, 250, 240, 0.85);
   --atlas-sheet-ink-muted: #262c2f;
   --atlas-sheet-rule: rgba(28, 33, 36, 0.5);
+  --atlas-sheet-rule-mid: rgba(28, 33, 36, 0.6);
   --atlas-text-muted-on-night: #f1ead6;
   --atlas-text-muted-on-paper: #2e2618;
-  --atlas-text-muted-on-ledger: #1f292b;
   --atlas-text-on-night: #fffaf0;
   --atlas-hairline: rgba(255, 250, 240, 0.6);
   --atlas-surface-night: rgba(5, 11, 11, 0.97);

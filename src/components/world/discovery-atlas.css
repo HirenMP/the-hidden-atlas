@@ -1,6 +1,6 @@
 /* Discovery toast and site dossier — field-note presentation. Presentation only. */
 aside.forest-discovery-toast {
-  background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420);
+  background: var(--atlas-sheet-bg); color: var(--atlas-sheet-ink);
   border: 1px solid #1d2420; border-top: 3px double #1d2420; border-radius: 2px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none;
   min-width: min(22rem, calc(100vw - 24px)); animation: ds-fade 240ms ease-out;
@@ -12,14 +12,14 @@ aside.forest-discovery-toast .toast-name { font-family: var(--atlas-font-display
 aside.forest-discovery-toast .toast-desc { margin: 0; font-size: .85rem; color: #3b4640; }
 @keyframes ds-fade { from { opacity: 0; } to { opacity: 1; } }
 
-dialog.mission-dossier-overlay { background: var(--atlas-ledger, #e4e1d4); color: var(--atlas-text-on-ledger, #1d2420); border: 1px solid #1d2420; border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
+dialog.mission-dossier-overlay { background: var(--atlas-sheet-bg); color: var(--atlas-sheet-ink); border: 1px solid #1d2420; border-top: 3px double #1d2420; border-radius: 2px; font-family: var(--atlas-font-body, Georgia, serif); }
 dialog.mission-dossier-overlay::backdrop { background: rgba(5, 11, 11, 0.82); }
-.mission-dossier-drawer .dossier-badges { color: var(--atlas-text-muted-on-ledger, #4a565a); font-family: var(--atlas-font-mono, monospace); font-size: .75rem; }
+.mission-dossier-drawer .dossier-badges { color: var(--atlas-sheet-ink-muted); font-family: var(--atlas-font-mono, monospace); font-size: .75rem; }
 .mission-dossier-drawer .dossier-body { border-block: 1px solid rgba(40, 52, 56, .35); }
 .mission-dossier-drawer .dossier-title { font-family: var(--atlas-font-display, Georgia, serif); font-size: 1.6rem; font-weight: 600; color: #1d2420; }
 .mission-dossier-drawer .eyebrow-accent, .mission-dossier-drawer .objective-label { font-family: var(--atlas-font-label, sans-serif); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: #6b4a1f; }
 .mission-dossier-drawer .dossier-subtitle, .mission-dossier-drawer .dossier-lore, .mission-dossier-drawer .objective-text { color: #2c3633; line-height: 1.55; }
-.mission-dossier-drawer .dossier-section h3 { font-family: var(--atlas-font-label, sans-serif); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--atlas-text-muted-on-ledger, #4a565a); }
+.mission-dossier-drawer .dossier-section h3 { font-family: var(--atlas-font-label, sans-serif); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--atlas-sheet-ink-muted); }
 .mission-dossier-drawer .dossier-objective-box { border-left: 3px solid #6b4a1f; padding-left: 12px; }
 .mission-dossier-drawer .dossier-section .reward-card { align-items: center; padding: 8px 10px; border: 1px solid rgba(40, 52, 56, .35); border-radius: 2px; }
 .mission-dossier-drawer .reward-icon { font-family: var(--atlas-font-mono, monospace); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; min-width: 3rem; color: #6b4a1f; }

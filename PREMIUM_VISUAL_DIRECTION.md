@@ -37,7 +37,7 @@ values; they have not been checked with an external audit tool.
 
 | Family | Tokens | Role |
 |---|---|---|
-| Ivory paper | `--atlas-ivory-50/200/400` | Sheet surface, ruled bands, paper edge |
+| Ivory paper | `--atlas-ivory-25/50/200/400` | Raised field (cards, inputs, plates), sheet surface, ruled bands, paper edge. The only paper family: the Journal, dossier, briefing, profile record, prompt slip, discovery notice and mechanism notes all use `--atlas-sheet-*`; the old ledger paper is retired |
 | Charcoal and slate | `--atlas-charcoal-900/700`, `--atlas-slate-700/500/300` | Instrument bodies, HUD, night surfaces |
 | Ink | `--atlas-ink` (13.8:1 on ivory), `--atlas-ink-muted` (6.7:1) | Reading text on sheets |
 | Bronze | `--atlas-bronze-700/500/300` | Instrument bezels, stamps, catalogue marks |

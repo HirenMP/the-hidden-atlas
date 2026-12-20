@@ -91,10 +91,10 @@
   color: var(--hud-ink) !important;
 }
 
-/* Interaction prompt: a ledger slip, not a glowing card */
+/* Interaction prompt: a paper slip (sheet tokens), not a glowing card */
 .world-hud-container .forest-prompt {
-  background: var(--atlas-ledger, #e4e1d4);
-  color: var(--atlas-text-on-ledger, #1d2420);
+  background: var(--atlas-sheet-bg);
+  color: var(--atlas-sheet-ink);
   border: 1px solid #1d2420;
   border-top: 3px double #1d2420;
   border-radius: 2px;
