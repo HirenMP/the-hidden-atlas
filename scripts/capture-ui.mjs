@@ -107,7 +107,8 @@ async function late([w, h]) {
     await shot('late-journal')
     await j.getByRole('tab', { name: 'Evidence' }).click()
     await shot('late-evidence')
-    await j.getByRole('tab', { name: 'Chronicle' }).click()
+    // The Index tab lists the latest entries, each with an Inspect link.
+    await j.getByRole('tab', { name: 'Index' }).click()
     await j.getByRole('button', { name: /^Inspect: / }).first().click()
     await shot('late-inspect')
   } catch (error) {

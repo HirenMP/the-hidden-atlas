@@ -367,3 +367,17 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 @media (forced-colors: active) {
   .dx-lens__item[aria-current='true'] { outline: 2px solid CanvasText; }
 }
+
+/* Premium pass (A9): the catalogue number sits on the title's line, not above it.
+   The link keeps its 44 px target; the number is centred against that line. */
+.dx-latest .hj-ev-row { align-items: start; padding: var(--atlas-space-1) 0 var(--atlas-space-2); }
+.dx-latest .hj-cat { min-height: 44px; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.dx-latest .hj-ev-row__main > :not(.hj-link) { margin-top: calc(-1 * var(--atlas-space-2)); color: var(--hj-muted); font-size: var(--atlas-fs-label); }
+
+/* Premium pass (A10): the catalogue line runs the full width of the row; the
+   title and the "On table" toggle share the line beneath it. */
+.hj-wb__item { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+.hj-wb__item-text { display: contents; }
+.hj-wb__item .hj-cat { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.72rem; }
+.hj-wb__item-title { grid-column: 1; align-self: center; }
+.hj-wb__item .hj-wb__pin { grid-column: 2; grid-row: 2; }

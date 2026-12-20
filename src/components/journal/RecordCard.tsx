@@ -45,7 +45,6 @@ export default function RecordCard({
         <span className="hj-tag">{KIND_LABEL[record.kind]}</span>
       </header>
       <h3 className="hj-rec__title" id={`hj-rec-t-${record.id}`}>
-        {record.symbol ? <span aria-hidden="true">{record.symbol} </span> : null}
         {record.title}
       </h3>
 
