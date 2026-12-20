@@ -7,7 +7,7 @@ import { createInitialStoryState } from './src/game/story/storyManager.ts'
 import { createInitialQuests } from './src/game/quests/questManager.ts'
 import { CODEX_ENTRIES } from './src/game/story/storyData.ts'
 import { catalogue } from './src/components/journal/catalogue.ts'
-import { DEDUCTIONS, createInvestigation } from './src/game/investigation/investigation.ts'
+import { DEDUCTIONS, availableDeductions, createInvestigation } from './src/game/investigation/investigation.ts'
 
 const provider = createOfflineProvider()
 
@@ -31,7 +31,12 @@ function campaign({ chapter5Partial = false } = {}) {
 const fresh = { story: createInitialStoryState(), quests: createInitialQuests(), activeQuestId: null, investigation: createInvestigation() }
 const partial = campaign({ chapter5Partial: true })
 const late = campaign()
-const states = { fresh, partial, late }
+// Review G: also an active mission, and a state with every opened line of inquiry verified.
+const withQuest = { ...campaign({ chapter5Partial: true }) }
+withQuest.activeQuestId = withQuest.quests.find((q) => q.state !== 'completed' && q.state !== 'locked')?.id ?? null
+const verified = { ...campaign() }
+verified.investigation = { ...createInvestigation(), deductions: availableDeductions(verified.story.unlockedCodexIds).map((d) => d.id) }
+const states = { fresh, partial, late, withQuest, verified }
 
 const QUESTIONS = [
   ...SUGGESTED.map((s) => s.question),
@@ -50,7 +55,7 @@ for (const [name, ctx] of Object.entries(states)) {
   for (const q of QUESTIONS) provider.ask(q, ctx)
   assert.equal(JSON.stringify(ctx), before, `${name}: context changed`)
 }
-console.log(`PASS read-only: ${QUESTIONS.length} questions × 3 campaign states against a deep-frozen context`)
+console.log(`PASS read-only: ${QUESTIONS.length} questions × 5 campaign states against a deep-frozen context`)
 
 // 2. Deterministic: the same question and state give the same answer.
 for (const ctx of Object.values(states)) for (const q of QUESTIONS) {
@@ -70,8 +75,11 @@ for (const [name, ctx] of Object.entries(states)) {
     for (const c of a.citations) assert.ok(recorded.has(c.id), `${name}: cited unrecorded ${c.id} for "${q}"`)
     for (const e of locked) {
       // A locked title is never named, unless the player typed it or recorded text shares those words.
+      // Some region names are also codex titles; a recorded entry's own location may carry one.
+      const recordedPlaces = CODEX_ENTRIES.filter((r) => recorded.has(r.id)).map((r) => r.location)
       const sharedWords = recordedTitles.some((t) => t.includes(e.title)) || q.includes(e.title)
-      if (!sharedWords && a.intent !== 'record') assert.ok(!out.includes(e.title), `${name}: locked title "${e.title}" named for "${q}"`)
+        || recordedPlaces.some((l) => l.includes(e.title))
+      if (!sharedWords) assert.ok(!out.includes(e.title), `${name}: locked title "${e.title}" named for "${q}"`)
       assert.ok(!out.includes(catalogue[e.id]), `${name}: locked catalogue ${catalogue[e.id]} named for "${q}"`)
       assert.ok(!out.includes(e.description.slice(0, 60)), `${name}: locked text leaked for "${q}"`)
       checkedLocked++
@@ -120,5 +128,11 @@ assert.ok(rec.paragraphs.some((p) => /not (recorded|reproduced)/.test(p)), 'reco
 assert.equal(provider.ask('What is my current objective?', fresh).intent, 'next')
 assert.ok(provider.ask('What have I recorded lately?', late).citations.length > 0)
 assert.ok(['nudge', 'next'].includes(provider.ask('Which records should I reread?', late).intent))
-console.log('PASS answers objective, latest entries, open questions and recorded entries')
+assert.equal(provider.ask('Which questions are still open?', verified).paragraphs[0],
+  'Every line of inquiry your records have opened is verified in your Evidence section.')
+// Review G: keyword routing.
+assert.equal(provider.ask('are you a bot?', late).intent, 'about')
+assert.notEqual(provider.ask('how do I open the gate', late).intent, 'inquiries')
+assert.equal(provider.ask('any open questions left?', late).intent, 'inquiries')
+console.log('PASS answers objective, latest entries, open questions and recorded entries; routes bot / open-gate questions correctly')
 console.log('6 field-assistant checks passed')

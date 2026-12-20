@@ -45,10 +45,18 @@ try {
     assert.equal(await journal(page).count(), 1, 'typing J did not close the Journal')
     await cites.first().click()
     await j.locator('article.dx').waitFor()
+    // The answers survive an inspection and a tab change, and are dropped when the Journal closes.
+    await j.getByRole('tab', { name: 'Field notes' }).click()
+    assert.equal(await log.locator('article.fn-entry').count(), 2, 'answers kept after inspecting a citation')
+    await page.keyboard.press('Escape')
+    await j.waitFor({ state: 'detached' }).catch(() => {})
+    await page.getByRole('button', { name: /Journal/ }).first().click()
+    await journal(page).getByRole('tab', { name: 'Field notes' }).click()
+    assert.equal(await journal(page).locator('article.fn-entry').count(), 0, 'answers cleared when the Journal closes')
     assert.equal(await stored(page), before, 'asking questions never writes the save')
     assert.deepEqual(requests, [], 'no request leaves the local origin')
     assert.deepEqual(page.errors, [])
-    pass('discloses offline rules; answers cite entries that open in the inspector; save byte-identical; no request beyond the existing web fonts; J and G type into the field')
+    pass('discloses offline rules; answers cite entries that open in the inspector; answers kept across an inspection and cleared on close; save byte-identical; no request beyond the existing web fonts; J and G type into the field')
     await context.close()
   }
   // 2. Spoiler safety in a partial campaign: locked titles never appear, a locked catalogue number is refused.

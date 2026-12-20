@@ -1,10 +1,10 @@
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useId, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import {
   createOfflineProvider, questionFor, SUGGESTED,
   type AssistantAnswer, type AssistantContext,
 } from '../../game/assistant/fieldAssistant'
 
-interface Exchange {
+export interface FieldNotesExchange {
   n: number
   question: string
   answer: AssistantAnswer
@@ -14,6 +14,9 @@ interface FieldNotesPanelProps {
   context: AssistantContext
   /** Opens a recorded entry in the Journal's inspector. */
   onInspect: (recordId: string) => void
+  /** Held by the Journal so it survives tab changes and an inspection; cleared when the Journal closes. */
+  log: FieldNotesExchange[]
+  onLog: Dispatch<SetStateAction<FieldNotesExchange[]>>
 }
 
 const MAX_EXCHANGES = 6
@@ -23,10 +26,10 @@ const MAX_EXCHANGES = 6
  * writes to it. Questions and answers live only in this panel's memory and are dropped when the
  * Journal closes; nothing is saved or sent anywhere.
  */
-export default function FieldNotesPanel({ context, onInspect }: FieldNotesPanelProps) {
+export default function FieldNotesPanel({ context, onInspect, log, onLog }: FieldNotesPanelProps) {
   const provider = useMemo(() => createOfflineProvider(), [])
   const [draft, setDraft] = useState('')
-  const [log, setLog] = useState<Exchange[]>([])
+  const inputRef = useRef<HTMLInputElement>(null)
   const inputId = useId()
   const helpId = useId()
 
@@ -34,8 +37,10 @@ export default function FieldNotesPanel({ context, onInspect }: FieldNotesPanelP
     const q = question.trim()
     if (!q) return
     const answer = provider.ask(q, context)
-    setLog((prev) => [{ n: (prev[0]?.n ?? 0) + 1, question: q, answer }, ...prev].slice(0, MAX_EXCHANGES))
+    onLog((prev) => [{ n: (prev[0]?.n ?? 0) + 1, question: q, answer }, ...prev].slice(0, MAX_EXCHANGES))
     setDraft('')
+    // The chip or button that asked may disappear with the new follow-ups: keep focus in the panel.
+    inputRef.current?.focus({ preventScroll: true })
   }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -59,6 +64,7 @@ export default function FieldNotesPanel({ context, onInspect }: FieldNotesPanelP
         <label htmlFor={inputId} className="hj-h4 fn-label">Ask the field notes</label>
         <div className="fn-ask__row">
           <input
+            ref={inputRef}
             id={inputId}
             type="text"
             className="fn-ask__input"
@@ -69,7 +75,7 @@ export default function FieldNotesPanel({ context, onInspect }: FieldNotesPanelP
             placeholder="Objective, latest entries, a title or catalogue number"
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button type="submit" className="hj-btn" disabled={!draft.trim()}>Ask</button>
+          <button type="submit" className="hj-btn" aria-disabled={!draft.trim()}>Ask</button>
         </div>
         <p id={helpId} className="fn-help">Questions stay on this page and are cleared when the Journal closes.</p>
       </form>

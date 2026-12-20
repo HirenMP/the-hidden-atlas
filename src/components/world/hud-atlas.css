@@ -223,8 +223,11 @@
   border: 1px solid var(--atlas-hud-rule-strong);
   border-radius: 50%;
   color: var(--atlas-hud-instrument);
-  transition: transform var(--atlas-motion-reveal) var(--atlas-ease);
+  /* No easing: a bearing from atan2 jumps between -180° and 180°, and easing would spin the needle
+     the long way round. */
+  transition: none;
 }
+.world-hud-container .compass-arrow * { transition: none; }
 
 /* Instrument buttons: icon, label, key. */
 .world-hud-container .hud-right-panel { flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -243,7 +246,6 @@
 }
 .world-hud-container .world-top-bar .hud-button:hover { background: var(--atlas-charcoal-700); border-color: var(--atlas-hud-instrument); box-shadow: none; }
 .world-hud-container .world-top-bar .hud-button:active { transform: translateY(1px); }
-.world-hud-container .world-top-bar .hud-btn-icon { width: var(--atlas-control-h); padding: 0; }
 .world-hud-container .world-top-bar .hud-btn-active {
   background: var(--atlas-charcoal-700) !important;
   border-color: var(--atlas-hud-instrument) !important;
@@ -292,16 +294,18 @@ body:has(.atlas-pause:not(.inline)) .world-hud-container .world-bottom-bar {
   .world-hud-container .hud-right-panel { align-items: stretch; }
   .world-hud-container .hud-action-buttons,
   .world-hud-container .hud-field-kit { display: flex; justify-content: flex-start; }
-  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer) .hud-btn-label,
+  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer, .hud-btn-journal, .hud-btn-map) .hud-btn-label,
   .world-hud-container .world-top-bar .hud-button .hud-key { display: none; }
-  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer) { width: var(--atlas-control-h); padding: 0; }
+  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer, .hud-btn-journal, .hud-btn-map) { width: var(--atlas-control-h); padding: 0; }
+  .world-hud-container .world-top-bar :is(.hud-btn-journal, .hud-btn-map) { padding: 0 0.7rem; }
   .world-hud-container .hud-field-kit .hud-button .hud-btn-label { display: inline; }
   .world-hud-container .hud-field-kit .hud-button { width: auto !important; padding: 0 0.75rem !important; }
 }
 
 /* Minimal HUD (Settings → Field display): region, objective, prompts, Journal, Map and Pause only. */
 :root[data-hud='minimal'] .world-hud-container :is(.hud-collapsible-details, .hud-collapse-btn, .vitality-container,
-  .hud-compass-pill, .world-bottom-bar, .hud-btn-kit, .hud-field-kit, .hud-btn-settings, .hud-key, .compact-coords) {
+  .hud-compass-pill, .world-bottom-bar, .hud-btn-kit, .hud-field-kit, .hud-btn-settings, .compact-coords),
+:root[data-hud='minimal'] .world-hud-container .world-top-bar .hud-key {
   display: none !important;
 }
 
@@ -339,4 +343,32 @@ body:has(.atlas-pause:not(.inline)) .world-hud-container .world-bottom-bar {
 .world-hud-container .hint-pipe { color: var(--atlas-hud-rule-strong); }
 @media (max-width: 600px) {
   .world-hud-container .forest-hint-pill { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+}
+
+/* Iteration 3: the distance reads beside the needle at any width, and on mid-size screens the
+   compass keeps its own width instead of stretching into a strip. */
+.world-hud-container .world-top-bar .hud-compass-pill { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 1100px) and (min-width: 601px) and (min-height: 541px) {
+  .world-hud-container .world-top-bar > .hud-compass-pill { align-self: flex-start; min-width: 18rem; }
+  .world-hud-container .hud-action-buttons { justify-content: flex-end; }
+}
+
+/* Minimal HUD hides the key-hint bar, which also reserved the space above Pause: keep that space
+   so the prompt never slides under the Pause control. */
+:root[data-hud='minimal'] body:has(.atlas-pause:not(.inline)) .world-hud-container {
+  padding-bottom: calc(3.6rem + env(safe-area-inset-bottom));
+}
+/* The field kit keeps its words at every width: weather, sound and key hints are not obvious icons. */
+@media (max-width: 600px), (max-height: 540px) {
+  .world-hud-container .world-top-bar .hud-field-kit .hud-button .hud-btn-label { display: inline; }
+  .world-hud-container .world-top-bar .hud-field-kit .hud-button { width: auto; padding: 0 0.75rem; }
+}
+
+/* Review C6: toggles keep a visible state when forced colours strip backgrounds and shadows. */
+@media (forced-colors: active) {
+  .world-hud-container .hud-btn-active { outline: 2px solid Highlight; outline-offset: -4px; }
+}
+/* Review C (older bug): in high contrast the prompt slip turns dark, so its words turn light. */
+:root[data-contrast='high'] .world-hud-container .forest-prompt :is(.prompt-site-name, .prompt-status-line, .prompt-landmark-hint) {
+  color: #fffaf0;
 }

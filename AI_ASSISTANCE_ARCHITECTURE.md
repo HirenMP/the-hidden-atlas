@@ -30,17 +30,17 @@ browser."* No text calls these answers AI, live or otherwise.
 | `src/components/journal/FieldNotesPanel.tsx` | Notebook-style panel: suggested questions, a text field, an answer log, cited entries |
 | `src/components/quest/QuestJournal.tsx` | Adds the `Field notes` tab; passes story, quests, active mission and investigation state |
 | `src/components/journal/journal.css` | `.fn-*` styles on the Journal tokens |
-| `test-field-assistant.mjs` | Node suite: 6 checks across fresh, Chapter-5-partial and completed campaigns |
-| `test-field-notes-browser.mjs` | Browser suite: 3 scenarios (disclosure and save integrity, spoiler safety, 390 px and reduced motion) |
+| `test-field-assistant.mjs` | Node suite: 6 checks across five campaign states |
+| `test-field-notes-browser.mjs` | Browser suite: 3 scenarios (disclosure, answers kept across an inspection and cleared on close, save integrity; spoiler safety; 390 px and reduced motion) |
 
 ## 3. Guarantees and how they are checked
 
 | Guarantee | Mechanism | Check |
 |---|---|---|
-| **Read-only** | The provider receives `AssistantContext` (story, quests, active mission id, verified deduction ids) and returns a new answer object. It has no setter, storage handle or dispatcher. | Node §1: 131 questions × 3 states against a deep-frozen context; browser §1: the stored save is byte-identical after asking |
+| **Read-only** | The provider receives `AssistantContext` (story, quests, active mission id, verified deduction ids) and returns a new answer object. It has no setter, storage handle or dispatcher. | Node §1: 131 questions × 5 states (fresh, Chapter 5 partial, completed, an active mission, every line verified) against a deep-frozen context; browser §1: the stored save is byte-identical after asking |
 | **Deterministic** | No randomness, time or network. Matching is ordered keyword rules | Node §2 |
-| **Spoiler-safe** | Records come only from `getRecordedRecords()`. A title or catalogue lookup searches recorded entries only. A locked catalogue number gets a fixed refusal that names nothing | Node §3: 16,244 locked-record checks; browser §2: 37 locked records in a partial campaign never named |
-| **Never solves** | Lines of inquiry show their `question` only. The supported reading, conclusion and basis are never read by the provider | Node §4: no supported reading or conclusion text in any answer |
+| **Spoiler-safe** | Records come only from `getRecordedRecords()`. A title or catalogue lookup searches recorded entries only. A locked catalogue number gets a fixed refusal that names nothing | Node §3: 25,021 locked-record checks; browser §2: 37 locked records in a partial campaign never named |
+| **Never solves** | Lines of inquiry show their `question` only. The supported reading, conclusion and basis are never read by the provider. The nudge names the records a line *requires*, the same records the Inspector already links to that line; it never says which reading they support | Node §4: no supported reading or conclusion text in any answer |
 | **Honest** | `mode: 'offline-rules'`, `source: 'offline-rules'` on every answer; disclosure shown permanently | Node §5; browser §1 |
 | **Private** | Questions are matched in memory, capped at 200 characters, never stored. The log holds at most 6 exchanges and is dropped when the Journal closes | Browser §1: no request leaves the origin apart from the page's existing web-font stylesheet |
 | **No progression effect** | Nothing awards XP, relics, records or deductions; quests and saves are untouched | Read-only checks above; full regression (premium Phase 18) |
@@ -78,10 +78,22 @@ following:
 5. **Same tests.** `test-field-assistant.mjs` sections 3–5 run against it with a recorded or stubbed
    transport. It must never become a required dependency: the game stays fully playable offline.
 
-## 6. Limits
+## 6. Independent review
+
+Review G (premium Phase 13) ran an adversarial probe of 927,360 questions over every recording-progress
+prefix, leave-one-out and single-record state, both quest sets, every active-mission id and three sets of
+verified deductions. It found no cited unrecorded record, no locked catalogue number, description, reading,
+conclusion or follow-up, no inquiry shown before it opened, and no claim to be AI. Its low findings (test
+gaps, keyword misroutes for "are you a bot" and "open the gate") are fixed and covered by the Node suite.
+It also noted that an active-mission id for a locked mission would be named. That matches the HUD tracker,
+and the game refuses to set a locked mission active, so this is not a new exposure.
+
+## 7. Limits
 
 * The matching is keyword-based. A question it cannot place gets a fixed "did not match" reply and the
   suggested questions. It does not paraphrase or summarise beyond the first sentence of a recorded entry.
 * The objective answer uses the same active-mission choice as the HUD (`getActiveQuest`). When no mission is
   active it points to the Map and the Missions section.
 * The panel is English-only, like the rest of the game text.
+* The Field notes tab ships in the Journal's chunk (about 15 KB of source). Lazy-loading it is a possible
+  later optimisation; everything it imports is already loaded by the Journal.

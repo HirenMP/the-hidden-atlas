@@ -267,26 +267,26 @@ const WorldHUD = memo(function WorldHUD({
             {onToggleTouchControls && (
               <button
                 type="button"
-                className={`hud-button hud-btn-icon ${showTouchControls ? 'hud-btn-active' : ''}`}
+                className={`hud-button hud-btn-touch ${showTouchControls ? 'hud-btn-active' : ''}`}
                 onClick={onToggleTouchControls}
                 title="Toggle Virtual Touch Controls"
                 aria-label="Touch controls"
                 aria-pressed={showTouchControls}
               >
-                <HudIcon name="touch" />
+                <HudIcon name="touch" /><span className="hud-btn-label">Touch</span>
               </button>
             )}
             {/* Occasional controls sit in the field kit so they do not crowd the view. */}
             <button
               type="button"
-              className={`hud-button hud-btn-icon hud-btn-kit ${isKitOpen ? 'hud-btn-active' : ''}`}
+              className={`hud-button hud-btn-kit ${isKitOpen ? 'hud-btn-active' : ''}`}
               onClick={() => setIsKitOpen((open) => !open)}
               title="Field kit: weather, sound and key hints"
               aria-label="Field kit"
               aria-expanded={isKitOpen}
               aria-controls="hud-field-kit"
             >
-              <HudIcon name="kit" />
+              <HudIcon name="kit" /><span className="hud-btn-label">Kit</span>
             </button>
             {onSwitchTo3D && (
               <button type="button" className="hud-button hud-btn-renderer" onClick={onSwitchTo3D}>
@@ -303,13 +303,13 @@ const WorldHUD = memo(function WorldHUD({
                 title="Toggle Forest Rain / Mist [R]"
                 aria-keyshortcuts="R"
               >
-                <HudIcon name={isRaining ? 'rain' : 'mist'} /><span className="hud-btn-label">{isRaining ? 'Rain' : 'Mist'}</span><kbd className="hud-key">R</kbd>
+                <HudIcon name={isRaining ? 'rain' : 'mist'} /><span className="hud-btn-label">Weather: {isRaining ? 'rain' : 'mist'}</span><kbd className="hud-key">R</kbd>
               </button>
             )}
             {onToggleAudio && (
               <button
                 type="button"
-                className="hud-button hud-btn-audio"
+                className={`hud-button hud-btn-audio ${isAudioMuted ? 'hud-btn-active' : ''}`}
                 onClick={onToggleAudio}
                 title={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
                 aria-pressed={isAudioMuted}
@@ -529,7 +529,7 @@ const WorldHUD = memo(function WorldHUD({
                 <span className="hint-pipe" aria-hidden="true">|</span>
                 <span className="hint-group">
                   <span className="key-cap">G</span>
-                  <span className="hint-label">Graphics</span>
+                  <span className="hint-label">Settings</span>
                 </span>
               </>
             )}

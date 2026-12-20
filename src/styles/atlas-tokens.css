@@ -135,7 +135,7 @@
   --atlas-sheet-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 22px 48px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
 
   /* ---- HUD: instruments laid over the live scene ---- */
-  --atlas-hud-bg: rgba(20, 26, 28, 0.78);
+  --atlas-hud-bg: rgba(20, 26, 28, 0.86); /* ≥4.5:1 for muted HUD text even over pale scenery */
   --atlas-hud-bg-solid: var(--atlas-charcoal-900);
   --atlas-hud-ink: var(--atlas-bone);          /* 13.8:1 on charcoal */
   --atlas-hud-ink-muted: #b5ae9c;              /* 8.0:1 on charcoal */

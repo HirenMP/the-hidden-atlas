@@ -105,7 +105,7 @@ function answerNext(ctx: AssistantContext): AssistantAnswer {
   if (!quest || quest.state === 'completed') {
     return answer('next', [
       'No mission is active in your notebook.',
-      'Open the Map [M] to choose a recorded site, or the Missions section of the Journal to set one.',
+      'Set one in the Missions section of the Journal, or close the Journal and open the Map [M] to choose a recorded site.',
     ], [], ['recent', 'inquiries'])
   }
   const step = quest.objectives.find((o) => !o.isCompleted)
@@ -183,10 +183,10 @@ function findRecord(question: string, recorded: readonly JournalRecord[]): Journ
 }
 
 const KEYWORDS: ReadonlyArray<[AssistantIntent, RegExp]> = [
-  ['about', /\b(how do (you|these)|who are you|what are you|are you (an )?ai|about)\b/],
+  ['about', /\b(how do (you|these)|who are you|what are you|are you (an? )?(ai|bot|robot|human)|about)\b/],
   ['nudge', /\b(stuck|nudge|hint|reread|re-read|which records?)\b/],
-  ['inquiries', /\b(open|unresolved|inquir|question|deduc|mystery|mysteries)\w*/],
-  ['recent', /\b(recent|latest|lately|new|found|recorded)\b/],
+  ['inquiries', /\b(unresolved|inquir\w*|questions?|deduc\w*|myster\w*|open (lines?|questions?|leads?))\b/],
+  ['recent', /\b(recent\w*|latest|lately|recorded|what (did|have) i (found|find|recorded|record))\b/],
   ['next', /\b(next|objective|where|goal|mission|what now|do now|go)\b/],
 ]
 

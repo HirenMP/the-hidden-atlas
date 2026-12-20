@@ -1013,7 +1013,9 @@ dialog.expedition-layer {
 .expedition-card button:is(:hover,:focus-visible), .atlas-pause:is(:hover,:focus-visible) {
   color: var(--atlas-hud-ink); background: var(--atlas-charcoal-700); border-color: var(--atlas-bronze-300);
 }
-.expedition-card button:focus-visible, .atlas-pause:focus-visible { outline: 3px solid var(--atlas-focus); outline-offset: 2px; }
+/* Same focus treatment as the Home menu: a fine bronze rule, one amber mark per view. */
+.expedition-card button:focus-visible, .atlas-pause:focus-visible { outline: 2px solid var(--atlas-bronze-300); outline-offset: 2px; }
+:root[data-contrast='high'] :is(.expedition-card button, .atlas-pause):focus-visible { outline: 3px solid var(--atlas-focus); }
 .expedition-card button:active, .atlas-pause:active { transform: translateY(1px); }
 .atlas-pause:not(.inline):active { transform: translateX(-50%) translateY(1px); }
 /* Premium sheet (PREMIUM_VISUAL_DIRECTION.md §5): an instrument panel; the primary carries an amber bar, not a fill. */

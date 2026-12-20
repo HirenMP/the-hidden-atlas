@@ -206,8 +206,8 @@ export default function SettingsModal({
             <span>Minimal HUD</span>
           </label>
           <p className="st-help">
-            Keeps the region, current objective, prompts, Journal, Map and Pause on screen and hides the rest.
-            Settings stays on G and in Pause; weather stays on R. Saved on this device, not in your expedition.
+            Keeps the region, current objective, prompts, Journal, Map, touch controls, the 2D/3D switch and Pause on screen, and hides the rest.
+            Settings stays on G and in Pause; weather stays on R; sound is in Settings → Audio. Saved on this device, not in your expedition.
           </p>
         </section>
 

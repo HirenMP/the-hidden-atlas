@@ -11,7 +11,7 @@ import MissionsPage from '../journal/MissionsPage'
 import type { MissionFilter } from '../journal/MissionsPage'
 import RecordCard from '../journal/RecordCard'
 import DiscoveryInspector from '../journal/DiscoveryInspector'
-import FieldNotesPanel from '../journal/FieldNotesPanel'
+import FieldNotesPanel, { type FieldNotesExchange } from '../journal/FieldNotesPanel'
 import { useInvestigation } from '../../game/investigation/investigationContext'
 import { CLASS_LABEL, describeDiscovery, latestRecorded } from '../../game/discovery/discovery'
 import {
@@ -121,6 +121,13 @@ export default function QuestJournal({
   const [inspectId, setInspectId] = useState<string | null>(null)
   // Evidence-board working surface: which records are on the comparison table. Session-only.
   const [boardPins, setBoardPins] = useState<string[]>([])
+  // Field notes answers: kept across tabs and inspections, dropped when the Journal closes.
+  const [notesLog, setNotesLog] = useState<FieldNotesExchange[]>([])
+  const [notesOpenedWith, setNotesOpenedWith] = useState(isOpen)
+  if (notesOpenedWith !== isOpen) {
+    setNotesOpenedWith(isOpen)
+    if (!isOpen) setNotesLog([])
+  }
   const [boardView, setBoardView] = useState<BoardView>('workbench')
   const pageRef = useRef<HTMLDivElement>(null)
   const bookRef = useRef<HTMLDivElement>(null)
@@ -668,6 +675,8 @@ export default function QuestJournal({
               <FieldNotesPanel
                 context={{ story, quests, activeQuestId, investigation }}
                 onInspect={inspect}
+                log={notesLog}
+                onLog={setNotesLog}
               />
             )}
           </div>

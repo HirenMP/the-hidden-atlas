@@ -72,7 +72,7 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
   cursor: pointer;
 }
 .hj-btn--primary { background: var(--hj-ink); color: var(--hj-paper); }
-.hj-btn:disabled { opacity: 0.6; cursor: default; }
+.hj-btn:disabled, .hj-btn[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .hj-close:hover, .hj-btn:hover:not(:disabled), .hj-seg__btn:hover { background: rgba(29, 37, 40, 0.1); }
 .hj-btn--primary:hover:not(:disabled) { background: #2b363a; }
 .hj-book :is(button, input, select, [tabindex]):focus-visible,
@@ -388,8 +388,8 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 .fn-ask { margin-bottom: var(--atlas-space-3); }
 .fn-label { display: block; margin-top: 0; }
 .fn-ask__row { display: flex; gap: var(--atlas-space-2); }
-.fn-ask__input { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--atlas-space-3); font: inherit; color: var(--hj-ink); background: var(--atlas-ivory-50, #f1ece0); border: 1px solid var(--hj-ink); border-radius: var(--atlas-radius-sm); }
-.fn-ask__input:focus-visible { outline: 3px solid var(--atlas-focus, #2c5a6a); outline-offset: 2px; }
+.fn-ask__input { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--atlas-space-3); font: inherit; color: var(--hj-ink); background: #f2f0e6; border: 1px solid var(--hj-ink); border-radius: var(--atlas-radius-sm); }
+.fn-ask__input:focus-visible { outline: 3px solid var(--hj-focus); outline-offset: 2px; }
 .fn-help { margin: var(--atlas-space-1) 0 0; font-size: 0.82rem; color: var(--hj-muted); }
 .fn-suggest { display: flex; flex-wrap: wrap; gap: var(--atlas-space-2); margin-bottom: var(--atlas-space-4); }
 .fn-chip { min-height: 44px; font-weight: 500; }
