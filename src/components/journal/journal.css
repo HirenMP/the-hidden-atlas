@@ -381,3 +381,27 @@ dialog.hj-dialog[open] { display: flex; align-items: center; justify-content: ce
 .hj-wb__item .hj-cat { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.72rem; }
 .hj-wb__item-title { grid-column: 1; align-self: center; }
 .hj-wb__item .hj-wb__pin { grid-column: 2; grid-row: 2; }
+
+/* Field notes (offline, rule-based helper). A notebook page, not a chat window. */
+.fn-panel { max-width: 46rem; }
+.fn-disclosure { margin: 0 0 var(--atlas-space-4); color: var(--hj-muted); font-size: 0.92rem; border-left: 3px solid var(--hj-rule); padding-left: var(--atlas-space-3); }
+.fn-ask { margin-bottom: var(--atlas-space-3); }
+.fn-label { display: block; margin-top: 0; }
+.fn-ask__row { display: flex; gap: var(--atlas-space-2); }
+.fn-ask__input { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--atlas-space-3); font: inherit; color: var(--hj-ink); background: var(--atlas-ivory-50, #f1ece0); border: 1px solid var(--hj-ink); border-radius: var(--atlas-radius-sm); }
+.fn-ask__input:focus-visible { outline: 3px solid var(--atlas-focus, #2c5a6a); outline-offset: 2px; }
+.fn-help { margin: var(--atlas-space-1) 0 0; font-size: 0.82rem; color: var(--hj-muted); }
+.fn-suggest { display: flex; flex-wrap: wrap; gap: var(--atlas-space-2); margin-bottom: var(--atlas-space-4); }
+.fn-chip { min-height: 44px; font-weight: 500; }
+.fn-log { display: flex; flex-direction: column; gap: var(--atlas-space-3); }
+.fn-entry { border-top: 1px dotted var(--hj-rule); padding-top: var(--atlas-space-3); }
+.fn-entry:first-child { border-top: 0; padding-top: 0; }
+.fn-q { margin: 0 0 var(--atlas-space-2); font-style: italic; }
+.fn-a { border-left: 3px solid var(--hj-ink); padding-left: var(--atlas-space-3); }
+.fn-a p { margin: 0 0 var(--atlas-space-2); }
+.fn-cites { list-style: none; margin: 0; padding: 0; }
+.fn-cite { min-height: 44px; display: inline-flex; align-items: center; gap: var(--atlas-space-2); text-align: left; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .fn-entry:first-child { animation: fn-in var(--atlas-motion-reveal, 220ms) ease-out; }
+}
+@keyframes fn-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

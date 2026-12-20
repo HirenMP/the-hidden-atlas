@@ -11,6 +11,8 @@ import MissionsPage from '../journal/MissionsPage'
 import type { MissionFilter } from '../journal/MissionsPage'
 import RecordCard from '../journal/RecordCard'
 import DiscoveryInspector from '../journal/DiscoveryInspector'
+import FieldNotesPanel from '../journal/FieldNotesPanel'
+import { useInvestigation } from '../../game/investigation/investigationContext'
 import { CLASS_LABEL, describeDiscovery, latestRecorded } from '../../game/discovery/discovery'
 import {
   KIND_LABEL,
@@ -51,6 +53,7 @@ type TabId =
   | 'history'
   | 'evidence'
   | 'chronicle'
+  | 'fieldnotes'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'index', label: 'Index' },
@@ -61,6 +64,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'history', label: 'History' },
   { id: 'evidence', label: 'Evidence' },
   { id: 'chronicle', label: 'Chronicle' },
+  { id: 'fieldnotes', label: 'Field notes' },
 ]
 
 const TAB_BY_CATEGORY: Record<CodexCategory, TabId> = {
@@ -123,6 +127,7 @@ export default function QuestJournal({
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
 
   const story = storyState ?? createInitialStoryState()
+  const { state: investigation } = useInvestigation()
   const dialogRef = useGameDialog(isOpen)
 
   // showModal() focuses the first focusable control, which would be the search field. When the
@@ -659,6 +664,12 @@ export default function QuestJournal({
               </>
             )}
             {view === 'chronicle' && renderChronicle()}
+            {view === 'fieldnotes' && (
+              <FieldNotesPanel
+                context={{ story, quests, activeQuestId, investigation }}
+                onInspect={inspect}
+              />
+            )}
           </div>
         </div>
       </div>
