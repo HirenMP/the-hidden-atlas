@@ -161,3 +161,11 @@ Guardrails: keep puzzle fields readable (grade and fog never applied inside puzz
 
 ## 7. Review checklist for any new scene or screen
 1. Is there a clear focal point and three depth planes? 2. Is the light motivated, with colour temperature doing storytelling? 3. Do materials show believable age and use? 4. Is there one human/archaeological trace? 5. Is it regionally specific, not generic? 6. Is the interface minimal and readable? 7. Are state and puzzle cues independent of colour/glow? 8. Are all assets licence-verified and within budget? 9. Does it degrade gracefully on low presets and with reduced motion?
+
+## Addendum: interface layer (premium pass)
+
+The premium pass (PREMIUM_VISUAL_DIRECTION.md) keeps this direction for scenes and applies the same
+restraint to the interface: ivory paper and ink for the Journal, charcoal and bronze for field
+instruments, no glow, no neon and no emoji. The retired radar, neon region title and "energy signature"
+copy came out of the HUD for the same reason this document gives for scenes: no ornament for its own sake.
+No AI-generated or external imagery was added (ASSET_ATTRIBUTIONS.md §9).

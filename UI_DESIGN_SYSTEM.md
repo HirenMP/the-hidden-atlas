@@ -243,3 +243,31 @@ The pause sheet uses atlas ink, brass borders, paper text and 44 px minimum acti
 - **Touch targets:** under `@media (pointer: coarse)` the minimap and HUD collapse toggles are at least 44 × 44 px. Icon-only buttons carry an accessible name (for example "Open full expedition map").
 - **Scene loading:** 3D scenes load on demand. While one loads, show the plain status "Preparing the 3D scene…" (`.scene-chunk-loading`, centred small caps on the night surface, `role="status"`). Never show a blank canvas or invented progress.
 - **Escape in the atlas:** with no dialog open, Escape steps back one atlas level (basin → global → field). A selected site in the basin survey is cleared first.
+
+## 20. Premium pass: field instruments, journal rows, field notes
+
+Branch `design/premium-experience`. The identity is set out in PREMIUM_VISUAL_DIRECTION.md: an
+illustrated expedition journal. This pass changes the interface layer only; D-004 still governs scenes.
+
+- **Tokens.** `src/styles/atlas-tokens.css` adds a semantic layer of primitives (ivory, charcoal, slate,
+  bronze, stone, forest, mineral, amber, earth) and roles: `--atlas-sheet-*`, `--atlas-hud-*`,
+  `--atlas-mark-*`, type roles, `--atlas-control-h` (44 px) and motion durations (press 110 ms, reveal
+  220 ms, notice 320 ms, scene 600 ms). Every motion token is zero under reduced motion. High contrast
+  overrides the HUD and sheet roles too. `--atlas-hud-bg` is opaque enough (0.86) for muted text to stay at
+  or above 4.5:1 over pale scenery.
+- **Icons.** Field icons are original thin-line SVG (`HudIcon.tsx`): 18 px, `currentColor`, always
+  `aria-hidden`, and always paired with words or an accessible name. Emoji are not used as icons anywhere in
+  the HUD or temple HUDs.
+- **Instrument buttons.** Words, then the key as a small `kbd`. Toggles use `aria-pressed`; the field kit
+  uses `aria-expanded` and `aria-controls`. Below 600 px, secondary instruments fall back to icons, while
+  Journal, Map and the kit contents keep their words. Under forced colours an active toggle gets a
+  Highlight outline.
+- **Sheet focus.** On dark sheets (Home menu, Pause): a 2 px bronze rule plus the entry's own mark. High
+  contrast restores the 3 px focus colour. On paper: `--hj-focus`.
+- **Journal rows.** Catalogue numbers sit on the title line (index) or span the row above it (evidence
+  workbench); they never wrap into stacked mono lines.
+- **Field notes.** An offline helper on a Journal tab, labelled "rules, not AI". Answers are a notebook log
+  (`role="log"`), cite recorded entries as inspectable links, survive tab changes and are cleared when the
+  Journal closes. See AI_ASSISTANCE_ARCHITECTURE.md.
+- **Minimal HUD.** A device preference (`minimalHud` in `tideline_audio_prefs_v1`, never in the save),
+  mirrored to `:root[data-hud='minimal']`.

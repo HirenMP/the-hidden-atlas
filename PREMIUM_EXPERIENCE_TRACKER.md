@@ -53,22 +53,40 @@ comparison report.
 
 | Priority | Item | Phase | Status |
 |---|---|---|---|
-| P1 | Field HUD rebuild: one stats location, line icons, quiet field-instrument styling, contextual details, no overlap with Pause | 5 | pending |
-| P1 | Minimal-HUD preference (device setting) | 5 / 16 | pending |
-| P1 | Semantic token layer (paper, ink, slate, bronze, stone, forest, mineral, amber, earth; type, space, motion) | 2 | pending |
-| P1 | Offline expedition assistant (deterministic, spoiler-safe, read-only) | 12 | pending |
-| P2 | Pause sheet: primary by ember bar; consistent sheet styling | 3 / 15 | pending |
-| P2 | Journal index and Evidence list layout (catalogue column, metadata line) | 6 | pending |
-| P2 | Discovery notice placement clear of the HUD | 7 | pending |
-| P2 | Temple HUD emoji to line icons | 5 | pending |
-| P3 | Home caption clipping and focus ring weight | 3 | pending |
-| P3 | Atlas: quieter close control; keyboard pan and zoom parity check | 4 | pending |
-| P3 | Microinteractions (press, focus, sheet open) honouring reduced motion | 15 | pending |
-| P3 | Settings grouping | 16 | pending |
+| P1 | Field HUD rebuild: one stats location, line icons, quiet field-instrument styling, contextual details, no overlap with Pause | 5 | done `2b9d01a`, `8481d25` |
+| P1 | Minimal-HUD preference (device setting) | 5 / 16 | done `2b9d01a`; Pause clearance fixed `8481d25` |
+| P1 | Semantic token layer (paper, ink, slate, bronze, stone, forest, mineral, amber, earth; type, space, motion) | 2 | done `2127b5d` |
+| P1 | Offline expedition assistant (deterministic, spoiler-safe, read-only) | 12 | done `b08daa1`, `8481d25` |
+| P2 | Pause sheet: primary by ember bar; consistent sheet styling | 3 / 15 | done `2b9d01a`; focus rule `8481d25` |
+| P2 | Journal index and Evidence list layout (catalogue column, metadata line) | 6 | done `0557232` |
+| P2 | Discovery notice placement clear of the HUD | 7 | resolved by removing the duplicate centre stats card (`2b9d01a`); discovery suites pass |
+| P2 | Temple HUD emoji to line icons | 5 | done `2b9d01a` (emoji removed; temple HUD keeps its words) |
+| P3 | Home caption clipping and focus ring weight | 3 | focus ring done `a5e4c8a`; the caption was not clipped on the current build at 1280×720 |
+| P3 | Atlas: quieter close control; keyboard pan and zoom parity check | 4 | not changed: the Atlas suites already cover keyboard, pointer and touch; the close control depends on the held sheet redraw |
+| P3 | Microinteractions (press, focus, sheet open) honouring reduced motion | 15 | done: press offset on sheet and HUD buttons, field-notes entry reveal, all zeroed under reduced motion |
+| P3 | Settings grouping | 16 | done: new "Field display" group; other settings already grouped and working |
 | Hold | Basin sheet redraw; production key art; asset compression | — | needs a decision or approval |
 
 ## Phase log
 
 | Phase | Status | Commit |
 |---|---|---|
-| 0 Checkpoint and audit | done | (phase 0 commit) |
+| 0 Checkpoint and audit | done | `163935f` |
+| 1 Creative direction, 2 Tokens | done | `2127b5d` |
+| 3 Home | focus rule; working flows unchanged | `a5e4c8a` |
+| 4 Atlas | no change (see backlog) | — |
+| 5 Field HUD | done | `2b9d01a` |
+| 6 Journal and Evidence presentation | done | `0557232` |
+| 7 Discovery presentation | no code change needed; verified by discovery suites | — |
+| 8 Puzzle presentation | completion copy only; no logic change | `a5e4c8a` |
+| 9 Cinematics and transitions | no change: the overnight lazy-scene fallback already prevents blank screens; no new dialogue | — |
+| 10 3D polish | not attempted (see PREMIUM_EXPERIENCE_REPORT.md §6) | — |
+| 11 AI asset tooling audit | done: no generation used | `35705f7` |
+| 12 Offline assistant | done | `b08daa1`, `35705f7` |
+| 13 Independent reviews A–G | done: three read-only review agents; fixes applied | `8481d25` |
+| 14 Screenshot iterations | three iterations plus a fourth on HUD states | `8481d25` |
+| 15 Microinteractions | done within phases 5, 12 and 13 | — |
+| 16 Settings grouping | done | `2b9d01a` |
+| 17 Performance guardrails | done: startup unchanged; dead CSS removed | `6be56b5` |
+| 18 Full regression | see PREMIUM_EXPERIENCE_REPORT.md §5 | — |
+| 19 Documents and publication | this commit set | — |

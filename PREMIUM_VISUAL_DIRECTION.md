@@ -90,20 +90,30 @@ Motion is short and physical, using the `--atlas-motion-*` tokens:
 Every token collapses to 0 under `prefers-reduced-motion` or the in-game Reduce motion setting. Nothing
 loops for attention. Nothing moves while the player reads.
 
-## 7. Field HUD (Phase 5)
+## 7. Field HUD (Phase 5, as built)
 
 The default layout:
 
 * **Upper left:** the region name in engraved caps, the objective line, and stamina and vitality as thin
   rules.
-* **Upper right:** a single row of labelled instrument buttons (Journal, Map, Settings, Touch) plus a
-  "Field kit" disclosure for weather, sound, key hints and Home. The renderer switch stays visible.
-* **Upper centre:** a compass line naming the nearest recorded site, with a bearing taken only from
-  verified game coordinates.
-* **Lower centre:** contextual key hints, which keep clear of the Pause control.
+* **Upper right:** one row of labelled instrument buttons: Journal, Map, Settings, Touch, and **Kit**, a
+  disclosure for weather, sound and key hints. The renderer switch stays visible. Home is not in the kit:
+  the old HUD "Sanctum" button only ever opened Pause, and Pause (always on screen) holds Return to Home.
+* **Upper centre:** a compass line naming the nearest recorded site and its distance, with a needle whose
+  bearing is taken only from the site's mapped coordinates. The needle does not ease between readings,
+  so it never spins the long way round.
+* **Lower centre:** key hints, grouped so a key never wraps away from its meaning, kept clear of Pause.
+  Hidden on coarse pointers, where the keys mean nothing.
+
+At 600 px and below, Settings, Touch and Kit become icons with their accessible names. Journal and Map
+keep their words, and so does everything inside the kit.
 
 Rank, XP and relic count live in one place, the expandable details. **Minimal HUD**, a device preference,
-keeps only the region, the objective line, prompts, Pause, Journal and Map.
+keeps the region, the objective line, prompts, Journal, Map, touch controls, the 2D/3D switch and Pause.
+It reserves the space above Pause, so prompts never slide under it.
+
+HUD panels use `--atlas-hud-bg` at 0.86 opacity. That keeps muted HUD text at or above 4.5:1 even over a
+pale sky.
 
 ## 8. What this direction will not do
 
