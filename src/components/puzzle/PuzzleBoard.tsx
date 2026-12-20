@@ -288,7 +288,7 @@ function PuzzleBoard({
           role="status"
           aria-live="polite"
         >
-          <span className="completion-badge">{flow ? '✦ BASIN BALANCED ✦' : '✦ ANCIENT GATE RESTORED ✦'}</span>
+          <span className="completion-badge">{flow ? 'Basin balanced' : 'Ancient gate restored'}</span>
           <h3 className="completion-title">{completionCopy?.title ?? 'Pathway Awakening Complete!'}</h3>
           <p className="completion-desc">
             {completionCopy?.description ??
@@ -297,7 +297,7 @@ function PuzzleBoard({
 
           <div className="completion-actions">
             <button type="button" className="completion-next-button" onClick={handleNextClick}>
-              {completionCopy?.nextLabel ?? (hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map ✦')}
+              {completionCopy?.nextLabel ?? (hasNextSection ? 'Move to Next Section →' : 'Return to Adventure Map')}
             </button>
 
             {onReturnToMap && (

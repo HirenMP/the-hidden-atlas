@@ -133,10 +133,14 @@
 .atlas-entry:active { background: rgba(233, 224, 203, 0.14); }
 .atlas-entry:focus-visible,
 .atlas-sheet__close:focus-visible {
-  outline: 3px solid var(--atlas-focus);
-  outline-offset: -3px;
+  /* Premium pass (A8): a fine bronze rule instead of a heavy amber box; the entry's own left
+     mark shows as well, so focus is carried by two cues, not by weight. */
+  outline: 2px solid var(--atlas-bronze-300, #d3b27a);
+  outline-offset: -2px;
   background: rgba(233, 224, 203, 0.1);
 }
+.atlas-entry:focus-visible::before { transform: scaleY(1); }
+:root[data-contrast='high'] .atlas-entry:focus-visible { outline: 3px solid var(--atlas-focus); outline-offset: -3px; }
 .atlas-sheet__close:focus-visible { outline-offset: 2px; }
 
 /* ---------- Survey caption (archival photo caption) ---------- */
