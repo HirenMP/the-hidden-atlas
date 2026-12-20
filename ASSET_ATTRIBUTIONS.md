@@ -128,3 +128,22 @@ AI-generated art is permitted for original fictional key art, loading screens, e
 | File | Tool/version | Date | Brief | References | Terms | Approver | Status |
 |---|---|---|---|---|---|---|---|
 | _(none yet)_ | | | | | | | |
+
+## 9. Premium interface pass (design/premium-experience): no AI-generated or external assets
+
+Audited in premium Phase 11. **No AI image, audio, video or 3D generation was used, and no external asset
+was added.** The AI-generation table above stays empty.
+
+* The session exposed connectors to two hosted generation services (an image/video/3D generator and a
+  design-template service). Both need an account, and their generation is billed or credit-based. Using
+  them would also have meant uploading project material to a third party. The brief forbids sign-ups,
+  paid usage and unapproved uploads, so neither was called. No Higgsfield or Canva tool was invoked.
+* New visuals in this pass are original hand-written SVG and CSS:
+  * `src/components/world/HudIcon.tsx`: 14 thin-line field icons (journal, map, settings, touch, keys,
+    home, kit, mist, rain, sound, muted, needle, contour, act). They are original geometry drawn in code,
+    with no traced or third-party icon set.
+  * HUD, pause sheet, Journal and field-notes styling are CSS on the existing token system
+    (`src/styles/atlas-tokens.css`).
+* Existing, unchanged dependency: `src/index.css` imports Inter, Outfit and JetBrains Mono from Google
+  Fonts (SIL Open Font License 1.1). This predates the premium pass. It is the only off-origin request the
+  page makes, and it carries no game data.
