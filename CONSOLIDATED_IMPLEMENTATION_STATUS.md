@@ -130,3 +130,29 @@ Development branch `development/overnight-expedition-polish`, from `4dbb9e4`. No
   - 3D asset weight.
   - An uninterrupted fresh playthrough of Chapters 4–6.
   - The intermittent cases: multi-tab D, Last Sanctuary `flat`, and the atlas v4 owner.
+
+## Premium experience pass
+
+Development branch `design/premium-experience`, from `ae2d0d8`. Not merged; not release-ready. See
+PREMIUM_EXPERIENCE_REPORT.md.
+
+- **Implemented.**
+  - The expedition-journal identity and a semantic token layer.
+  - A rebuilt field HUD: line icons, one stats location, a nearest-site compass from mapped coordinates,
+    and a Field kit. Key hints stay clear of Pause.
+  - A Minimal HUD device preference.
+  - Pause sheet, Journal index and evidence rows, and Home focus restyled.
+  - An offline, rule-based **Field notes** tab in the Journal: deterministic, read-only, spoiler-safe and
+    labelled "rules, not AI" (AI_ASSISTANCE_ARCHITECTURE.md).
+- **Unchanged.** Save v6 and its key, catalogue numbers, discovery IDs, quests, puzzles, rewards and canon.
+  No AI-generated or external assets (ASSET_ATTRIBUTIONS.md §9).
+- **Reviewed.** Three independent read-only agents covered reviews A–G. They found no high-severity issue,
+  and the verified medium ones are fixed.
+- **Passed.** TypeScript, lint, build, all 17 Node suites (including the new field-assistant suite) and 21 of 23 browser suites, including the new field-notes suite, on the final build.
+  - The other two are the pre-existing intermittents: atlas v4 owner, and Last Sanctuary `world`.
+  - In five reruns they failed 4 and 2 times on this build, against 3 and 1 times on `ae2d0d8`, at identical points.
+- **Open.**
+  - 3D polish was not attempted; it needs a GPU to judge.
+  - The basin sheet redraw.
+  - Journal paper-token unification.
+  - Everything listed open under the overnight pass.

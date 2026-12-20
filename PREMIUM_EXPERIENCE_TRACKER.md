@@ -88,5 +88,5 @@ comparison report.
 | 15 Microinteractions | done within phases 5, 12 and 13 | — |
 | 16 Settings grouping | done | `2b9d01a` |
 | 17 Performance guardrails | done: startup unchanged; dead CSS removed | `6be56b5` |
-| 18 Full regression | see PREMIUM_EXPERIENCE_REPORT.md §5 | — |
-| 19 Documents and publication | this commit set | — |
+| 18 Full regression | 17/17 Node, 21/23 browser; the 2 are pre-existing intermittents, compared against `ae2d0d8` (report §5) | — |
+| 19 Documents and publication | reports, comparison images, status; pushed `design/premium-experience` only | final commit |
