@@ -3,6 +3,7 @@ import type { PointerEvent } from 'react'
 import type { ForestSite } from '../../types/game'
 import type { Quest } from '../../game/quests/questTypes'
 import QuestTracker from '../quest/QuestTracker'
+import HudIcon from './HudIcon'
 import './hud-atlas.css'
 import './discovery-atlas.css'
 
@@ -37,7 +38,8 @@ interface WorldHUDProps {
   onToggleAudio?: () => void
   onToggleWeather?: () => void
   onInspectSite: () => void
-  onExitToMenu: () => void
+  /** Kept for callers; the always-visible Pause control now covers this (it only ever opened Pause). */
+  onExitToMenu?: () => void
   onOpenMap: () => void
   onOpenJournal?: () => void
   onOpenSettings?: () => void
@@ -73,7 +75,6 @@ const WorldHUD = memo(function WorldHUD({
   onToggleAudio,
   onToggleWeather,
   onInspectSite,
-  onExitToMenu,
   onOpenMap,
   onOpenJournal,
   onOpenSettings,
@@ -90,6 +91,7 @@ const WorldHUD = memo(function WorldHUD({
     !minimal3D && !window.matchMedia('(max-width: 600px), (max-height: 540px)').matches
   ))
   const [showControlsHint, setShowControlsHint] = useState(true)
+  const [isKitOpen, setIsKitOpen] = useState(false)
   const [stickOffset, setStickOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
 
   // Auto-hide bottom controls hint bar after initial 8s onboarding in 3D mode
@@ -117,7 +119,7 @@ const WorldHUD = memo(function WorldHUD({
         {/* TOP-LEFT COMPACT VITALS, OBJECTIVE & COLLAPSIBLE DETAILS */}
         <div className={`hud-location-block forest-hud-block ${!isDetailsOpen ? 'hud-block-compact' : ''}`}>
           <div className="hud-brand">
-            <span className="brand-dot">🌲</span>
+            <HudIcon name="contour" className="brand-dot" />
             <span className="brand-text">
               {currentRegion ? currentRegion.name : 'THE FORGOTTEN FOREST'}
             </span>
@@ -209,158 +211,121 @@ const WorldHUD = memo(function WorldHUD({
 
         {/* CENTER COMPASS GUIDANCE PILL */}
         {nearestSiteInfo && (
-          <div className="hud-compass-pill forest-compass" title="Heading to nearest ancient hydraulic ruin">
-            <span className="compass-icon">💧</span>
+          <div className="hud-compass-pill forest-compass" title="Bearing to the nearest recorded site, from its mapped position">
+            <span className="compass-eyebrow">Nearest site</span>
             <span className="compass-name">{nearestSiteInfo.name}</span>
-            <span className="compass-dist">{nearestSiteInfo.distMeters}m</span>
+            <span className="compass-dist">{nearestSiteInfo.distMeters} m</span>
             <span
               className="compass-arrow"
-              style={{
-                transform: `rotate(${nearestSiteInfo.directionDeg}deg)`,
-                display: 'inline-block',
-              }}
+              role="img"
+              aria-label={`Bearing ${Math.round(((nearestSiteInfo.directionDeg % 360) + 360) % 360)} degrees`}
+              style={{ transform: `rotate(${nearestSiteInfo.directionDeg}deg)` }}
             >
-              ↑
+              <HudIcon name="needle" />
             </span>
           </div>
         )}
 
         {/* EXPEDITION STATS & ACTION DOCK */}
         <div className="hud-right-panel">
-          {!minimal3D && (
-            <>
-              {/* MINI-RADAR SWEEP (2D Fallback Mode) */}
-              <div className="hud-mini-radar forest-radar" title="Ancient Hydraulic Anomaly Sonar">
-                <div className="radar-sweep" />
-                <div className="radar-crosshair-h" />
-                <div className="radar-crosshair-v" />
-                <div className="radar-center-blip" />
-                {nearbySite && (
-                  <div
-                    className={`radar-site-blip ${
-                      canInteract ? 'blip-active' : 'blip-detecting'
-                    }`}
-                  />
-                )}
-              </div>
-
-              <div className="hud-stats-card forest-stats">
-                <div className="stat-item">
-                  <span className="stat-label">EXPLORER</span>
-                  <strong className="stat-value">RANK {level}</strong>
-                </div>
-
-                <div className="stat-separator" />
-
-                <div className="stat-item">
-                  <span className="stat-label">EXP</span>
-                  <strong className="stat-value">{xp} XP</strong>
-                </div>
-
-                <div className="stat-separator" />
-
-                <div className="stat-item">
-                  <span className="stat-label">AQUIFERS</span>
-                  <strong className="stat-value">
-                    {relicsCount}/{totalRelics}
-                  </strong>
-                </div>
-              </div>
-            </>
-          )}
-
           <div className="hud-action-buttons">
-            {/* Weather Toggle */}
-            {onToggleWeather && (
-              <button
-                type="button"
-                className={`hud-button hud-btn-weather ${isRaining ? 'weather-active' : ''}`}
-                onClick={onToggleWeather}
-                title="Toggle Forest Rain / Mist [R]"
-              >
-                {isRaining ? '🌧️ Rain' : '⛅ Mist'}
-              </button>
-            )}
-
-            {/* Audio Toggle */}
-            {onToggleAudio && (
-              <button
-                type="button"
-                className="hud-button hud-btn-audio"
-                onClick={onToggleAudio}
-                title={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
-              >
-                {isAudioMuted ? '🔇' : '🌿'}
-              </button>
-            )}
-
-            {/* Mobile Touch Controls Toggle */}
-            {onToggleTouchControls && (
-              <button
-                type="button"
-                className={`hud-button ${showTouchControls ? 'hud-btn-active' : ''}`}
-                onClick={onToggleTouchControls}
-                title="Toggle Virtual Touch Controls"
-              >
-                🎮
-              </button>
-            )}
-
-            {/* Field Journal Toggle */}
+            {/* Instruments the explorer reaches for most: always visible. */}
             {onOpenJournal && (
               <button
                 type="button"
                 className="hud-button hud-btn-journal"
                 onClick={onOpenJournal}
                 title="Open Explorer Field Journal [J]"
+                aria-label="Journal [J]"
+                aria-keyshortcuts="J"
               >
-                📖 Journal [J]
+                <HudIcon name="journal" /><span className="hud-btn-label">Journal</span><kbd className="hud-key">J</kbd>
               </button>
             )}
-
-            {/* Graphics & Engine Settings */}
+            <button
+              type="button"
+              className="hud-button hud-btn-map"
+              onClick={onOpenMap}
+              title="Open Forest Expedition Map [M]"
+              aria-label="Map [M]"
+              aria-keyshortcuts="M"
+            >
+              <HudIcon name="map" /><span className="hud-btn-label">Map</span><kbd className="hud-key">M</kbd>
+            </button>
             {onOpenSettings && (
               <button
                 type="button"
                 className="hud-button hud-btn-settings"
                 onClick={onOpenSettings}
                 title="Graphics Quality, Brightness & Settings [G]"
+                aria-label={`Settings${qualityLabel ? `, quality ${qualityLabel}` : ''} [G]`}
+                aria-keyshortcuts="G"
               >
-                ⚙ {qualityLabel ? `${qualityLabel} ` : ''}[G]
+                <HudIcon name="settings" /><span className="hud-btn-label">{qualityLabel ?? 'Settings'}</span><kbd className="hud-key">G</kbd>
               </button>
             )}
-
-            {/* Controls Hints Toggle */}
+            {onToggleTouchControls && (
+              <button
+                type="button"
+                className={`hud-button hud-btn-icon ${showTouchControls ? 'hud-btn-active' : ''}`}
+                onClick={onToggleTouchControls}
+                title="Toggle Virtual Touch Controls"
+                aria-label="Touch controls"
+                aria-pressed={showTouchControls}
+              >
+                <HudIcon name="touch" />
+              </button>
+            )}
+            {/* Occasional controls sit in the field kit so they do not crowd the view. */}
+            <button
+              type="button"
+              className={`hud-button hud-btn-icon hud-btn-kit ${isKitOpen ? 'hud-btn-active' : ''}`}
+              onClick={() => setIsKitOpen((open) => !open)}
+              title="Field kit: weather, sound and key hints"
+              aria-label="Field kit"
+              aria-expanded={isKitOpen}
+              aria-controls="hud-field-kit"
+            >
+              <HudIcon name="kit" />
+            </button>
+            {onSwitchTo3D && (
+              <button type="button" className="hud-button hud-btn-renderer" onClick={onSwitchTo3D}>
+                {rendererNotice ? 'Retry 3D' : 'Switch to 3D Forest'}
+              </button>
+            )}
+          </div>
+          <div id="hud-field-kit" className="hud-field-kit" role="group" aria-label="Field kit" hidden={!isKitOpen}>
+            {onToggleWeather && (
+              <button
+                type="button"
+                className={`hud-button hud-btn-weather ${isRaining ? 'weather-active' : ''}`}
+                onClick={onToggleWeather}
+                title="Toggle Forest Rain / Mist [R]"
+                aria-keyshortcuts="R"
+              >
+                <HudIcon name={isRaining ? 'rain' : 'mist'} /><span className="hud-btn-label">{isRaining ? 'Rain' : 'Mist'}</span><kbd className="hud-key">R</kbd>
+              </button>
+            )}
+            {onToggleAudio && (
+              <button
+                type="button"
+                className="hud-button hud-btn-audio"
+                onClick={onToggleAudio}
+                title={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
+                aria-pressed={isAudioMuted}
+              >
+                <HudIcon name={isAudioMuted ? 'muted' : 'sound'} /><span className="hud-btn-label">Mute</span>
+              </button>
+            )}
             <button
               type="button"
               className={`hud-button ${showControlsHint ? 'hud-btn-active' : ''}`}
               onClick={() => setShowControlsHint((prev) => !prev)}
               title="Show / Hide Keyboard Controls"
+              aria-pressed={showControlsHint}
             >
-              ⌨
+              <HudIcon name="keys" /><span className="hud-btn-label">Key hints</span>
             </button>
-
-            <button
-              type="button"
-              className="hud-button hud-btn-map"
-              onClick={onOpenMap}
-              title="Open Forest Expedition Map [M]"
-            >
-              🗺️ Map [M]
-            </button>
-            <button
-              type="button"
-              className="hud-button hud-btn-menu"
-              onClick={onExitToMenu}
-              title="Return to Expedition Sanctum"
-            >
-              Sanctum
-            </button>
-            {onSwitchTo3D && (
-              <button type="button" className="hud-button" onClick={onSwitchTo3D}>
-                {rendererNotice ? 'Retry 3D' : 'Switch to 3D Forest'}
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -385,14 +350,10 @@ const WorldHUD = memo(function WorldHUD({
           role="status"
           aria-live="polite"
         >
-          <div className="prompt-glow-pulse glow-cyan" />
           <div className="prompt-content">
-            <span className="prompt-glyph">{canInteract ? '💧' : '✨'}</span>
             <div className="prompt-text-group">
               <p className="prompt-status-line">
-                {canInteract
-                  ? 'ANCIENT HYDRAULIC RUIN LOCATED'
-                  : 'ENERGY SIGNATURE RESONATING'}
+                {canInteract ? 'Within reach' : 'Nearby'}
               </p>
               <h3 className="prompt-site-name">{nearbySite.name}</h3>
               <p className="prompt-landmark-hint">
@@ -406,8 +367,8 @@ const WorldHUD = memo(function WorldHUD({
                 className="prompt-inspect-btn forest-inspect-btn"
                 onClick={onInspectSite}
               >
-                <span>[E] INVESTIGATE RUIN</span>
-                <span className="button-arrow">→</span>
+                <span>Investigate ruin</span>
+                <kbd className="hud-key">E</kbd>
               </button>
             )}
           </div>
@@ -499,7 +460,7 @@ const WorldHUD = memo(function WorldHUD({
               onPointerDown={(event) => holdControl(event, 'ShiftLeft')}
               onLostPointerCapture={() => onVirtualKeyUp('ShiftLeft')}
             >
-              🏃 Sprint
+              Sprint
             </button>
             {minimal3D && (
               <button
@@ -516,7 +477,7 @@ const WorldHUD = memo(function WorldHUD({
               className="action-circle-btn btn-action-e"
               onClick={onInspectSite}
             >
-              💧 Act [E]
+              Act [E]
             </button>
           </div>
         </div>
@@ -526,43 +487,50 @@ const WorldHUD = memo(function WorldHUD({
       {showControlsHint && (
         <footer className="world-bottom-bar">
           <div className="controls-hint-pill forest-hint-pill">
-            <span className="key-cap">W</span>
-            <span className="key-cap">A</span>
-            <span className="key-cap">S</span>
-            <span className="key-cap">D</span>
-            <span className="hint-label">Move</span>
-
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">SHIFT</span>
-            <span className="hint-label">Sprint</span>
-
+            {/* Each key stays on the same line as its meaning when the bar wraps. */}
+            <span className="hint-group">
+              <span className="key-cap">W</span>
+              <span className="key-cap">A</span>
+              <span className="key-cap">S</span>
+              <span className="key-cap">D</span>
+              <span className="hint-label">Move</span>
+            </span>
+            <span className="hint-pipe" aria-hidden="true">|</span>
+            <span className="hint-group">
+              <span className="key-cap">SHIFT</span>
+              <span className="hint-label">Sprint</span>
+            </span>
             {minimal3D && (
               <>
-                <span className="hint-pipe">|</span>
-                <span className="key-cap">SPACE</span>
-                <span className="hint-label">Jump</span>
-                <span className="hint-pipe">|</span>
-                <span className="key-cap">DRAG / WHEEL</span>
-                <span className="hint-label">Camera [V]</span>
+                <span className="hint-pipe" aria-hidden="true">|</span>
+                <span className="hint-group">
+                  <span className="key-cap">SPACE</span>
+                  <span className="hint-label">Jump</span>
+                </span>
+                <span className="hint-pipe" aria-hidden="true">|</span>
+                <span className="hint-group">
+                  <span className="key-cap">DRAG / WHEEL</span>
+                  <span className="hint-label">Camera [V]</span>
+                </span>
               </>
             )}
-
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">E</span>
-            <span className="hint-label">Investigate</span>
-
-            <span className="hint-pipe">|</span>
-
-            <span className="key-cap">J</span>
-            <span className="hint-label">Journal</span>
-
+            <span className="hint-pipe" aria-hidden="true">|</span>
+            <span className="hint-group">
+              <span className="key-cap">E</span>
+              <span className="hint-label">Investigate</span>
+            </span>
+            <span className="hint-pipe" aria-hidden="true">|</span>
+            <span className="hint-group">
+              <span className="key-cap">J</span>
+              <span className="hint-label">Journal</span>
+            </span>
             {onOpenSettings && (
               <>
-                <span className="hint-pipe">|</span>
-                <span className="key-cap">G</span>
-                <span className="hint-label">Graphics</span>
+                <span className="hint-pipe" aria-hidden="true">|</span>
+                <span className="hint-group">
+                  <span className="key-cap">G</span>
+                  <span className="hint-label">Graphics</span>
+                </span>
               </>
             )}
           </div>

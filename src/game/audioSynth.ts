@@ -387,6 +387,8 @@ export interface AudioPreferences {
   reducedMotion: boolean
   /** Interface preference (master plan §10.1). Stored here with the other accessibility settings, never in the save. */
   highContrast: boolean
+  /** Field HUD shows only the region, objective, prompts, Journal, Map and Pause. Device setting, never in the save. */
+  minimalHud: boolean
 }
 
 const DEFAULT_AUDIO_PREFS: AudioPreferences = {
@@ -397,6 +399,7 @@ const DEFAULT_AUDIO_PREFS: AudioPreferences = {
   subtitleSize: 'medium',
   reducedMotion: false,
   highContrast: false,
+  minimalHud: false,
 }
 
 export function loadAudioPreferences(): AudioPreferences {
@@ -432,6 +435,7 @@ export function loadAudioPreferences(): AudioPreferences {
           : DEFAULT_AUDIO_PREFS.subtitleSize,
       reducedMotion: Boolean(parsed.reducedMotion),
       highContrast: parsed.highContrast === true,
+      minimalHud: parsed.minimalHud === true,
     }
   } catch {
     return { ...DEFAULT_AUDIO_PREFS }

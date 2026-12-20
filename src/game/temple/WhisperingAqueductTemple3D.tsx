@@ -1245,7 +1245,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
 
         <div className="temple-status-block">
           <div className="temple-objective-badge">
-            <span className="objective-icon">💧</span>
+            <span className="objective-icon" aria-hidden="true">◆</span>
             <div>
               <strong>{objectiveText}</strong>
               <p className="aqueduct-branch-badges">
@@ -1264,7 +1264,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               disabled={aqState.relicCollected}
               title="Toggle Optional Progressive Hint [Q]"
             >
-              💡 Hint {aqState.hintLevel > 0 ? `(${aqState.hintLevel}/3)` : '[Q]'}
+              Hint {aqState.hintLevel > 0 ? `(${aqState.hintLevel}/3)` : '[Q]'}
             </button>
             {!aqState.masterActivated && (
               <button
@@ -1282,7 +1282,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               onClick={() => setIsJournalOpen(true)}
               title="Open Quest Journal [J]"
             >
-              📖 Journal [J]
+              Journal [J]
             </button>
             <button
               type="button"
@@ -1290,7 +1290,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               onClick={() => setIsSettingsOpen(true)}
               title="Graphics & Settings [G]"
             >
-              ⚙ Settings [G]
+              Settings [G]
             </button>
             <button
               type="button"
@@ -1302,7 +1302,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
               }}
               title="Return to Shadow Thicket"
             >
-              🌲 Surface [Exit]
+              Surface [Exit]
             </button>
           </div>
         </div>
@@ -1442,7 +1442,7 @@ const WhisperingAqueductTemple3D = memo(function WhisperingAqueductTemple3D({
           onClick={(event) => { if (event.target === event.currentTarget) setRelicModalOpen(false) }}
         >
           <article className="temple-relic-card">
-            <div className="relic-icon-badge">🔷</div>
+            <div className="relic-icon-badge" aria-hidden="true">◇</div>
             <span className="lore-era">CHAPTER 2 RELIC RECOVERED</span>
             <h2>Aqualith Current Sigil</h2>
             <p className="lore-sub">Prism of Still Waters · +500 XP</p>

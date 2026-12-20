@@ -1155,7 +1155,7 @@ export default memo(function SunkenWaterGateTemple3D({
 
         <div className="temple-status-block">
           <div className="temple-objective-badge">
-            <span className="objective-icon">⚡</span>
+            <span className="objective-icon" aria-hidden="true">◆</span>
             <div>
               <strong>
                 {isGateRestored
@@ -1177,7 +1177,7 @@ export default memo(function SunkenWaterGateTemple3D({
               onClick={() => setIsJournalOpen(true)}
               title="Open Quest Journal [J]"
             >
-              📖 Journal [J]
+              Journal [J]
             </button>
             <button
               type="button"
@@ -1185,7 +1185,7 @@ export default memo(function SunkenWaterGateTemple3D({
               onClick={() => setIsSettingsOpen(true)}
               title="Graphics & Settings [G]"
             >
-              ⚙ Settings [G]
+              Settings [G]
             </button>
             <button
               type="button"
@@ -1197,7 +1197,7 @@ export default memo(function SunkenWaterGateTemple3D({
               }}
               title="Return to Forest Surface"
             >
-              🌲 Surface [Exit]
+              Surface [Exit]
             </button>
           </div>
         </div>

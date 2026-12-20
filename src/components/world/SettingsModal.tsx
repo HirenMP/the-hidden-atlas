@@ -55,6 +55,14 @@ function applyHighContrast(on: boolean) {
 }
 applyHighContrast(getAudioPreferences().highContrast)
 
+/** Presentation-only: mirrors the stored minimal-HUD preference onto <html> (rules in hud-atlas.css). */
+function applyMinimalHud(on: boolean) {
+  if (typeof document === 'undefined') return
+  if (on) document.documentElement.dataset.hud = 'minimal'
+  else delete document.documentElement.dataset.hud
+}
+applyMinimalHud(getAudioPreferences().minimalHud)
+
 function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: readonly T[]; onChange: (next: T) => void
 }) {
@@ -91,6 +99,7 @@ export default function SettingsModal({
     setAudioPrefs(next)
     if ('reducedMotion' in patch) applyReducedMotion(next.reducedMotion)
     if ('highContrast' in patch) applyHighContrast(next.highContrast)
+    if ('minimalHud' in patch) applyMinimalHud(next.minimalHud)
   }
 
   const dialogRef = useGameDialog(isOpen)
@@ -186,6 +195,20 @@ export default function SettingsModal({
               Return to ground / unstuck [H]
             </button>
           )}
+        </section>
+
+        {/* ---------------- Field display ---------------- */}
+        <section className="st-section" aria-labelledby={`${titleId}-field`}>
+          <h3 id={`${titleId}-field`} className="st-h">Field display</h3>
+          <label className="st-check">
+            <input type="checkbox" checked={audioPrefs.minimalHud}
+              onChange={(e) => updateAudioPref({ minimalHud: e.target.checked })} />
+            <span>Minimal HUD</span>
+          </label>
+          <p className="st-help">
+            Keeps the region, current objective, prompts, Journal, Map and Pause on screen and hides the rest.
+            Settings stays on G and in Pause; weather stays on R. Saved on this device, not in your expedition.
+          </p>
         </section>
 
         {/* ---------------- Audio ---------------- */}

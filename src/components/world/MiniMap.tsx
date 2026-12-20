@@ -257,7 +257,7 @@ const MiniMap = memo(function MiniMap({
       aria-label="Valley Mini-Map"
     >
       <div className="minimap-header">
-        <span className="minimap-title">🧭 {regionLabel ? regionLabel.toUpperCase() : 'VALLEY RADAR'}</span>
+        <span className="minimap-title">{regionLabel ? regionLabel.toUpperCase() : 'FIELD SURVEY'}</span>
         <div className="minimap-actions">
           {onOpenFullMap && !collapsed && (
             <button

@@ -158,3 +158,185 @@
 .world-hud-container .objective-desc { color: var(--hud-ink-dim); }
 .world-hud-container .tracker-meta-row { color: var(--hud-ink-dim); font-family: var(--atlas-font-mono, monospace); }
 .world-hud-container .tracker-dist-pill { color: var(--hud-ink); background: transparent; border: 1px solid var(--hud-line-strong); border-radius: 2px; }
+
+/* =========================================================
+   Premium field HUD (PREMIUM_VISUAL_DIRECTION.md §7)
+   Instruments over the scene: charcoal bodies, bone engraving, bronze bezels, no blur or glow.
+   Selectors are doubled under .world-top-bar so they outrank the legacy 2D/3D rules in either
+   import order. Layout only changes inside the HUD; names and titles are unchanged.
+   ========================================================= */
+.world-hud-container .world-top-bar :is(.forest-hud-block, .hud-compass-pill),
+.world-hud-container .world-top-bar .hud-button,
+.world-hud-container .forest-hint-pill {
+  background: var(--atlas-hud-bg);
+  border: 1px solid var(--atlas-hud-rule);
+  border-radius: var(--atlas-radius-sm);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  color: var(--atlas-hud-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.world-hud-container .world-top-bar .forest-hud-block { border-left: 2px solid var(--atlas-hud-instrument); }
+
+/* Region name: engraved caps, not a coloured banner. */
+.world-hud-container .hud-brand { display: flex; align-items: center; gap: 0.5rem; }
+.world-hud-container .hud-brand .brand-dot { color: var(--atlas-hud-instrument); flex: none; }
+.world-hud-container .hud-brand .brand-text {
+  font: var(--atlas-type-eyebrow);
+  letter-spacing: var(--atlas-tracking-label);
+  text-transform: uppercase;
+  color: var(--atlas-hud-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.world-hud-container .gps-dot.forest-dot { background: var(--atlas-mark-primary); box-shadow: none; animation: none; border-radius: 1px; }
+.world-hud-container .compact-coords { color: var(--atlas-hud-ink-muted); }
+.world-hud-container .vital-health { background: #b0705a; }
+.world-hud-container .vital-stamina { background: var(--atlas-forest-300); }
+
+/* Compass line: a bearing from mapped coordinates, read like an instrument. */
+.world-hud-container .world-top-bar .hud-compass-pill {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  grid-template-areas: 'eyebrow eyebrow arrow' 'name dist arrow';
+  align-items: center;
+  column-gap: 0.6rem;
+  padding: 0.35rem 0.75rem;
+}
+.world-hud-container .compass-eyebrow {
+  grid-area: eyebrow;
+  font: var(--atlas-type-eyebrow);
+  font-size: 0.66rem;
+  letter-spacing: var(--atlas-tracking-label);
+  text-transform: uppercase;
+  color: var(--atlas-hud-ink-muted);
+}
+.world-hud-container .compass-name { grid-area: name; font: var(--atlas-type-entry); font-size: 0.95rem; color: var(--atlas-hud-ink); }
+.world-hud-container .compass-dist { grid-area: dist; font: var(--atlas-type-caption); color: var(--atlas-hud-ink-muted); }
+.world-hud-container .compass-arrow {
+  grid-area: arrow;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--atlas-hud-rule-strong);
+  border-radius: 50%;
+  color: var(--atlas-hud-instrument);
+  transition: transform var(--atlas-motion-reveal) var(--atlas-ease);
+}
+
+/* Instrument buttons: icon, label, key. */
+.world-hud-container .hud-right-panel { flex-direction: column; align-items: flex-end; gap: 6px; }
+.world-hud-container .hud-action-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.world-hud-container .world-top-bar .hud-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: var(--atlas-control-h);
+  padding: 0 var(--atlas-control-pad-x);
+  font: 600 0.82rem / 1 var(--atlas-font-label);
+  letter-spacing: 0.02em;
+  border-color: var(--atlas-hud-rule-strong);
+  transition: background-color var(--atlas-motion-press) var(--atlas-ease), border-color var(--atlas-motion-press) var(--atlas-ease), transform var(--atlas-motion-press) var(--atlas-ease);
+}
+.world-hud-container .world-top-bar .hud-button:hover { background: var(--atlas-charcoal-700); border-color: var(--atlas-hud-instrument); box-shadow: none; }
+.world-hud-container .world-top-bar .hud-button:active { transform: translateY(1px); }
+.world-hud-container .world-top-bar .hud-btn-icon { width: var(--atlas-control-h); padding: 0; }
+.world-hud-container .world-top-bar .hud-btn-active {
+  background: var(--atlas-charcoal-700) !important;
+  border-color: var(--atlas-hud-instrument) !important;
+  box-shadow: inset 0 -2px 0 var(--atlas-hud-instrument) !important;
+}
+.world-hud-container .hud-icon { flex: none; color: var(--atlas-hud-instrument); }
+.world-hud-container .hud-key {
+  font: 600 0.68rem / 1 var(--atlas-font-mono);
+  padding: 2px 5px;
+  border: 1px solid var(--atlas-hud-rule-strong);
+  border-radius: 2px;
+  color: var(--atlas-hud-ink-muted);
+  background: none;
+}
+.world-hud-container .forest-prompt .hud-key { border-color: rgba(236, 227, 204, 0.5); color: var(--atlas-bone); }
+.world-hud-container .world-top-bar .hud-btn-renderer { color: var(--atlas-hud-ink-muted); }
+
+/* Field kit: occasional controls, revealed on request. */
+.world-hud-container .hud-field-kit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.world-hud-container .hud-field-kit[hidden] { display: none; }
+
+/* Prompt slip: a paper tag with plain words. */
+.world-hud-container .forest-prompt .prompt-status-line {
+  font: var(--atlas-type-eyebrow);
+  letter-spacing: var(--atlas-tracking-label);
+  text-transform: uppercase;
+  color: var(--atlas-sheet-accent);
+}
+.world-hud-container .forest-inspect-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* Key hints sit above the fixed Pause control instead of under it. */
+body:has(.atlas-pause:not(.inline)) .world-hud-container .world-bottom-bar {
+  margin-bottom: calc(3.4rem + env(safe-area-inset-bottom));
+}
+.world-hud-container .forest-hint-pill { border-radius: var(--atlas-radius-sm); color: var(--atlas-hud-ink-muted); font-family: var(--atlas-font-label); }
+.world-hud-container .key-cap {
+  background: none;
+  border: 1px solid var(--atlas-hud-rule-strong);
+  border-radius: 2px;
+  color: var(--atlas-hud-ink);
+  font-family: var(--atlas-font-mono);
+}
+
+/* Narrow screens: icons carry the instruments; labels stay as accessible names. */
+@media (max-width: 600px), (max-height: 540px) {
+  .world-hud-container .hud-right-panel { align-items: stretch; }
+  .world-hud-container .hud-action-buttons,
+  .world-hud-container .hud-field-kit { display: flex; justify-content: flex-start; }
+  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer) .hud-btn-label,
+  .world-hud-container .world-top-bar .hud-button .hud-key { display: none; }
+  .world-hud-container .world-top-bar .hud-button:not(.hud-btn-renderer) { width: var(--atlas-control-h); padding: 0; }
+  .world-hud-container .hud-field-kit .hud-button .hud-btn-label { display: inline; }
+  .world-hud-container .hud-field-kit .hud-button { width: auto !important; padding: 0 0.75rem !important; }
+}
+
+/* Minimal HUD (Settings → Field display): region, objective, prompts, Journal, Map and Pause only. */
+:root[data-hud='minimal'] .world-hud-container :is(.hud-collapsible-details, .hud-collapse-btn, .vitality-container,
+  .hud-compass-pill, .world-bottom-bar, .hud-btn-kit, .hud-field-kit, .hud-btn-settings, .hud-key, .compact-coords) {
+  display: none !important;
+}
+
+@media (forced-colors: active) {
+  .world-hud-container .world-top-bar :is(.forest-hud-block, .hud-compass-pill, .hud-button) { border: 1px solid CanvasText; }
+  .world-hud-container .hud-icon { color: CanvasText; }
+}
+
+/* Record line in the expandable details: one place for rank, XP and relics. */
+.world-hud-container .hud-stats-card.hud-stats-inline {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--atlas-hud-rule);
+  border-bottom: 1px solid var(--atlas-hud-rule);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.4rem 0;
+}
+.world-hud-container .stat-label {
+  font: var(--atlas-type-eyebrow);
+  font-size: 0.62rem;
+  letter-spacing: var(--atlas-tracking-label);
+  color: var(--atlas-hud-ink-muted);
+}
+.world-hud-container .stat-value { font: 600 1rem / 1.2 var(--atlas-font-display); color: var(--atlas-hud-ink); text-shadow: none; }
+.world-hud-container .stat-separator { background: var(--atlas-hud-rule); }
+.world-hud-container .zone-ancient-title { font: var(--atlas-type-caption); color: var(--atlas-hud-ink-muted); }
+
+/* Keyboard hints mean nothing on a touch screen. */
+@media (pointer: coarse) {
+  .world-hud-container .world-bottom-bar { display: none; }
+}
+.world-hud-container .hint-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.world-hud-container .hint-label { color: var(--atlas-hud-ink); font-weight: 500; }
+.world-hud-container .hint-pipe { color: var(--atlas-hud-rule-strong); }
+@media (max-width: 600px) {
+  .world-hud-container .forest-hint-pill { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+}
